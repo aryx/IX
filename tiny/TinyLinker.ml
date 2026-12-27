@@ -1,3 +1,4 @@
+(*s: tiny/TinyLinker.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -7,17 +8,24 @@ module M = TinyLibMachine
 module E = TinyLibExecutable
 module TSys = TinyLibSystem
 
+(*s: type [[TinyLinker.caps]] *)
 (* What tiny-lk asks for: it reads the objects, writes the image, and
  * gets the current directory (Cap.cwd) for -map's manifest. *)
 type caps = < Cap.open_in; Cap.open_out; Cap.cwd; Cap.stdout; Cap.stderr >
+(*e: type [[TinyLinker.caps]] *)
 
+(*s: type [[TinyLinker.address]] *)
 (* an address in memory, which is an offset in the image too
  * (terminology: in TinyLinker.mli) *)
 type address = int
+(*e: type [[TinyLinker.address]] *)
 
+(*s: constant [[TinyLinker.usage]] *)
 let usage =
   "usage: tiny-lk [-raw | -a megabytes] [-map [-project dir]] [-debug]\n"
   ^ "              -o out file.o|lib.a..."
+(*e: constant [[TinyLinker.usage]] *)
+(*s: constant [[TinyLinker.help]] *)
 (* What -h prints: what tiny-lk does, and examples *)
 let help = usage ^ {|
 
@@ -47,11 +55,13 @@ In tiny/tests/TinyCPU_tests/, for example:
   tiny-lk -a 10 -o prog start.o prog.o      a texe of 10 MB, for tiny-kernel
 An error names the label: undefined label main
 |}
+(*e: constant [[TinyLinker.help]] *)
 
 (*****************************************************************************)
 (* The pipeline: read, link, the output *)
 (*****************************************************************************)
 
+(*s: type [[TinyLinker.input]] *)
 (* See TinyLinker.mli *)
 type input = {
   name : string;
@@ -59,7 +69,9 @@ type input = {
   taken : E.taken;
   flags : string list;
 }
+(*e: type [[TinyLinker.input]] *)
 
+(*s: function [[TinyLinker.read]] *)
 (* Reads an object file's items (TinyLibExecutable.Object.decode()),
  * printing each one with -debug. An archive gives all its objects, in
  * its order, as if each were given: no member of a library is left out
@@ -83,7 +95,9 @@ let read (chan : Chan.i) : input list =
   else
     [ { name = f; obj = items f s;
         taken = E.Command_line; flags = E.Object.flags s } ]
+(*e: function [[TinyLinker.read]] *)
 
+(*s: function [[TinyLinker.sectioned]] *)
 (* Gives each piece its section: an object starts in the text, and a
  * piece stays in the section its object was in, so that sweep() keeps
  * or drops it whole, with its section. *)
@@ -101,7 +115,9 @@ let sectioned (items : E.item list) : E.item list =
     | E.Layout M.SectionData :: l -> go true l (section true :: acc)
     | it :: l -> go in_data l (it :: acc) in
   go false items [ section false ]
+(*e: function [[TinyLinker.sectioned]] *)
 
+(*s: function [[TinyLinker.sweep]] *)
 (* Leaves out what nothing reaches. A piece is what follows a piece item
  * (tiny-ml's: a function, a static block) up to the next one or the
  * object's end. An object without piece items is one piece and is kept,
@@ -147,7 +163,9 @@ let sweep (objects : E.obj list) : E.item list =
   |> List.map snd
   |> List.filteri (fun i _ -> kept.(i))
   |> List.concat
+(*e: function [[TinyLinker.sweep]] *)
 
+(*s: function [[TinyLinker.gather]] *)
 (* Puts the text first, then the data from the next 4 KB (a page: the
  * kernel's segments, plan_tiny_memory.md), as Unix's 0410 did (its ld
  * -n rounded the data to the PDP-11's 8 KB). One SectionData is left
@@ -168,7 +186,9 @@ let gather (items : E.item list) : E.item list =
   else
     List.rev !text @ [ E.Layout (M.Align 4096); E.Layout M.SectionData ]
     @ data
+(*e: function [[TinyLinker.gather]] *)
 
+(*s: type [[TinyLinker.layout]] *)
 (* The first pass gives each item its address and each label its own,
  * keeping the labels in their order, which is their addresses', and
  * notes where the data starts (0: no data). *)
@@ -178,7 +198,9 @@ type layout = {
   placed : (address * E.item) list;
   data_at : address;
 }
+(*e: type [[TinyLinker.layout]] *)
 
+(*s: function [[TinyLinker.layout]] *)
 let layout (items : E.item list) : layout =
   let labels = Hashtbl.create 64 and order = ref [] in
   let pc = ref 0 and placed = ref [] and data_at = ref 0 in
@@ -199,18 +221,24 @@ let layout (items : E.item list) : layout =
     | E.Layout (M.Piece | M.SectionCode) -> ());
   { labels; order = List.rev !order; placed = List.rev !placed;
     data_at = !data_at }
+(*e: function [[TinyLinker.layout]] *)
 
+(*s: function [[TinyLinker.get_word]] *)
 (* Reads a word in the code's bytes, low byte first. It is an
  * instruction's, which fits in tiny-ml's 31-bit int as in OCaml's (its
  * opcode is under 0x40). *)
 let get_word (s : bytes) (off : int) : M.instr_word =
   List.fold_right (fun i w -> (w lsl 8) lor Char.code (Bytes.get s (off + i)))
     [ 0; 1; 2; 3 ] 0
+(*e: function [[TinyLinker.get_word]] *)
+(*s: function [[TinyLinker.set_word]] *)
 (* Puts a word at off, in libmach's byte order: an address, an
  * instruction's word or a header's number, each 32 bits. *)
 let set_word (s : bytes) (off : int) (w : M.word) : unit =
   Bytes.blit_string (E.word_bytes w) 0 s off 4
+(*e: function [[TinyLinker.set_word]] *)
 
+(*s: function [[TinyLinker.fill]] *)
 (* Fills a place with an address, or with what an address makes: the
  * whole word, or the instruction encoded again with it as its
  * immediate, so that encode() reports a value that does not fit. *)
@@ -233,7 +261,9 @@ let fill (s : bytes) (off : int) (kind : M.place) (pc : address)
   else match M.decode (get_word s off) with
     | Some i -> set_word s off (Int32.of_int (M.encode (imm v i)))
     | None -> M.error ("not an instruction at " ^ M.hex pc)
+(*e: function [[TinyLinker.fill]] *)
 
+(*s: type [[TinyLinker.linked]] *)
 (* A link's result: the image, the labels with their addresses in
  * address order, and where the data starts (0: no data). *)
 type linked = {
@@ -241,7 +271,9 @@ type linked = {
   addresses : (E.label * address) list;
   data_start : address;
 }
+(*e: type [[TinyLinker.linked]] *)
 
+(*s: function [[TinyLinker.link]] *)
 let link (objects : E.obj list) : linked =
   let lay = layout (gather (sweep (List.map sectioned objects))) in
   let resolve (t : M.target) : address =
@@ -269,7 +301,9 @@ let link (objects : E.obj list) : linked =
    * order differs between OCaml's Hashtbl and TinyLibCore's. *)
   { image = Buffer.contents b; addresses = lay.order;
     data_start = lay.data_at }
+(*e: function [[TinyLinker.link]] *)
 
+(*s: constant [[TinyLinker.texe_magic]] *)
 (* A texe, the executable for tiny-kernel: a header of four words, then
  * the image, linked at 0 (no entry point: a program starts at 0). The
  * words are a magic number, the image's size, how much memory the
@@ -279,29 +313,39 @@ let link (objects : E.obj list) : linked =
  * a.out header, whose bss size said how much memory a program needed
  * beyond its file. *)
 let texe_magic = 0x7a0ce6
+(*e: constant [[TinyLinker.texe_magic]] *)
 
+(*s: function [[TinyLinker.texe]] *)
 let texe (memory : int) (l : linked) : Common.blob =
   let words =
     [ texe_magic; String.length l.image; memory; l.data_start ] in
   let h = Bytes.make (4 * List.length words) '\000' in
   List.iteri (fun i v -> set_word h (4 * i) (Int32.of_int v)) words;
   Bytes.to_string h ^ l.image
+(*e: function [[TinyLinker.texe]] *)
 
+(*s: type [[TinyLinker.output]] *)
 (* The output file is either the image alone, for tiny-cpu and
  * tiny-machine, or a texe for tiny-kernel that asks for that much
  * memory in bytes (-a), with its labels after the image except the
  * compilers' local ones. *)
 type output = Raw_exe | Texe of int
+(*e: type [[TinyLinker.output]] *)
 
+(*s: function [[TinyLinker.label_lines]] *)
 (* the labels' lines, each with its address in hexadecimal and its
  * name *)
 let label_lines (ls : (E.label * address) list) : string =
   String.concat ""
     (List.map (fun (l, a) -> Printf.sprintf "%x %s\n" a l) ls)
+(*e: function [[TinyLinker.label_lines]] *)
 
+(*s: function [[TinyLinker.map]] *)
 (* -map's file: every label's line *)
 let map (l : linked) : string = label_lines l.addresses
+(*e: function [[TinyLinker.map]] *)
 
+(*s: function [[TinyLinker.contents]] *)
 (* the output file's bytes *)
 let contents (out : output) (l : linked) : Common.blob =
   match out with
@@ -310,11 +354,13 @@ let contents (out : output) (l : linked) : Common.blob =
       texe memory l
       ^ label_lines
           (List.filter (fun (x, _) -> not (E.local x)) l.addresses)
+(*e: function [[TinyLinker.contents]] *)
 
 (*****************************************************************************)
 (* The manifest (-map) *)
 (*****************************************************************************)
 
+(*s: function [[TinyLinker.source]] *)
 (* An object's source, for the manifest: for x.o, the x.ml, x.c or x.s
  * beside it, or beside the archive for a member. A start object has
  * none. *)
@@ -328,7 +374,9 @@ let source (caps : < Cap.open_in; .. >) (o : string) (t : E.taken) :
     if dir = "." then stem ^ ext else Filename.concat dir (stem ^ ext) in
   List.find_opt (fun f -> TSys.exists caps (Fpath.v f))
     (List.map file [ ".ml"; ".c"; ".s" ])
+(*e: function [[TinyLinker.source]] *)
 
+(*s: function [[TinyLinker.clean_path]] *)
 (* Removes a path's . and ..: TinyKernel/../TinyLibCore/List.ml becomes
  * TinyLibCore/List.ml. *)
 let clean_path (p : string) : string =
@@ -339,7 +387,9 @@ let clean_path (p : string) : string =
     | _ -> c :: acc in
   let parts = List.rev (List.fold_left step [] (String.split_on_char '/' p)) in
   (if p <> "" && p.[0] = '/' then "/" else "") ^ String.concat "/" parts
+(*e: function [[TinyLinker.clean_path]] *)
 
+(*s: function [[TinyLinker.in_project]] *)
 (* Where the current directory is in the project whose top is top
  * (-project, a path from here): TinyKernel when top is .., "" when it
  * is . *)
@@ -351,7 +401,9 @@ let in_project (caps : < Cap.cwd; .. >) (top : string) : string =
   if String.length here >= n && String.sub here 0 n = top ^ "/" then
     String.sub here n (String.length here - n)
   else ""
+(*e: function [[TinyLinker.in_project]] *)
 
+(*s: function [[TinyLinker.manifest]] *)
 (* Makes -map's x.manifest: the objects linked, each with its source and
  * its flags, as paths from the project's top (-project says where it is
  * from here), as mini-ld does. *)
@@ -372,11 +424,13 @@ let manifest (caps : < Cap.open_in; Cap.cwd; .. >) (project : string)
        (List.map (fun (i : input) -> (i.name, i.taken, List.map flag i.flags))
           inputs)
        from_top)
+(*e: function [[TinyLinker.manifest]] *)
 
 (*****************************************************************************)
 (* main *)
 (*****************************************************************************)
 
+(*s: type [[TinyLinker.options]] *)
 (* the command line's options: -a's megabytes, -raw, -map, -project *)
 type options = {
   megabytes : int;  (* -a's, 1 by default *)
@@ -384,11 +438,15 @@ type options = {
   map : bool;
   project : string;  (* -project: the project's top, from here *)
 }
+(*e: type [[TinyLinker.options]] *)
 
+(*s: function [[TinyLinker.output]] *)
 (* the output -raw or -a asks for *)
 let output (o : options) : output =
   if o.raw then Raw_exe else Texe (o.megabytes * 0x100000)
+(*e: function [[TinyLinker.output]] *)
 
+(*s: function [[TinyLinker.main]] *)
 let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   let write = TSys.write_file caps in
   let rec args o l = match l with
@@ -422,5 +480,9 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
             end;
             Exit.OK
           with M.Error e -> Exit.Err e
+(*e: function [[TinyLinker.main]] *)
 
+(*s: toplevel [[TinyLinker]] *)
 let () = TSys.main "tiny-lk" main
+(*e: toplevel [[TinyLinker]] *)
+(*e: tiny/TinyLinker.ml *)

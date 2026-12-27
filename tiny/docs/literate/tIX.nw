@@ -2225,6 +2225,1000 @@ a good exercise. The assembler could rename it, as the compilers do.
 \label{chap:linker}
 %files: TinyLinker TinyArchiver
 
+%claude:
+The assembler and the compilers work on one file, and leave holes for what is in the
+others. The {linker} receives all the objects of a program, decides where each one goes in
+memory, and fills the holes. The result is a file that the machine can execute.
+
+\section{Introduction}
+
+\subsection{Motivations}
+
+%claude:
+Why a linker? One could compile a whole program at once. But a program uses libraries, and it would be necessary to
+compile them again for each program and after each change. With objects, a file is compiled only when it
+changes. The build system (Chapter~\ref{chap:build-system}) relies on this.
+
+%claude:
+The linker is also the least known of the tools of a programmer. It is called by the
+compiler, so one meets it only through its errors. And yet
+its principles are simple, and its main functions fit in a few pages.
+
+%claude:
+Here are a few questions I hope this chapter will answer:
+\begin{itemize}
+\item What must be decided when several objects are put together, and in which order?
+\item Why does a small program not contain the whole library that it uses?
+\item What is in an executable, in addition to its code?
+\item What is the difference between a library and an object?
+\item Who decides that a program starts by its function [[main()]]?
+\end{itemize}
+
+\subsection{The t-IX linker: [[TinyLinker]]}
+
+%claude:
+I will present [[TinyLinker]], the command [[lk]] of t-IX ([[tiny-lk]] on the host), a file
+of about 400 lines. At the end of the chapter, I will also present [[TinyArchiver]],
+the command [[ar]], which has 70 lines and makes the libraries.
+
+%claude:
+The \book{Linker} explains [[5l]], the linker of \plan for the ARM, with its 8~150 lines
+of C. This difference of size has a reason. As said in Chapter~\ref{chap:assembler}, [[5l]] also chooses and
+encodes the instructions, a job done here by the assembler. It can also make several formats of executables. On the other
+hand, [[TinyLinker]] can remove the functions that are not used, and [[5l]] cannot.
+
+\subsection{Other linkers}
+
+%claude:
+Here are a few other linkers, to compare:
+\begin{itemize}
+\item [[ld]], the linker of \unix V7, has 1~300 lines. Its name comes from {\em link editor}, and its
+options, such as [[-o]] and [[-l]], are still those of all the linkers.
+\item GNU ld is the most used, with 30~000 lines, and 500~000 more for the library that reads all the
+formats of objects.
+\item Gold~\cite{gold-linker} was written at Google to be faster, for programs of several hundred
+megabytes. It has 153~000 lines.
+\item lld is the linker of the LLVM project, with 71~000 lines.
+\end{itemize}
+
+%claude:
+The introduction of the \book{Linker} says more about them, and the book of John
+Levine~\cite{ll} is the reference on the subject.
+
+\subsection{Getting started}
+
+%claude:
+Let us take the two files of the previous chapter, with one more function in [[double.s]]. The directive [[.piece]] says that the linker can remove what follows:
+\begin{verbatim}
+ 1  $ cat double.s
+ 2  double:
+ 3          add     r1, r1, r1
+ 4          ret
+ 5  .piece
+ 6  unused:
+ 7          li      r1, 0
+ 8          ret
+ 9  $ tiny-as main.s
+10  $ tiny-as double.s
+11  $ tiny-lk -raw -map -o prog main.o double.o
+12  $ cat prog.map
+13  0 _start
+14  c double
+15  $ tiny-cpu -l prog
+16  0:      11100014        addi    r1, zero, 20
+17  4:      38f00001        jal     lr, 0xc
+18  8:      3f000000        sys     0
+19  c:      01110001        add     r1, r1, r1
+20  10:     390f0000        jalr    zero, 0(lr)
+\end{verbatim}
+
+%claude:
+The {map} at Line~13 gives the addresses that the linker has chosen. The code of [[main.o]] is first, with
+its 12 bytes, so [[double]] is at the address [[c]]. At Line~17, the call was completed: the function
+is one instruction after the next one, and this is the [[0001]] at the end of the word.
+And there is no trace of [[unused]].
+
+%claude:
+If an object is forgotten, one gets the most famous error of the linkers:
+\begin{verbatim}
+$ tiny-lk -raw -o prog main.o
+tiny-lk: undefined label double (double)
+\end{verbatim}
+
+\section{Overview}
+
+\subsection{Linker principles}
+
+%claude:
+A linker has three jobs:
+\begin{itemize}
+\item The {resolution} finds, for each name used, the only place that defines it. A name without
+definition is an error, and a name with two also.
+\item The {allocation} gives an address to each piece of code and of data.
+\item The {relocation} writes these addresses in the places that need them.
+\end{itemize}
+
+%claude:
+The order is imposed. The relocation needs all the addresses, and an address depends on the size of
+everything before it. So a linker always has at least two passes, one to place and one to fill.
+
+%claude:
+Here is the state of the program above between the two passes, and after:
+\begin{vdiagram}
+   address   item                          after the relocation
+      0      addi r1, zero, 20
+      4      jal  lr, 0       <-- double   (c - 8) / 4 = 1:  jal lr, 1
+      8      sys  0
+      c      add  r1, r1, r1
+     10      jalr zero, 0(lr)
+
+   labels:   _start = 0    double = c
+\end{vdiagram}
+
+\subsection{Removing what is not used}
+\label{sec:linker-reach}
+
+%claude:
+A program that calls only [[List.map()]] should not contain the whole library. The usual solution is to
+choose the objects. A library is a set of objects, and the linker takes an object only if another one needs
+a name that it defines. This works well for C, where one can put each
+function in its own file. But a module of \ocaml is one file with all its functions.
+
+%claude:
+[[TinyLinker]] works at a smaller scale. The compiler of ML puts a [[.piece]] before each function, and
+the linker keeps the pieces that can be reached from the start of the program:
+\begin{vdiagram}
+   start.o  ----->  main  ----->  List.map  ----->  List.rev
+
+                                  List.sort ----->  List.merge
+
+   kept: start.o, main, List.map, List.rev
+\end{vdiagram}
+
+%claude:
+If you know how a garbage collector works, this is the same idea. The pieces are the blocks,
+the relocations are the pointers, and the objects without pieces are the roots. As a result, the linker can
+take all the objects of a library without thinking.
+
+\subsection{Images and executables}
+
+%claude:
+The result of a link is an {image}: exactly the bytes that will be in memory, from the address~0. It is
+enough for [[tiny-cpu]], and for the machine when it loads the kernel. A program started
+by the kernel is in a file called a {texe}, for tiny executable, which has a small header before
+the image, and the symbols after it:
+\begin{vdiagram}
+   +--------------------+  0
+   | magic number       |  007a0ce6
+   | size of the image  |  00000014
+   | memory wanted      |  00100000    1 MB
+   | size of the text   |  00000000    (no data here)
+   +--------------------+  16
+   | image              |  11100014 38f00001 3f000000 ...
+   |   text             |
+   |   data             |  on another page
+   +--------------------+
+   | symbols            |  "0 _start\nc double\n"
+   +--------------------+
+\end{vdiagram}
+
+%claude:
+The numbers are the ones of our program. The kernel needs the size of the text because this part cannot be
+modified: it can then be shared by several processes that execute the same program (Chapter~\ref{chap:memory}).
+
+%claude:
+Many formats also have the address of the first instruction, the {entry point}. Here a program always starts at the address~0, so the first
+object of the command line is the one that starts. This is [[start.o]], a few lines of assembly of the C runtime, and it is this file that calls [[main()]].
+
+\subsection{From the objects to the executable}
+
+%claude:
+The help presents the options, and gives an example of each output:
+
+<<constant [[TinyLinker.usage]]>>=
+let usage =
+  "usage: tiny-lk [-raw | -a megabytes] [-map [-project dir]] [-debug]\n"
+  ^ "              -o out file.o|lib.a..."
+@
+
+<<constant [[TinyLinker.help]]>>=
+(* What -h prints: what tiny-lk does, and examples *)
+let help = usage ^ {|
+
+tiny-lk links the objects of tiny-as, tiny-cc and tiny-ml into a texe, tiny's
+executable for tiny-kernel. The image starts at address 0: the files' text
+one after the other, then their data from the next 4 KB. Their labels share
+one name space, and each place where a label's address goes is filled.
+A texe is a header, then the image, then its labels except the compilers'
+local ones (debug reads them). The header holds a magic number, the image's
+size, the memory the program asks for (1 MB, or -a's), and the text's size,
+which tiny-kernel's segments share and its pages protect.
+With -raw, the output is the image alone, for tiny-cpu and tiny-machine (the
+kernel's own). With -map, tiny-lk also writes beside out, in place of its
+extension (as.texe: as.map), a .map, each label's address in address order
+(tiny-prof reads it), and a .manifest, the objects linked and their sources
+as paths from the project's top (-project says where the top is from here,
+. by default; mini-analyze reads it).
+With -debug, it prints each object's items (-v and -quiet too, as
+TinyLibSystem.logging reads them).
+A library, tiny-ar's archive (lib.a), stands for its objects, all linked, in
+its order.
+A label's line is its address in hexadecimal, then its name.
+
+In tiny/tests/TinyCPU_tests/, for example:
+  tiny-as hello.s && tiny-lk -raw -o hello hello.o
+  tiny-cpu hello                           Hello, world
+  tiny-lk -a 10 -o prog start.o prog.o      a texe of 10 MB, for tiny-kernel
+An error names the label: undefined label main
+|}
+@
+
+%claude:
+Here is the pipeline of the linker:
+\begin{vdiagram}
+   main.o  double.o  lib.a
+      |  read()         the items of each object
+      v
+   objects
+      |  sectioned()    each piece says if it is some text or some data
+      |  sweep()        only the pieces that are used
+      |  gather()       the text first, then the data
+      v
+   items
+      |  layout()       an address for each item and each label
+      v
+   layout
+      |  fill()         each hole of each item
+      v
+   linked               the image, and the addresses of the labels
+      |  contents()     the header and the symbols, for a texe
+      v
+   prog
+\end{vdiagram}
+
+%claude:
+The first pass is [<TinyLinker.sectioned()>], [<TinyLinker.sweep()>],
+[<TinyLinker.gather()>], and [[layout()]]; the second one is [<TinyLinker.fill()>]. The function [<TinyLinker.link()>]
+contains the two. Here are the types of the main ones in the interface:
+
+<<signatures [[TinyLinker]]>>=
+(* [sectioned items]: an object's items, each piece starting with the
+ * section it is in (an object starts in the text, and a piece goes on
+ * in its object's section), so that sweep keeps or drops a piece whole,
+ * with its section. *)
+val sectioned : TinyLibExecutable.item list -> TinyLibExecutable.item list
+
+(* [sweep objects]: the objects' items, without the pieces nothing
+ * reaches. A piece is what follows a Piece item (tiny-ml's: a function,
+ * a static block) up to the next one, or the object's end; an object
+ * without one is one piece, kept, as is what comes before an object's
+ * first Piece. A piece is kept when a kept one names one of its labels.
+ * Each piece kept starts on a word. Raises TinyLibMachine.Error on a
+ * label defined twice. *)
+val sweep : TinyLibExecutable.obj list -> TinyLibExecutable.item list
+
+(* [gather items]: the text first, then the data from the next 4 KB (a
+ * page: the kernel's segments), Unix's 0410; a SectionData left between
+ * them, where layout notes the data's start. With no data (a
+ * hand-written .s), the text alone, not rounded. *)
+val gather : TinyLibExecutable.item list -> TinyLibExecutable.item list
+@
+
+\subsection{Code organization}
+
+%claude:
+The linker is in the file [[tiny/TinyLinker.ml]], and the archiver in
+[[tiny/TinyArchiver.ml]]. Table~\ref{tab:lk-code} gives their parts with their number of lines,
+comments included.
+
+\begin{table}[!ht]\centering
+{\small
+\begin{tabular}{lclr}
+\toprule
+{\bf Function} & {\bf Sec.} & {\bf Entities} & {\bf Lines} \\
+\otoprule
+entry point, options & \ref{sec:linker-main} & [<TinyLinker.main()>] & 50 \\
+\midrule
+objects read & \ref{sec:linker-read} & [<TinyLinker.read()>] & 31 \\
+unused pieces removed & \ref{sec:linker-sweep} & [<TinyLinker.sectioned()>] [<TinyLinker.sweep()>] & 63 \\
+allocation & \ref{sec:linker-layout} & [<TinyLinker.gather()>] & 51 \\
+relocation & \ref{sec:linker-fill} & [<TinyLinker.link()>] [<TinyLinker.fill()>] & 69 \\
+executable & \ref{sec:linker-output} & [<TinyLinker.contents()>] [<TinyLinker.texe()>] & 40 \\
+manifest & \ref{sec:linker-manifest} & [<TinyLinker.source()>] & 60 \\
+\midrule
+archiver & \ref{sec:linker-ar} & [<TinyArchiver.members()>] & 72 \\
+\bottomrule
+\end{tabular}
+}
+\caption{The sections of this chapter, and the code of the two programs.}
+\label{tab:lk-code}
+\end{table}
+
+\section{Data structures}
+
+%claude:
+The objects and their items were presented in Chapter~\ref{chap:objects}. The linker adds to an object the
+name of its file, for the errors and the manifest:
+
+<<type [[TinyLinker.input]]>>=
+(* See TinyLinker.mli *)
+type input = {
+  name : string;
+  obj : E.obj;
+  taken : E.taken;
+  flags : string list;
+}
+@
+
+<<type [[TinyLinker.address]]>>=
+(* an address in memory, which is an offset in the image too
+ * (terminology: in TinyLinker.mli) *)
+type address = int
+@
+
+%claude:
+An address is a place in memory, and also a position in the image, since the image starts at 0. This simplifies
+everything. Most linkers have to convert between the two.
+
+%claude:
+The result of the first pass, the allocation, is this record:
+
+<<type [[TinyLinker.layout]]>>=
+(* The first pass gives each item its address and each label its own,
+ * keeping the labels in their order, which is their addresses', and
+ * notes where the data starts (0: no data). *)
+type layout = {
+  labels : (E.label, address) Hashtbl.t;
+  order : (E.label * address) list;
+  placed : (address * E.item) list;
+  data_at : address;
+}
+@
+
+%claude:
+The table [[labels]] gives the address of a label quickly, for the second pass. The list [[order]] has the same
+content, sorted by address, for the map and the symbols. The result of the link is:
+
+<<type [[TinyLinker.linked]]>>=
+(* A link's result: the image, the labels with their addresses in
+ * address order, and where the data starts (0: no data). *)
+type linked = {
+  image : Common.blob;
+  addresses : (E.label * address) list;
+  data_start : address;
+}
+@
+
+%claude:
+From it one can write two kinds of files:
+
+<<type [[TinyLinker.output]]>>=
+(* The output file is either the image alone, for tiny-cpu and
+ * tiny-machine, or a texe for tiny-kernel that asks for that much
+ * memory in bytes (-a), with its labels after the image except the
+ * compilers' local ones. *)
+type output = Raw_exe | Texe of int
+@
+
+<<type [[TinyLinker.options]]>>=
+(* the command line's options: -a's megabytes, -raw, -map, -project *)
+type options = {
+  megabytes : int;  (* -a's, 1 by default *)
+  raw : bool;
+  map : bool;
+  project : string;  (* -project: the project's top, from here *)
+}
+@
+
+<<type [[TinyLinker.caps]]>>=
+(* What tiny-lk asks for: it reads the objects, writes the image, and
+ * gets the current directory (Cap.cwd) for -map's manifest. *)
+type caps = < Cap.open_in; Cap.open_out; Cap.cwd; Cap.stdout; Cap.stderr >
+@
+
+%claude:
+The linker needs to know the current directory, and it is only for the manifest.
+
+\section{[[main()]]}
+\label{sec:linker-main}
+
+%claude:
+I switch again to a top-down approach:
+
+<<toplevel [[TinyLinker]]>>=
+let () = TSys.main "tiny-lk" main
+@
+
+<<function [[TinyLinker.main]]>>=
+let main (caps : < caps; .. >) (argv : string array) : Exit.t =
+  let write = TSys.write_file caps in
+  let rec args o l = match l with
+    | "-a" :: [%view int_of_string_opt (Some n)] :: r when n > 0 && n <= 100 ->
+        args { o with megabytes = n } r
+    | "-raw" :: r -> args { o with raw = true } r
+    | "-map" :: r -> args { o with map = true } r
+    | "-project" :: d :: r -> args { o with project = d } r
+    | "-o" :: out :: files when files <> [] ->
+        Some (o, Fpath.v out, Fpath_.of_strings files)
+    | _ -> None in
+  let none =
+    { megabytes = 1; raw = false; map = false; project = "." } in
+  match List.tl (Array.to_list argv) with
+  | ("-h" | "--help") :: _ -> TSys.print caps help; Exit.OK
+  | l ->
+      match args none (TSys.logging l) with
+      | None ->
+          TSys.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
+      | Some (o, out, files) ->
+          try
+            (* the pipeline: from the objects' paths to their channels,
+             * their items, the linked image, and the output's bytes *)
+            let inputs = List.concat_map (TSys.with_open_in caps read) files in
+            let linked = link (List.map (fun (i : input) -> i.obj) inputs) in
+            write out (contents (output o) linked);
+            if o.map then begin
+              let beside (ext : string) : Fpath.t = Fpath.set_ext ext out in
+              write (beside ".map") (map linked);
+              write (beside ".manifest") (manifest caps o.project out inputs)
+            end;
+            Exit.OK
+          with M.Error e -> Exit.Err e
+@
+
+%claude:
+Without the options, [<TinyLinker.main()>] is three lines: read the files, call [<TinyLinker.link()>], and
+write the contents of the output. The local function [[args]] goes through the command line, and
+gives nothing if there is an error in it. The pattern [[[%view int_of_string_opt (Some n)]]] applies the function
+to the string, and matches the result.
+
+<<function [[TinyLinker.output]]>>=
+(* the output -raw or -a asks for *)
+let output (o : options) : output =
+  if o.raw then Raw_exe else Texe (o.megabytes * 0x100000)
+@
+
+%claude:
+Here is the link itself:
+
+<<function [[TinyLinker.link]]>>=
+let link (objects : E.obj list) : linked =
+  let lay = layout (gather (sweep (List.map sectioned objects))) in
+  let resolve (t : M.target) : address =
+    match t with
+    | Address n -> n
+    | Name l ->
+        (match Hashtbl.find_opt lay.labels l with
+         | Some n -> n | None -> M.error ("undefined label " ^ l)) in
+  let b = Buffer.create 4096 in
+  (* how an error names a target *)
+  let said (t : M.target) =
+    match t with Name l -> l | Address n -> M.hex n in
+  lay.placed |> List.iter (fun ((a, it) : address * E.item) ->
+    match it with
+    | E.Layout (M.Space n) -> Buffer.add_string b (String.make n '\000')
+    | Chunk (s, relocs) ->
+        let s = Bytes.of_string s in
+        List.iter (fun (off, k, t) ->
+          try fill s off k (a + off) (resolve t)
+          with M.Error e ->
+            M.error (e ^ " (" ^ said t ^ ")")) relocs;
+        Buffer.add_string b (Bytes.to_string s)
+    | _ -> ());
+  (* The labels come in the layout's order, not the table's: a table's
+   * order differs between OCaml's Hashtbl and TinyLibCore's. *)
+  { image = Buffer.contents b; addresses = lay.order;
+    data_start = lay.data_at }
+@
+
+%claude:
+The first line has all the first pass. Then the items are written one after the other in a
+buffer, and for each item with some relocations, [<TinyLinker.fill()>] completes the bytes. The local function
+[[resolve]] is the resolution: at this moment the table contains all the labels, so a name that is not there does
+not exist.
+
+%claude:
+The next sections follow the pipeline: the reading, the four steps of the first pass, the relocation, and the output.
+
+\section{Reading the objects}
+\label{sec:linker-read}
+
+<<function [[TinyLinker.read]]>>=
+(* Reads an object file's items (TinyLibExecutable.Object.decode()),
+ * printing each one with -debug. An archive gives all its objects, in
+ * its order, as if each were given: no member of a library is left out
+ * here, since sweep() leaves out what nothing reaches. *)
+let read (chan : Chan.i) : input list =
+  let f = Chan.origin chan in
+  let items name s =
+    let items =
+      try E.Object.decode s with M.Error e -> M.error (name ^ ": " ^ e) in
+    List.iter (fun it ->
+      Logs.debug (fun m -> m "%s: %s" name (E.show_item it))) items;
+    items in
+  let s = In_channel.input_all chan.ic in
+  if E.Archive.is s then
+    let members =
+      try E.Archive.decode s with M.Error e -> M.error (f ^ ": " ^ e) in
+    List.map (fun (name, o) ->
+      { name; obj = items (f ^ "(" ^ name ^ ")") o;
+        taken = E.Archive_member f; flags = E.Object.flags o })
+      members
+  else
+    [ { name = f; obj = items f s;
+        taken = E.Command_line; flags = E.Object.flags s } ]
+@
+
+%claude:
+A file starts with a magic line, which says if it is an object or an archive. An archive becomes
+the list of its objects, and after this function there is no
+difference between a library and a list of objects on the command line.
+
+\section{Removing the unused pieces}
+\label{sec:linker-sweep}
+
+%claude:
+In an object, the lines [[.text]] and [[.data]] are valid until the next one. If the linker removes a piece that contains such
+a line, what follows would change of section. So, before removing anything, each piece must say its own section:
+
+<<function [[TinyLinker.sectioned]]>>=
+(* Gives each piece its section: an object starts in the text, and a
+ * piece stays in the section its object was in, so that sweep() keeps
+ * or drops it whole, with its section. *)
+let sectioned (items : E.item list) : E.item list =
+  let section in_data : E.item =
+    E.Layout (if in_data then M.SectionData else M.SectionCode) in
+  (* (tail-recursive: an image's items are many, the kernel's tens of
+   * thousands, and tiny-kernel's stack is small) *)
+  let rec go in_data (l : E.item list) (acc : E.item list) =
+    match l with
+    | [] -> List.rev acc
+    | E.Layout M.Piece :: l ->
+        go in_data l (section in_data :: E.Layout M.Piece :: acc)
+    | E.Layout M.SectionCode :: l -> go false l (section false :: acc)
+    | E.Layout M.SectionData :: l -> go true l (section true :: acc)
+    | it :: l -> go in_data l (it :: acc) in
+  go false items [ section false ]
+@
+
+%claude:
+Then the objects are cut in pieces, and the interesting work can start:
+
+<<function [[TinyLinker.sweep]]>>=
+(* Leaves out what nothing reaches. A piece is what follows a piece item
+ * (tiny-ml's: a function, a static block) up to the next one or the
+ * object's end. An object without piece items is one piece and is kept,
+ * as is what comes before an object's first piece item. A piece is kept
+ * when a kept one names one of its labels, so what is kept is what the
+ * objects without pieces reach (the start, the C runtime, which calls
+ * ml_start). Each kept piece starts on a word. *)
+let sweep (objects : E.obj list) : E.item list =
+  let pieces = List.concat_map (fun items ->
+    let rec split cur acc (l : E.item list) = match l with
+      | [] -> List.rev (List.rev cur :: acc)
+      | E.Layout M.Piece :: l ->
+          split [ E.Layout (M.Align 4) ] (List.rev cur :: acc) l
+      | it :: l -> split (it :: cur) acc l in
+    match split [] [] items with
+    | first :: rest -> (true, first) :: List.map (fun p -> false, p) rest
+    | [] -> []) objects in
+  let pieces = Array.of_list pieces in
+  let where = Hashtbl.create 256 in
+  for i = 0 to Array.length pieces - 1 do
+    List.iter (fun (it : E.item) ->
+      match it with
+      | E.Layout (M.Label l) ->
+          if Hashtbl.mem where l then
+            M.error (Printf.sprintf "label %s defined twice" l);
+          Hashtbl.replace where l i
+      | _ -> ()) (snd pieces.(i))
+  done;
+  let kept = Array.map fst pieces in
+  let rec keep i =
+    snd pieces.(i) |> List.iter (fun (it : E.item) -> match it with
+      | Chunk (_, relocs) ->
+          List.iter (fun ((_, _, t) : int * M.place * M.target) ->
+            match t with
+            | Name [%view Hashtbl.find_opt where (Some j)] when not kept.(j) ->
+                kept.(j) <- true; keep j
+            | _ -> ()) relocs
+      | _ -> ()) in
+  (* (the roots, as they were before keep marks more) *)
+  let roots = Array.copy kept in
+  for i = 0 to Array.length roots - 1 do if roots.(i) then keep i done;
+  Array.to_list pieces
+  |> List.map snd
+  |> List.filteri (fun i _ -> kept.(i))
+  |> List.concat
+@
+
+%claude:
+There are three steps. The first one makes the array [[pieces]], where each piece has a boolean that says if it is
+a root. The second one fills the table [[where]], from a label to the index of its piece. This is where
+a label defined twice is found, because it is the first time that all of them are together.
+
+%claude:
+The third one is a depth-first search. The function [[keep]] looks at the relocations of a piece, and
+for each target which is not already kept, marks its piece and continues with it. The mark is
+put before the recursive call, so two functions that call each other are not a problem.
+
+%claude:
+What are the roots in practice? The start of the program and the C runtime,
+because the assembly and the C code do not have pieces. For a program in ML, the runtime calls a function that
+initializes the modules, and everything else is reached from there.
+
+\section{Allocation}
+\label{sec:linker-layout}
+
+%claude:
+The text and the data of each object must be separated:
+
+<<function [[TinyLinker.gather]]>>=
+(* Puts the text first, then the data from the next 4 KB (a page: the
+ * kernel's segments, plan_tiny_memory.md), as Unix's 0410 did (its ld
+ * -n rounded the data to the PDP-11's 8 KB). One SectionData is left
+ * between them, where layout() notes the data's start. With no data
+ * there is none, and no rounding (a hand-written .s, all text). *)
+let gather (items : E.item list) : E.item list =
+  let text = ref [] and data = ref [] and in_data = ref false in
+  let add it = if !in_data then data := it :: !data else text := it :: !text in
+  List.iter (fun (it : E.item) ->
+    match it with
+    | E.Layout M.SectionCode -> in_data := false; add (E.Layout (M.Align 4))
+    | E.Layout M.SectionData -> in_data := true; add (E.Layout (M.Align 4))
+    | it -> add it) items;
+  (* (empty data is only the Align 4 that its SectionData added) *)
+  let data = List.rev !data in
+  if List.for_all (fun (it : E.item) -> it = E.Layout (M.Align 4)) data then
+    List.rev !text
+  else
+    List.rev !text @ [ E.Layout (M.Align 4096); E.Layout M.SectionData ]
+    @ data
+@
+
+%claude:
+The data starts on a new page, a block of 4 kilobytes. The kernel can protect a page but not a
+part of it, so a page with some text and some data could not be protected.
+This idea is old. In \unix, the magic number [[0410]] was for the executables with such a text,
+that all the users of the machine could share.
+
+%claude:
+It remains to give the addresses. This is just a counter, [[pc]], which advances with the size
+of each item:
+
+<<function [[TinyLinker.layout]]>>=
+let layout (items : E.item list) : layout =
+  let labels = Hashtbl.create 64 and order = ref [] in
+  let pc = ref 0 and placed = ref [] and data_at = ref 0 in
+  items |> List.iter (fun (it : E.item) ->
+    match it with
+    (* (sweep() has already reported a label defined twice) *)
+    | E.Layout (M.Label l) ->
+        Hashtbl.replace labels l !pc;
+        order := (l, !pc) :: !order
+    | E.Layout (M.Align n) ->
+        let a = (!pc + n - 1) / n * n in
+        placed := (!pc, E.Layout (M.Space (a - !pc))) :: !placed;
+        pc := a
+    | E.Layout (M.Space n) -> placed := (!pc, it) :: !placed; pc := !pc + n
+    | Chunk (s, _) ->
+        placed := (!pc, it) :: !placed; pc := !pc + String.length s
+    | E.Layout M.SectionData -> data_at := !pc
+    | E.Layout (M.Piece | M.SectionCode) -> ());
+  { labels; order = List.rev !order; placed = List.rev !placed;
+    data_at = !data_at }
+@
+
+%claude:
+An alignment becomes some zeros, whose number is known only here. This is why
+the assembler could not do it.
+
+\section{Relocation}
+\label{sec:linker-fill}
+
+%claude:
+A hole is described by its position, its kind, and its target. The caller has found the
+address [[v]] of the target, and [[pc]] is the address of the hole itself:
+
+<<function [[TinyLinker.fill]]>>=
+(* Fills a place with an address, or with what an address makes: the
+ * whole word, or the instruction encoded again with it as its
+ * immediate, so that encode() reports a value that does not fit. *)
+let fill (s : bytes) (off : int) (kind : M.place) (pc : address)
+    (v : address) : unit =
+  let imm v (i : M.instr) : M.instr = match i with
+    | Alui (op, d, a, _) -> Alui (op, d, a, v) | Lui (d, _) -> Lui (d, v)
+    | Load (s, d, a, _) -> Load (s, d, a, v)
+    | Store (s, d, a, _) -> Store (s, d, a, v)
+    | Branch (c, d, a, _) -> Branch (c, d, a, v) | Jal (d, _) -> Jal (d, v)
+    | Jalr (d, a, _) -> Jalr (d, a, v) | Sys _ -> Sys v
+    | Alu _ -> M.error ("no immediate in " ^ M.hex (get_word s off)) in
+  let v = match kind with
+    | Full | Abs -> v | Hi -> (v asr 16) land 0xffff
+    | Lo -> v land 0xffff
+    | Pc ->
+        if v land 3 <> 0 then M.error ("unaligned target " ^ M.hex v);
+        (v - (pc + 4)) / 4 in
+  if kind = M.Full then set_word s off (Int32.of_int v)
+  else match M.decode (get_word s off) with
+    | Some i -> set_word s off (Int32.of_int (M.encode (imm v i)))
+    | None -> M.error ("not an instruction at " ^ M.hex pc)
+@
+
+%claude:
+Let us follow the call of [[double]]. The kind is [[Pc]], [[pc]] is 4, and [[v]] is 12. The value becomes
+[[(12 - (4 + 4)) / 4]], that is 1. Then the word is read, decoded in the instruction [[Jal (15, 0)]], changed
+to [[Jal (15, 1)]], and encoded again.
+
+%claude:
+Why decode the word, when it would be enough to add the value to its low bits? Because
+[<TinyLibMachine.encode()>] verifies that the value fits, so the errors are the same as in the
+assembler, without more code. A linker for a real processor has at this place a long list of
+cases, with the position of the bits in each format.
+
+<<function [[TinyLinker.get_word]]>>=
+(* Reads a word in the code's bytes, low byte first. It is an
+ * instruction's, which fits in tiny-ml's 31-bit int as in OCaml's (its
+ * opcode is under 0x40). *)
+let get_word (s : bytes) (off : int) : M.instr_word =
+  List.fold_right (fun i w -> (w lsl 8) lor Char.code (Bytes.get s (off + i)))
+    [ 0; 1; 2; 3 ] 0
+@
+
+<<function [[TinyLinker.set_word]]>>=
+(* Puts a word at off, in libmach's byte order: an address, an
+ * instruction's word or a header's number, each 32 bits. *)
+let set_word (s : bytes) (off : int) (w : M.word) : unit =
+  Bytes.blit_string (E.word_bytes w) 0 s off 4
+@
+
+\section{The executable}
+\label{sec:linker-output}
+
+<<function [[TinyLinker.contents]]>>=
+(* the output file's bytes *)
+let contents (out : output) (l : linked) : Common.blob =
+  match out with
+  | Raw_exe -> l.image
+  | Texe memory ->
+      texe memory l
+      ^ label_lines
+          (List.filter (fun (x, _) -> not (E.local x)) l.addresses)
+@
+
+<<function [[TinyLinker.texe]]>>=
+let texe (memory : int) (l : linked) : Common.blob =
+  let words =
+    [ texe_magic; String.length l.image; memory; l.data_start ] in
+  let h = Bytes.make (4 * List.length words) '\000' in
+  List.iteri (fun i v -> set_word h (4 * i) (Int32.of_int v)) words;
+  Bytes.to_string h ^ l.image
+@
+
+%claude:
+The header has only four words. The number [[0x7a0ce6]] has no meaning. It only needs to be unlikely at the start of another file,
+so that the kernel refuses to execute a text or an image.
+
+<<constant [[TinyLinker.texe_magic]]>>=
+(* A texe, the executable for tiny-kernel: a header of four words, then
+ * the image, linked at 0 (no entry point: a program starts at 0). The
+ * words are a magic number, the image's size, how much memory the
+ * program asks for, in bytes (tiny-kernel gives it a partition of that
+ * size), and the text's size (the data's start, 0 with no data), which
+ * segments share and pages protect. This plays the role of Unix's 0410
+ * a.out header, whose bss size said how much memory a program needed
+ * beyond its file. *)
+let texe_magic = 0x7a0ce6
+@
+
+%claude:
+The symbols come after the image. The kernel knows the size of the image, so it does not load them, and
+the debugger reads them in the file. The map has the same lines, and also the labels made by the compilers:
+
+<<function [[TinyLinker.label_lines]]>>=
+(* the labels' lines, each with its address in hexadecimal and its
+ * name *)
+let label_lines (ls : (E.label * address) list) : string =
+  String.concat ""
+    (List.map (fun (l, a) -> Printf.sprintf "%x %s\n" a l) ls)
+@
+
+<<function [[TinyLinker.map]]>>=
+(* -map's file: every label's line *)
+let map (l : linked) : string = label_lines l.addresses
+@
+
+\section{The manifest}
+\label{sec:linker-manifest}
+
+%claude:
+The rest of the file is for the manifest (Section~\ref{sec:objects-manifests}). An object does not say from
+which source it comes, but by convention they are in the same directory, with the same name:
+
+<<function [[TinyLinker.source]]>>=
+(* An object's source, for the manifest: for x.o, the x.ml, x.c or x.s
+ * beside it, or beside the archive for a member. A start object has
+ * none. *)
+let source (caps : < Cap.open_in; .. >) (o : string) (t : E.taken) :
+    string option =
+  let beside =
+    match t with E.Command_line -> o | E.Archive_member a -> a in
+  let dir = Filename.dirname beside in
+  let stem = Filename.remove_extension (Filename.basename o) in
+  let file ext =
+    if dir = "." then stem ^ ext else Filename.concat dir (stem ^ ext) in
+  List.find_opt (fun f -> TSys.exists caps (Fpath.v f))
+    (List.map file [ ".ml"; ".c"; ".s" ])
+@
+
+%claude:
+The paths must have a meaning for a tool that runs in another directory, so they are given from the
+top of the project. These functions are only computations on paths:
+
+<<function [[TinyLinker.clean_path]]>>=
+(* Removes a path's . and ..: TinyKernel/../TinyLibCore/List.ml becomes
+ * TinyLibCore/List.ml. *)
+let clean_path (p : string) : string =
+  let step (acc : string list) (c : string) : string list =
+    match c, acc with
+    | ("" | "."), _ -> acc
+    | "..", x :: rest when x <> ".." -> rest
+    | _ -> c :: acc in
+  let parts = List.rev (List.fold_left step [] (String.split_on_char '/' p)) in
+  (if p <> "" && p.[0] = '/' then "/" else "") ^ String.concat "/" parts
+@
+
+<<function [[TinyLinker.in_project]]>>=
+(* Where the current directory is in the project whose top is top
+ * (-project, a path from here): TinyKernel when top is .., "" when it
+ * is . *)
+let in_project (caps : < Cap.cwd; .. >) (top : string) : string =
+  let here = clean_path (Fpath.to_string (TSys.getcwd caps)) in
+  let top =
+    clean_path (if Filename.is_relative top then here ^ "/" ^ top else top) in
+  let n = String.length top + 1 in
+  if String.length here >= n && String.sub here 0 n = top ^ "/" then
+    String.sub here n (String.length here - n)
+  else ""
+@
+
+<<function [[TinyLinker.manifest]]>>=
+(* Makes -map's x.manifest: the objects linked, each with its source and
+ * its flags, as paths from the project's top (-project says where it is
+ * from here), as mini-ld does. *)
+let manifest (caps : < Cap.open_in; Cap.cwd; .. >) (project : string)
+    (out : Fpath.t) (inputs : input list) : Common.blob =
+  let at = in_project caps project in
+  let top (f : string) : string =
+    clean_path (if at = "" then f else at ^ "/" ^ f) in
+  let from_top (o : string) (t : E.taken) : string option =
+    Option.map top (source caps o t) in
+  (* (an -I's directory is made a path from the project's top too) *)
+  let flag (x : string) : string =
+    match x with
+    | [%s "-I" ^ dir] when dir <> "" -> "-I" ^ top dir
+    | _ -> x in
+  E.Manifest.encode
+    (E.manifest (Filename.basename (Fpath.to_string out))
+       (List.map (fun (i : input) -> (i.name, i.taken, List.map flag i.flags))
+          inputs)
+       from_top)
+@
+
+\section{The archiver: [[TinyArchiver]]}
+\label{sec:linker-ar}
+
+%claude:
+The library of ML has about 25 modules, and it would be painful to list
+them for each program. The archiver puts them in a single file. Its help shows its two forms:
+
+<<constant [[TinyArchiver.usage]]>>=
+let usage = "usage: tiny-ar -o lib.a file.o... | tiny-ar -t lib.a"
+@
+
+<<constant [[TinyArchiver.help]]>>=
+let help = usage ^ {|
+
+tiny-ar keeps objects (of tiny-ml, tiny-cc or tiny-as) in one file, a
+library, by their names and in their order. tiny-lk links them all, in that
+order, as if each were given. With -t, tiny-ar prints the members' names.
+
+In tiny/TinyLibCore/:
+  tiny-ar -o stdlib.a Stdlib.o Char.o List.o    a library of three units
+  tiny-ar -t stdlib.a                           Stdlib.o Char.o List.o
+  tiny-lk -o prog start.o prog.o stdlib.a
+|}
+@
+
+%claude:
+The original [[ar]] of \unix can also add, replace, and extract a member, because making the whole archive again was
+expensive. It was even used to archive any file, before tar. Here an archive is always made from nothing.
+
+<<type [[TinyArchiver.archive]]>>=
+(* See TinyArchiver.mli. Half of tiny-ar is in TinyLibExecutable: this
+ * type and its Archive module: encode(), which writes an archive's
+ * bytes, and decode(), which reads them back. They are there because
+ * tiny-lk reads archives too (TinyLinker.read() takes a library's
+ * members by TinyLibExecutable.Archive.decode()), so the format is
+ * written once, beside the objects' format. This file only makes an
+ * archive of the files (archive()), lists its members (members()), and
+ * drives the command line. *)
+type archive = E.archive
+@
+
+<<type [[TinyArchiver.caps]]>>=
+type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
+@
+
+%claude:
+The format is in [[TinyLibExecutable]], since the linker needs it too, so there remains very little to write:
+
+<<toplevel [[TinyArchiver]]>>=
+let () = TSys.main "tiny-ar" main
+@
+
+<<function [[TinyArchiver.main]]>>=
+let main (caps : < caps; .. >) (argv : string array) : Exit.t =
+  match List.tl (Array.to_list argv) with
+  | ("-h" | "--help") :: _ -> TSys.print caps help; Exit.OK
+  | [ "-t"; lib ] ->
+      (try
+         contents caps (Fpath.v lib) |> E.Archive.decode |> members
+         |> List.iter (fun name -> TSys.print caps (name ^ "\n"));
+         Exit.OK
+       with M.Error e -> Exit.Err (lib ^ ": " ^ e))
+  | "-o" :: lib :: ((_ :: _) as files) ->
+      (try
+         let bytes = E.Archive.encode (archive caps (List.map Fpath.v files)) in
+         TSys.write_file caps (Fpath.v lib) bytes;
+         Exit.OK
+       with M.Error e -> Exit.Err e)
+  | _ -> TSys.eprint caps (usage ^ "   (-h: how)\n"); Exit.Code 2
+@
+
+<<function [[TinyArchiver.contents]]>>=
+(* reads a file's bytes *)
+let contents (caps : < Cap.open_in; .. >) (p : Fpath.t) : Common.blob =
+  TSys.with_open_in caps (fun ch -> In_channel.input_all ch.ic) p
+@
+
+<<function [[TinyArchiver.archive]]>>=
+(* Makes an archive: each object under its file's base name, in
+ * order. *)
+let archive (caps : < Cap.open_in; .. >) (files : Fpath.t list) : archive =
+  files |> List.map (fun (p : Fpath.t) ->
+    (Fpath.to_string (Fpath.base p), contents caps p))
+@
+
+<<function [[TinyArchiver.members]]>>=
+let members (a : archive) : string list = List.map fst a
+@
+
+%claude:
+In \unix, the header of a member has its date, its owner, and its permissions. Two archives of the same files
+are then different, if they are made at two different times. Here the same objects give the same bytes. This matters for a
+build system that compares contents: if a library is made again with the same
+objects, no program is linked again (Section~\ref{sec:build-stamps}).
+
+\section{Debugging}
+
+%claude:
+The option [[-debug]] shows the items of each object before the link, as in
+Chapter~\ref{chap:objects}, and [[-map]] shows where they went. With the listing of [[tiny-cpu]], they are enough to
+follow a label from its definition to the bits of an instruction.
+
+\section{What is missing}
+
+%claude:
+The most visible absence is the {dynamic linking}, where a part of the work is done when the program
+starts, so that all the programs share one copy of a library. It saves memory, and a library can be corrected without
+linking the programs again. The price is a second linker inside the system, and many problems with the
+versions. \plan made the same choice as t-IX.
+
+%claude:
+The linker could also optimize more. It is the only tool that sees the whole program. For example, two pieces with the
+same bytes and the same relocations could become one. This is a good exercise: a hash of
+each piece is enough to find most of them.
+
 %******************************************************************************
 \chapter{The C Compiler: Front End}
 %******************************************************************************

@@ -1,3 +1,4 @@
+(*s: tiny/TinyLinker.mli *)
 (* tiny-lk: links the objects of tiny-as, tiny-cc and tiny-ml into a
  * texe for tiny-kernel, or (-raw) into an image for tiny-machine, as
  * tiny-kernel itself is. Its usage, by examples, is in [help]
@@ -170,6 +171,7 @@ type input = {
  * (Chan.origin). *)
 val read : Chan.i -> input list
 
+(*s: signatures [[TinyLinker]] *)
 (* [sectioned items]: an object's items, each piece starting with the
  * section it is in (an object starts in the text, and a piece goes on
  * in its object's section), so that sweep keeps or drops a piece whole,
@@ -190,6 +192,7 @@ val sweep : TinyLibExecutable.obj list -> TinyLibExecutable.item list
  * them, where layout notes the data's start. With no data (a
  * hand-written .s), the text alone, not rounded. *)
 val gather : TinyLibExecutable.item list -> TinyLibExecutable.item list
+(*e: signatures [[TinyLinker]] *)
 
 (* The first pass: each item placed at its address, each label its own,
  * and the labels in their order, which is their addresses'; where the
@@ -255,3 +258,4 @@ val map : linked -> string
 
 (* The arguments start with the program's name; -h tells how. *)
 val main : < caps; .. > -> string array -> Exit.t
+(*e: tiny/TinyLinker.mli *)

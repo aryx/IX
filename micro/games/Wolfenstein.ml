@@ -99,6 +99,7 @@ let cos (angle : int) : int = sin (angle + (turn / 4))
 
 type t = {
   audio : Cap.audio;
+  clock : Cap.clock;
   mutable x : int;  (* the eye, from the map's top left *)
   mutable y : int;  (* (it grows downwards, as the rows do) *)
   mutable angle : int;  (* 0 looks right, a quarter of a turn down *)
@@ -108,6 +109,10 @@ type t = {
   mutable walking : int;
   mutable releases : bool;  (* whether a key was ever let go (key()) *)
   mutable shows_map : bool;
+  mutable ticked : int;  (* when the last tick came, by Clock.millis *)
+  mutable frames : int;  (* those drawn since fps was computed *)
+  mutable elapsed : int;  (* the milliseconds that they took *)
+  mutable fps : int;  (* 0 until a second of frames *)
 }
 
 let start (t : t) : unit =
@@ -156,6 +161,23 @@ let step (t : t) (turning : int) (walking : int) : unit =
     walk t (cos t.angle * speed / one) (sin t.angle * speed / one);
     take t
   end
+
+(* The frames per second, computed again after each second of them. Only
+ * the ticks that move the eye count, since the others draw nothing. It
+ * is 20 at most, the ticks' own rate (Desktop.period), and less when
+ * the machine is too slow to draw a frame between two ticks. *)
+let measure (t : t) (moves : bool) : unit =
+  let now = Clock.millis t.clock in
+  if moves then begin
+    t.frames <- t.frames + 1;
+    t.elapsed <- t.elapsed + now - t.ticked;
+    if t.elapsed >= 1000 then begin
+      t.fps <- ((t.frames * 1000) + (t.elapsed / 2)) / t.elapsed;
+      t.frames <- 0;
+      t.elapsed <- 0
+    end
+  end;
+  t.ticked <- now
 
 (*****************************************************************************)
 (* Casting the rays *)
@@ -402,7 +424,12 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   Graphics.draw b r (Color Graphics.white)
     (Text (font, x0, r.top + 6,
            "treasures " ^ string_of_int t.found ^ " of "
-           ^ string_of_int (t.found + List.length t.treasures) ^ says))
+           ^ string_of_int (t.found + List.length t.treasures) ^ says));
+  if t.fps > 0 then begin
+    let rate = string_of_int t.fps ^ " fps" in
+    Graphics.draw b r (Color Graphics.white)
+      (Text (font, x0 + width - Graphics.text_width rate, r.top + 6, rate))
+  end
 
 (* An arrow held is noted, and the ticks do the rest. But under t-IX no
  * key is ever let go, and the walk would not stop: until a first
@@ -438,20 +465,24 @@ let update (t : t) (e : UI.event) : bool =
   | UI.Release k -> release t k; false
   | UI.Tick ->
       let moves = t.turning <> 0 || t.walking <> 0 in
+      measure t moves;
       if moves then step t t.turning t.walking;
       moves
   | UI.Press _ | UI.Drag _ -> false
 
 (* The game in a page is Edit.insert "Wolfenstein.element ()"; click it,
- * then the keys play. *)
-let element (a : Cap.audio) () : UI.element =
+ * then the keys play. It takes env for its speaker and its clock, since
+ * the toplevel gives a phrase one capability only. *)
+let element (env : Cap.t) () : UI.element =
   let t =
-    { audio = a; x = 0; y = 0; angle = 0; treasures = []; found = 0;
-      turning = 0; walking = 0; releases = false; shows_map = false }
+    { audio = env.audio; clock = env.clock; x = 0; y = 0; angle = 0;
+      treasures = []; found = 0; turning = 0; walking = 0; releases = false;
+      shows_map = false; ticked = Clock.millis env.clock; frames = 0;
+      elapsed = 0; fps = 0 }
   in
   start t;
   { size = (16 + width, 36 + height); paint = draw t; update = update t }
 
 (* [view env] opens the game's pane. *)
 let view (env : Cap.t) : unit =
-  ignore (Panes.open_app "Wolfenstein" (element env.audio ()) Panes.Left)
+  ignore (Panes.open_app "Wolfenstein" (element env ()) Panes.Left)

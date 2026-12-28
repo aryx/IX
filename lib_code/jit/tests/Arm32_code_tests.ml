@@ -9,7 +9,7 @@
 
 open Arm32_code
 
-(* the text read and encoded at 0, as TinyMachineJit.encode_text *)
+(* the text read and encoded at 0, as TinyMachineJitArm.encode_text *)
 let encode (caps : < Cap.open_in; .. >) (text : string) : string =
   Arm.rotate := true;
   let obj =

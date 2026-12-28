@@ -1,7 +1,7 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt. *)
 
-(* See MicroMachineJit.mli *)
+(* See MicroMachineJitArm.mli *)
 
 (* (arm's instructions, on nearly every line of the way in and out) *)
 open Arm32_code

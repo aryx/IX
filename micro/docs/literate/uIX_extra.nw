@@ -286,6 +286,9 @@ let () = init ()
  * window being tiny-machine's (Display).
  *)
 
+(* the words in the memory, each host's own (hosts/unix/MachineWord.ml) *)
+module Word = MachineWord
+
 (*****************************************************************************)
 (* The machine's state *)
 (*****************************************************************************)
@@ -4746,27 +4749,27 @@ let () = init ()
 \section{[[micro/machine/hosts/unix/]]}
 %******************************************************************************
 
-\subsection*{[[micro/machine/hosts/unix/Word.ml]]}
+\subsection*{[[micro/machine/hosts/unix/MachineWord.ml]]}
 
-<<micro/machine/hosts/unix/Word.ml>>=
+<<micro/machine/hosts/unix/MachineWord.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * The machine's words in its memory, which each host reads its own way:
- * this Word.ml with OCaml's primitives, ../tix/Word.ml with tiny-ml's
- * runtime's.
+ * this one with OCaml's primitives, ../tix/MachineWord.ml with
+ * tiny-ml's runtime's.
  *
  * A word is 31 bits, sign-extended, so that it is an int of every host;
  * in memory, its 4 bytes, little-endian, the top bit a copy of bit 30.
  *)
 
-<<function [[Word.word]]>>
+<<function [[MachineWord.word]]>>
 
-<<externals [[Word]]>>
+<<externals [[MachineWord]]>>
 
-<<functions [[Word]] load and store>>
+<<functions [[MachineWord]] load and store>>
 
-<<functions [[Word]] memory>>
+<<functions [[MachineWord]] memory>>
 @
 
 \subsection*{[[micro/machine/hosts/unix/MicroMachineUnix.ml]]}

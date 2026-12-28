@@ -6,7 +6,7 @@
 # - micro-machine.texe: the machine (machine/Opcode.ml, Machine.ml), the
 #   network's other end (net/: Ip.ml, Tcp.ml, Udp.ml, Dns.ml;
 #   machine/peer/Peer.ml) and t-IX's own pieces (machine/hosts/tix/:
-#   Word.ml, MicroMachineTix.ml);
+#   MachineWord.ml, MicroMachineTix.ml);
 # - micro-ml.texe: the compiler (compiler/: Lexer.ml ... Compile.ml, and
 #   machine/Opcode.ml, its table of instructions) and t-IX's command
 #   line (compiler/hosts/tix/MicroMLTix.ml).
@@ -55,10 +55,10 @@ net/&.o: net/&.ml $STDLIB
 	$MLC $MACHINE_INCLUDES -o $target net/$stem.ml
 
 # The units in their order: a unit after those it names
-MACHINE_UNITS = $SYS $DRAW machine/Opcode.o machine/hosts/tix/Word.o \
+MACHINE_UNITS = $SYS $DRAW machine/Opcode.o machine/hosts/tix/MachineWord.o \
     machine/Machine.o net/Ip.o net/Tcp.o net/Udp.o net/Dns.o \
     machine/peer/Peer.o machine/hosts/tix/MicroMachineTix.o
-machine/Machine.o: machine/Opcode.o machine/hosts/tix/Word.o
+machine/Machine.o: machine/Opcode.o machine/hosts/tix/MachineWord.o
 net/Tcp.o: net/Ip.o
 net/Udp.o: net/Tcp.o
 net/Dns.o: net/Ip.o

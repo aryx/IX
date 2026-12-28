@@ -27,6 +27,9 @@
  * window being tiny-machine's (Display).
  *)
 
+(* the words in the memory, each host's own (hosts/unix/MachineWord.ml) *)
+module Word = MachineWord
+
 (*****************************************************************************)
 (* The machine's state *)
 (*****************************************************************************)

@@ -6,7 +6,7 @@
  * memory (a string of its process) to tiny-kernel, which hands them to
  * tiny-machine's device (TinyMachineDevices.microcpu), which runs them
  * here, by micro-machine's own code, micro/machine/Machine.ml, compiled
- * for this host with Word.ml over tiny-machine's memory. It stops
+ * for this host with MachineWord.ml over tiny-machine's memory. It stops
  * before an instruction it leaves to micro-machine, which runs that one
  * by its own Machine.step and comes back (Machine.run_by):
  *
@@ -35,6 +35,6 @@
  * and the count (words.(6)) set where it stopped. *)
 val run : TinyMachineCPU.memory -> int array -> unit
 (* Linked, the unit sets the device's hook (TinyMachineDevices.microcpu)
- * itself, as TinyMachineJit sets its own: nothing names it, so a
+ * itself, as TinyMachineJitArm sets its own: nothing names it, so a
  * tiny-machine built without this folder has no micro-cpu, and
  * micro-machine on t-IX interprets u-IX alone. *)

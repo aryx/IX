@@ -108,7 +108,7 @@ JIT translating ARM32 to the host's code.
 
 | optimization | what it does | where | in which builds |
 |---|---|---|---|
-| the JIT | tiny-cpu's code translated to ARM32 code, run natively; blocks chained through a table; the interpreter for what the JIT leaves (system calls, devices, pages) | `tiny/TinyMachine/jit/arm32/` (TinyMachineJit), `-jit` | `tiny-machine-jit`, mini-ml's arm32 build, for Linux (`make jit` in tiny/) and for Plan 9 (`mini-mk O=5 OS=plan9`) |
+| the JIT | tiny-cpu's code translated to ARM32 code, run natively; blocks chained through a table; the interpreter for what the JIT leaves (system calls, devices, pages) | `tiny/TinyMachine/jit/arm32/` (TinyMachineJitArm), `-jit` | `tiny-machine-jit`, mini-ml's arm32 build, for Linux (`make jit` in tiny/) and for Plan 9 (`mini-mk O=5 OS=plan9`) |
 | the window's rate | with `-jit`, the host's speed is measured by the JIT, so a window's clock runs at the JIT's pace | TinyMachineMain | `tiny-machine-jit` |
 | batched ticks | the main loop runs a stretch of instructions between looks at the devices; on arm32, 0x40000000 had made it run one at a time | TinyMachineDevices.ticks | all |
 | registers in a Bigarray of Int32 | no Int32 allocated per register access; the JIT's code reads them directly | TinyMachineCPU | all |
@@ -145,10 +145,10 @@ the steps:
       Machine.step m: <---------- the registers, <----- instructions
       the IO, on t-IX             the count
 
-- `Machine.ml` reaches its memory only through a `Word` module, one per
-  host: `bytes` for micro/'s own hosts (unix/, tix/, web/), and
+- `Machine.ml` reaches its memory only through a `MachineWord` module, one
+  per host: `bytes` for micro/'s own hosts (unix/, tix/, web/), and
   tiny-machine's memory with an offset for tiny-machine
-  (`tiny/TinyMachine/accel/Word.ml`). The same code therefore runs at
+  (`tiny/TinyMachine/accel/MachineWord.ml`). The same code therefore runs at
   both levels, and a run gives the same result either way.
 - MicroCPU sets TinyMachineDevices.microcpu when it is linked, as the
   JIT's unit sets its own hook. Nothing names it, so a tiny-machine

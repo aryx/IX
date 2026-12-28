@@ -3,7 +3,7 @@
  * micro-machine-jit (this directory's mkfile; make run-jit in micro/).
  * It is the machine's second for speed, after the page's in JavaScript
  * (../js/MicroMachineJitJs.mli), and the counterpart of tiny-machine's
- * (tiny/TinyMachine/jit/arm32/TinyMachineJit.mli). The interpreter,
+ * (tiny/TinyMachine/jit/arm32/TinyMachineJitArm.mli). The interpreter,
  * Machine.step, stays the reference: it runs what is reached seldom,
  * the devices, and every instruction that fails.
  *

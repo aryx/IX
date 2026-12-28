@@ -1,14 +1,15 @@
 ; micro-cpu run by tiny-machine, for tiny-kernel's microcpu call
-; (MicroCPU.mli): micro/machine/Machine.ml made with this host's Word.ml,
-; Word a module in it, as micro/machine/hosts/unix/dune makes micro-machine's
+; (MicroCPU.mli): micro/machine/Machine.ml made with this host's
+; MachineWord.ml, MachineWord a module in it, as
+; micro/machine/hosts/unix/dune makes micro-machine's
 (rule
- (deps Word.ml ../../../micro/machine/Machine.ml)
+ (deps MachineWord.ml ../../../micro/machine/Machine.ml)
  (action
   (with-stdout-to
    Machine.ml
    (progn
-    (echo "module Word = struct\n# 1 \"tiny/TinyMachine/accel/Word.ml\"\n")
-    (cat Word.ml)
+    (echo "module MachineWord = struct\n# 1 \"tiny/TinyMachine/accel/MachineWord.ml\"\n")
+    (cat MachineWord.ml)
     (echo "end\n# 1 \"micro/machine/Machine.ml\"\n")
     (cat ../../../micro/machine/Machine.ml)))))
 

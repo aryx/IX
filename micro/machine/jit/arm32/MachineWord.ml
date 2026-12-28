@@ -1,8 +1,8 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The machine's words for micro-machine-jit (MicroMachineJit.mli): as
- * ../../hosts/unix/Word.ml, but the memory is a Bigarray, whose bytes
+ * The machine's words for micro-machine-jit (MicroMachineJitArm.mli): as
+ * ../../hosts/unix/MachineWord.ml, but the memory is a Bigarray, whose bytes
  * the collector does not move and the JIT's code reads, and each write
  * looks whether it is to a word the JIT translated.
  *

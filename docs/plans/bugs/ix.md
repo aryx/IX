@@ -1205,7 +1205,7 @@ needed the whole session's history: a shorter session on the failed
 run's disks passed.
 
 The cause: a block's code is shared by every place with its words
-(TinyMachineJit's by_words), and its prologue compares the memory's
+(TinyMachineJitArm's by_words), and its prologue compares the memory's
 words with the copy it was translated from. short, which makes the
 counted code of a block met with a budget shorter than it, decoded the
 instructions at the block's place in memory, not its copy. When a

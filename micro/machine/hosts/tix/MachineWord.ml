@@ -2,8 +2,8 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *)
 
-(* opti: a word in one load or store, as ../unix/Word.ml with OCaml's
- * primitives: tiny-ml's runtime's ml_bytes_unsafe_get_word and
+(* opti: a word in one load or store, as ../unix/MachineWord.ml with
+ * OCaml's primitives: tiny-ml's runtime's ml_bytes_unsafe_get_word and
  * set_word (tiny/runtime/ml/ml.c), which its Opti makes inline when the
  * address is a multiple of 4. Unsafe as OCaml's get32u: Machine.get and
  * set check the address, and the other calls are within their bytes.
@@ -18,7 +18,7 @@ external store : bytes -> int -> int -> unit = "ml_bytes_unsafe_set_word"
 let word (w : int) : int = (w land 0x3fffffff) - (w land (1 lsl 30))
 
 (* The memory: the host's bytes (tiny-machine's microcpu has its own,
- * tiny/TinyMachine/accel/Word.ml). Unchecked, as load and store. *)
+ * tiny/TinyMachine/accel/MachineWord.ml). Unchecked, as load and store. *)
 type mem = bytes
 let make (n : int) : mem = Bytes.make n '\000'
 let size (mem : mem) : int = Bytes.length mem

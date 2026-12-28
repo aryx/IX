@@ -1,7 +1,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# tiny-machine-jit: tiny-machine with its JIT (TinyMachineJit), which
+# tiny-machine-jit: tiny-machine with its JIT (TinyMachineJitArm), which
 # runs tiny-cpu's code as arm's (plan_nested_emulators_speed.md, step
 # 2). An option, apart from tiny/'s programs: on arm (O=5), over what
 # mini-mk O=5 in tiny/ made (its units in $B/tiny) and the libraries at
@@ -31,10 +31,10 @@ all:V: $T/tiny-machine-jit
 MT=$T
 <../../accel/mkmicro
 
-JIT=$T/TinyMachineJit.$O
+JIT=$T/TinyMachineJitArm.$O
 
-$JIT: TinyMachineJit.ml TinyMachineJit.mli $T/TinyMachineDevices.$O $LIBA
-	$ML $INCLUDES -o $target TinyMachineJit.ml
+$JIT: TinyMachineJitArm.ml TinyMachineJitArm.mli $T/TinyMachineDevices.$O $LIBA
+	$ML $INCLUDES -o $target TinyMachineJitArm.ml
 
 $T/tiny-machine-jit: $MACHINEO $LIBA $JIT $MICROO $FRONTO $STDOBJS $STDEND
 	$ML -ld $LINK -- -o $target $STDOBJS $MACHINEO $LIBA $JIT $MICROO \

@@ -2,9 +2,9 @@
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
 # micro-machine-jit: micro-machine for Unix (../../hosts/unix) built by
-# mini-ml for arm, with its JIT (MicroMachineJit.mli): mini-mk O=5 here,
+# mini-ml for arm, with its JIT (MicroMachineJitArm.mli): mini-mk O=5 here,
 # after the libraries (micro/Makefile's jit). Its Machine.ml is made as
-# dune makes the host's, with this directory's Word.ml in it.
+# dune makes the host's, with this directory's MachineWord.ml in it.
 TOP=../../../..
 <$TOP/mkfiles/mkconfig
 U=$B/micro
@@ -16,7 +16,7 @@ INCLUDES=-I $U -I . -I $MA -I $MA/peer -I $NET -I $MA/hosts/unix $LIBI $STDI
 LINK=$LD $LDH -nofollow
 
 # (the JIT after the machine: it sets the hook before the main runs)
-UNITS=Opcode Machine Translate Routines MicroMachineJit Ip Tcp Udp Peer Display Network MicroMachineUnix
+UNITS=Opcode Machine Translate Routines MicroMachineJitArm Ip Tcp Udp Peer Display Network MicroMachineUnix
 UNITSO=${UNITS:%=$U/%.$O}
 
 all:V: $U/micro-machine-jit
@@ -24,9 +24,9 @@ all:V: $U/micro-machine-jit
 $U/micro-machine-jit: $UNITSO $LIBA $STDOBJS $STDEND
 	$ML -ld $LINK -- -o $target $STDOBJS $LIBA $UNITSO $STDEND
 
-$U/Machine.ml: Word.ml $MA/Machine.ml
+$U/Machine.ml: MachineWord.ml $MA/Machine.ml
 	mkdir -p $U
-	{ echo 'module Word = struct'; cat Word.ml; echo 'end'
+	{ echo 'module MachineWord = struct'; cat MachineWord.ml; echo 'end'
 	  cat $MA/Machine.ml } > $target
 
 $U/Opcode.$O: $MA/Opcode.ml
@@ -38,8 +38,8 @@ $U/Translate.$O: Translate.ml Translate.mli $U/Machine.$O $LIBA
 	$ML $INCLUDES -o $target Translate.ml
 $U/Routines.$O: Routines.ml Routines.mli $U/Translate.$O
 	$ML $INCLUDES -o $target Routines.ml
-$U/MicroMachineJit.$O: MicroMachineJit.ml MicroMachineJit.mli $U/Routines.$O
-	$ML $INCLUDES -o $target MicroMachineJit.ml
+$U/MicroMachineJitArm.$O: MicroMachineJitArm.ml MicroMachineJitArm.mli $U/Routines.$O
+	$ML $INCLUDES -o $target MicroMachineJitArm.ml
 $U/Ip.$O: $NET/Ip.ml
 	mkdir -p $U
 	$ML $INCLUDES -o $target $NET/Ip.ml

@@ -12,6 +12,7 @@
  *)
 module TSys = TinyLibSystem
 module D = TinyLibDraw
+module Word = MachineWord
 
 let help : string =
   "usage: micro-machine [-m megs] [-d disk] [-window] [-size WxH]\n\

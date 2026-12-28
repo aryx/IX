@@ -1,7 +1,7 @@
 (* Arm's 32-bit instructions as a JIT writes them: a program's own code
  * made while it runs, each instruction a value, then a word. A JIT
  * translates a block into a list of these and puts the bytes where they
- * run (Code_memory). tiny-machine's JIT (TinyMachineJit) and
+ * run (Code_memory). tiny-machine's JIT (TinyMachineJitArm) and
  * micro-machine's (micro/machine/jit/arm32/) use it.
  *
  *     a block of the machine's code

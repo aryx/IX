@@ -257,7 +257,7 @@ let go (b : block) (t : target) : unit =
   | To x when !single || not (plain b.limit x) -> branch g AL b.miss
   | To_r0 when !single -> branch g AL b.miss
   | _ ->
-      (* no more instructions to run (MicroMachineJit.enter) *)
+      (* no more instructions to run (MicroMachineJitArm.enter) *)
       dp g Cmp 0 ran_r (Imm 0);
       branch g GE b.miss;
       emit g (Load_index (Word, 1, table_r, 0));

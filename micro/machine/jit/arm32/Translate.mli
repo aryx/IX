@@ -1,5 +1,5 @@
 (* A run of u-IX's instructions as arm's: micro-machine's JIT's
- * translator (MicroMachineJit, which decides what is translated, and
+ * translator (MicroMachineJitArm, which decides what is translated, and
  * enters it).
  *
  * A stack machine's code moves words more than it computes: LOCAL and
@@ -42,7 +42,7 @@
  * V8, the baseline compiler of SpiderMonkey). *)
 
 (*****************************************************************************)
-(* The code's registers, and the area it shares with MicroMachineJit *)
+(* The code's registers, and the area it shares with MicroMachineJitArm *)
 (*****************************************************************************)
 
 (* The instructions run, fp, the stack's limit in words, the table

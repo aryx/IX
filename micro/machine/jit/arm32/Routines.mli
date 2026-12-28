@@ -1,7 +1,7 @@
 (* The instructions that are a loop in arm's code: DIV and MOD, since the
  * oldest arm ix runs on (the Pi 1's) has no divide. There is one routine
  * for each, made once beside the way in and the way out
- * (MicroMachineJit), and a block ends by a jump to it
+ * (MicroMachineJitArm), and a block ends by a jump to it
  * (Translate.instruction).
  *
  *     a block                     the routine

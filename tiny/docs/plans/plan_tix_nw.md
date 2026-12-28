@@ -56,7 +56,8 @@ dropped, one command followed from the shell to the disk).
 - **VII Beyond the Basics** (1,300): t-IX Builds Itself; The JIT;
   Several Cores; t-IX on m-IX and on the Web; Conclusion
 - **Appendices**: Debugging and Tests; Error Management; The Host's Side
-  (network peer, mkfs, fonts); Interfaces; Extra Code; Glossary; Indexes
+  (network peer, mkfs, fonts); Interfaces; Extra Code
+  (for syncweb, printed only with `\allcodetrue`); Glossary; Indexes
 
 ## What differs from uIX.nw
 - **Interfaces.** 32 files write `type t = [%mli]` (158 times), so those

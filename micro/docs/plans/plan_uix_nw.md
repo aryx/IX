@@ -21,6 +21,9 @@ a review of Parts II to VII is next.**
 - The module headers stay in the `.ml` files. Their chunks go mostly in
   `uIX_extra.nw`, once the rest of the code has moved to its place in
   `uIX.nw`.
+- `uIX_extra.nw` is for syncweb, and the PDF does not print it: 83 pages
+  that say how the files are organized, and little else. `\allcodetrue`,
+  after `\input{Config}` in `uIX.nw`, prints it (principia's flag).
 - `make loc` skips syncweb's marks, `(*s: ... *)`, `(*e: ... *)` and
   `(*x: ... *)`, as principia's `docs/scripts/loc.py` does.
 - The marks stay in the sources on u-IX's disk. The author: "let's not

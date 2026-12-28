@@ -12162,12 +12162,17 @@ them, and this is a good first exercise.
 \label{chap:host}
 %files: TinyMachine/peer/ TinyKernel/host/ TinyKernel/fonts/
 
+% The skeleton of each file: its header comment, and the list of its chunks.
+% syncweb needs it to make the files, but it says little to the reader, so it
+% is not printed: \allcodetrue after \input{Config} above prints it.
+\ifallcode
 %******************************************************************************
 \chapter{Extra Code}
 %******************************************************************************
 \label{chap:extra}
 
 #include "tIX_extra.nw"
+\fi
 
 \chapter*{Glossary}
 \addcontentsline{toc}{chapter}{Glossary}

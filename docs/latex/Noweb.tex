@@ -18,5 +18,15 @@
    \else\@alph{#1}\fi}
  \def\@alphasubpagenum#1#2{#2\ifnum#1=0 \else\ix@longalph{#1}\fi}
  \let\nwthepagenum=\@alphasubpagenum
+ % The first line of a chunk says where the chunk is used. Without
+ % \allcodetrue the files' skeletons (the _extra.nw) are not printed, and
+ % a chunk used only there would show (? 0--1): leave out such a use.
+ \let\ix@usesondefline=\nwusesondefline
+ \def\ix@printeduses#1{\gdef\ix@uses{}%
+   {\def\\##1{\@ifundefined{r@##1}{}{\g@addto@macro\ix@uses{\\{##1}}}}#1}%
+   \ifx\ix@uses\@empty\else
+     \expandafter\ix@usesondefline\expandafter{\ix@uses}\fi}
+ \def\nwusesondefline#1{%
+   \ifallcode\ix@usesondefline{#1}\else\ix@printeduses{#1}\fi}
  \makeatother
 \usepackage{syncweb}

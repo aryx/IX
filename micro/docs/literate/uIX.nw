@@ -1743,8 +1743,8 @@ let finish (loop : unit -> unit) : int =
 
 And this is all. A loop, a function of about a hundred lines for the instructions, another one for the
 devices, and we have a computer. The rest of the module is about going
-faster, measuring, and saving the state of the machine in a file. It can be found in
-Appendix~\ref{chap:extra}.
+faster, measuring, and saving the state of the machine in a file. I will present it in
+Chapter~\ref{chap:advanced}.
 
 \section{How far from a real processor?}
 
@@ -19261,12 +19261,17 @@ let kept_in (dir : string) (file : string) : string option =
   else None
 @
 
+% The skeleton of each file: its header comment, and the list of its chunks.
+% syncweb needs it to make the files, but it says little to the reader, so it
+% is not printed: \allcodetrue after \input{Config} above prints it.
+\ifallcode
 %******************************************************************************
 \chapter{Extra Code}
 %******************************************************************************
 \label{chap:extra}
 
 #include "uIX_extra.nw"
+\fi
 
 \chapter*{Glossary}
 \addcontentsline{toc}{chapter}{Glossary}

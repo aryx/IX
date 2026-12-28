@@ -20,7 +20,7 @@
 %******************************************************************************
 \title{
 {\Huge
-The Operating System u-IX
+The Operating System \uix
 }\\
 {version \bookversion}
 }
@@ -65,7 +65,7 @@ because in a usual system each of these programs is already
 too big for one reader.
 
 So we need a system small enough to be read entirely.
-u-IX is about 10~000 lines of code. One person can read all of it
+\uix is about 10~000 lines of code. One person can read all of it
 in a week or two, and after that there is nothing left to
 believe: no library below, no runtime written in another language,
 no compiler that came from elsewhere.
@@ -94,27 +94,27 @@ remove, and what do we lose?
 
 The last question is maybe the most interesting one. We tend to see
 processes, executables, linkers, or a shell language as things that a
-system must have. u-IX has none of them, and still does what one expects from a
+system must have. \uix has none of them, and still does what one expects from a
 small personal computer. It becomes easier to say what a layer brings once you
 have used a system without it.
 
-\section{The system u-IX}
+\section{The system \uix}
 
-u-IX is the smallest of three systems with the same ancestor, \plan:
+\uix is the smallest of three systems with the same ancestor, \plan:
 \begin{itemize}
-\item m-IX is a set of faithful versions, mostly in \ocaml, of the programs
+\item \mix is a set of faithful versions, mostly in \ocaml, of the programs
 of \plan, compatible with the original ones. It has about 200~000 lines.
-\item t-IX keeps the architecture of m-IX, with a kernel, processes, a C
+\item \tix keeps the architecture of \mix, with a kernel, processes, a C
 compiler, a linker, a shell, and a window system, but each
 program is reduced to its idea. It has about 40~000 lines.
-\item u-IX has about 10~000 lines. It could not be obtained by making each
-program of t-IX four times smaller, since most were already
+\item \uix has about 10~000 lines. It could not be obtained by making each
+program of \tix four times smaller, since most were already
 close to their minimum. Instead, whole layers were removed.
 \end{itemize}
 
-So the two steps are of a different kind. From m-IX to t-IX, the programs lost their compatibility and
-many of their features, but the architecture stayed the same. From t-IX to u-IX, it is the architecture that
-changed. This is why u-IX has its own book: it is not a shorter t-IX, but another answer to
+So the two steps are of a different kind. From \mix to \tix, the programs lost their compatibility and
+many of their features, but the architecture stayed the same. From \tix to \uix, it is the architecture that
+changed. This is why \uix has its own book: it is not a shorter \tix, but another answer to
 the same question.
 
 The ``u'' stands for the Greek letter $\mu$, for {micro}. It has nothing to do with
@@ -134,24 +134,24 @@ A second influence is the STEPS project of Alan Kay and his
 colleagues~\cite{steps}, which tried to find how small a
 personal computer's software could be. Its method was not to write the same programs
 with less code, but to find a better definition of what they do. For
-example, in u-IX the editor, the shell, the help, and the word
+example, in \uix the editor, the shell, the help, and the word
 processor all show the same kind of text.
 
-The language is a subset of \ocaml, called u-ML. This is where u-IX departs the most
+The language is a subset of \ocaml, called u-ML. This is where \uix departs the most
 from Oberon. With closures, variants, pattern matching, and
 type inference, the compiler is bigger, almost a third of the
-system, but everything else is shorter. And any file of u-IX
+system, but everything else is shorter. And any file of \uix
 is also a valid \ocaml file.
 
 The command line comes from a third family, the Lisp machines and Smalltalk. In Oberon, a command is a procedure
-without parameters. In u-IX, as in these systems, it is any expression of the language, with its
+without parameters. In \uix, as in these systems, it is any expression of the language, with its
 arguments, and its value is printed. Their loaders also compiled the source directly.
 
 None of these ideas is new. What is new, as far as I know, is their combination: a statically typed
 language, which compiles itself and its whole system in 10~000 lines, whose types are the only
 protection of the memory and the devices, and whose toplevel is the shell.
 
-Finally, u-IX does not run on an existing processor but on a machine
+Finally, \uix does not run on an existing processor but on a machine
 of its own, a very simple one, emulated by a small program. This is
 of course a way to avoid the complexity of real hardware. But the
 machine is close enough to a real one that nothing
@@ -167,18 +167,18 @@ not about them:
 \item Oberon~\cite{project-oberon} (Niklaus Wirth and J\"urg Gutknecht)
 is the closest one, and
 its authors wrote a wonderful book that contains
-all its source code. It has about the same size as u-IX, and it even
+all its source code. It has about the same size as \uix, and it even
 runs on a processor designed by Wirth. If you like the present book, you
 should read that one. But it has no protection of its files or
 devices, it does not speak the protocols of the Internet, and its language belongs to the family
 of Pascal, without type inference, closures, or pattern matching.
 
 \item xv6\furl{https://pdos.csail.mit.edu/6.828/}, the
-rewrite of \unix~V6 made at MIT to teach operating systems, has about the size of u-IX too.
+rewrite of \unix~V6 made at MIT to teach operating systems, has about the size of \uix too.
 But it is only a kernel with a few commands. The compiler, the
 linker, and the editor come from another system, and there is no
 network and no graphics.
-And its layers are exactly the ones that u-IX removes, which makes the
+And its layers are exactly the ones that \uix removes, which makes the
 two interesting to compare.
 
 \item MINIX~\cite{minix} (Andrew Tanenbaum) is also a complete \unix made
@@ -193,7 +193,7 @@ beginning to the end. Its types are dynamic, so they cannot
 be used to protect anything.
 
 \item The computer of the book {\em The Elements of Computing Systems}~\cite{tecs}
-(Noam Nisan and Shimon Schocken) goes even lower than u-IX, from the logic gates to the
+(Noam Nisan and Shimon Schocken) goes even lower than \uix, from the logic gates to the
 operating system, and also uses a small stack machine. But the reader writes each part as an
 exercise. The goal is different, and the result is not a system
 that one would use.
@@ -201,7 +201,7 @@ that one would use.
 \item TempleOS\furl{https://templeos.org} (Terry Davis) is maybe the closest one in
 its spirit: one address space, a shell that is also the compiler, and documents that contain
 pictures and programs. But its language is a variant of C, so nothing protects
-the memory, and it is about ten times bigger than u-IX.
+the memory, and it is about ten times bigger than \uix.
 
 \item Inferno (Bell Labs) is a successor of \plan. It has one typed language, Limbo, and a virtual
 machine made for it. But it is a complete commercial system, with processes and its own network
@@ -213,7 +213,7 @@ system. But it still has processes, and it is far bigger.
 
 \end{itemize}
 
-u-IX is a toy next to most of these systems. It has one user and no
+\uix is a toy next to most of these systems. It has one user and no
 floating-point numbers, its programs give the machine to each other only when
 they want to, and it is slow. But it is small, it is complete, and it is
 written in one language from the first line to the last. This makes it a
@@ -221,10 +221,10 @@ good subject for a single book.
 
 \section{Getting started}
 
-The source of u-IX is in the directory [[micro/]] of the repository
+The source of \uix is in the directory [[micro/]] of the repository
 of ix, at \url{https://github.com/aryx/IX}. To build it for the first time you need
 \ocaml and its build tool [[dune]] on a \unix machine, to compile the
-two programs that must exist before u-IX does: its compiler,
+two programs that must exist before \uix does: its compiler,
 [[micro-ml]], and its machine, [[micro-machine]].
 
 \begin{vdiagram}
@@ -234,10 +234,10 @@ two programs that must exist before u-IX does: its compiler,
   $ make run-window    # u-IX in a window
 \end{vdiagram}
 
-The command [[make run]] starts instead u-IX with its shell in your terminal, and
-[[make self]] makes u-IX compile its own compiler, which must give the same bytes as
+The command [[make run]] starts instead \uix with its shell in your terminal, and
+[[make self]] makes \uix compile its own compiler, which must give the same bytes as
 the compiler of the host.
-I encourage you to have u-IX running while you read. All its source
+I encourage you to have \uix running while you read. All its source
 is on its own disk, so you can
 open there the file you are reading about, modify it, and load it
 in the running system.
@@ -274,14 +274,14 @@ Part~\ref{part:ui} first and accept that the rest works.
 %******************************************************************************
 \label{chap:overview}
 
-Before going through the source of u-IX, I will present in this chapter the
+Before going through the source of \uix, I will present in this chapter the
 system as its user sees it, then its language, then how its
 parts fit together. At the end, we will follow one click of the mouse
 through all of them.
 
-\section{u-IX, seen from the outside}
+\section{\uix, seen from the outside}
 
-Figure~\ref{fig:screen} shows the screen of u-IX. It is divided in
+Figure~\ref{fig:screen} shows the screen of \uix. It is divided in
 {panes} that never overlap: on the right the [[Launcher]] and the
 [[Log]], which are there from the start, and on the left what the user
 opened, here a shell. The first line of a pane is its
@@ -289,7 +289,7 @@ opened, here a shell. The first line of a pane is its
 
 \begin{figure}[!ht]\centering
 \includegraphics[width=0.72\textwidth]{../../tests/screen/system/screen.png}
-\caption{The screen of u-IX, with a shell.}
+\caption{The screen of \uix, with a shell.}
 \label{fig:screen}
 \end{figure}
 
@@ -337,7 +337,7 @@ fewer than 400 lines.
 
 \section{u-ML}
 
-u-IX is written in u-ML, a subset of \ocaml. Here is a small module that
+\uix is written in u-ML, a subset of \ocaml. Here is a small module that
 uses a good part of it:
 \begin{vdiagram}
   (* Tree.ml *)
@@ -367,7 +367,7 @@ functions. This makes the compiler simpler, since a module can be checked
 one definition at a time, and also the code easier to read.
 
 \item {A name that ends with an underscore is private}. There are no
-interface files in u-IX. When a module defines [[panes_]], no other module
+interface files in \uix. When a module defines [[panes_]], no other module
 can use this name.
 
 \item {There are no floats}, and an integer has only 30 bits, so from
@@ -379,7 +379,7 @@ the formats of [[printf]], and the interfaces. It does not check that a [[match]
 raises an exception, with the file and the line. Still, since every file is also an \ocaml
 file, \ocaml can do this check for us.
 
-The second rule looks like a detail, but all the security of u-IX
+The second rule looks like a detail, but all the security of \uix
 depends on it. Here is how the kernel defines the right to use the disk:
 \begin{vdiagram}
   type disk = Disk_
@@ -396,7 +396,7 @@ costs nothing at run time (see Chapter~\ref{chap:capabilities}).
 In a \unix system, the hardware separates the kernel from the
 programs, and the programs from each other. Each has its own
 memory, and to go from one to the other one needs a
-system call, a pipe, or a file. In u-IX, there is one {address
+system call, a pipe, or a file. In \uix, there is one {address
 space}, and in it one graph of modules that call each other
 directly:
 \begin{vdiagram}
@@ -416,9 +416,9 @@ directly:
 \end{vdiagram}
 
 The figure shows the compiler {inside} the system. This is not only because
-u-IX can compile itself. The compiler is what runs a command: the
+\uix can compile itself. The compiler is what runs a command: the
 text under the mouse is parsed, checked, compiled to a few machine instructions,
-and executed. It is also what loads a program, since u-IX has no executable
+and executed. It is also what loads a program, since \uix has no executable
 files. A module is stored on the disk as its source, and is
 compiled each time it is loaded. The compiler is fast enough for this.
 
@@ -427,7 +427,7 @@ took the place of the usual layers:
 \begin{center}
 \begin{tabular}{ll}
 \toprule
-{\bf A usual system has} & {\bf u-IX has} \\
+{\bf A usual system has} & {\bf \uix has} \\
 \otoprule
 processes & modules, and a few threads \\
 system calls & function calls \\
@@ -440,13 +440,13 @@ a runtime and drivers in C & modules in u-ML \\
 \end{tabular}
 \end{center}
 
-How much do these layers cost? t-IX has all of them, and each is as small as possible there, so it
+How much do these layers cost? \tix has all of them, and each is as small as possible there, so it
 gives a good idea:
 \begin{center}
 {\small
 \begin{tabular}{lrp{0.52\textwidth}}
 \toprule
-{\bf Layer} & {\bf LOC in t-IX} & {\bf What it brings} \\
+{\bf Layer} & {\bf LOC in \tix} & {\bf What it brings} \\
 \otoprule
 processes, system calls, protection & 2600 & a program that crashes or loops does not stop the others \\
 C, its compiler and its library & 2900 & fast code, and the language of most existing systems \\
@@ -465,7 +465,7 @@ programs that do not trust or know each other live together, which is not the
 problem of a personal computer whose programs are all written in one
 typed language.
 
-So u-IX pays a price. All the modules must be written in the same language,
+So \uix pays a price. All the modules must be written in the same language,
 since the types do the protection. A module of the kernel that is wrong can corrupt
 everything. And if a command loops forever, nothing else runs in
 the meantime. The user can stop it with [[^C]], and otherwise the kernel stops it when it has executed too many instructions. In both cases an exception is raised in the middle of the command, which is
@@ -475,8 +475,8 @@ the only case where something is taken from a program by force (Chapter~\ref{cha
 \label{sec:overview-boot}
 
 If modules are compiled when they are loaded, who compiles the
-compiler? u-IX starts from an {image}, a file with the first content of the
-memory. It is made by [[micro-ml]], the compiler of u-IX, but running on another system. The image
+compiler? \uix starts from an {image}, a file with the first content of the
+memory. It is made by [[micro-ml]], the compiler of \uix, but running on another system. The image
 contains the compiler and the kernel, and just enough to read
 modules from the disk:
 \begin{vdiagram}
@@ -598,11 +598,11 @@ the third device, the screen.
 
 All of this takes less than two million instructions, so a
 fraction of a second even on an emulated machine. And you now know the main
-modules of u-IX.
+modules of \uix.
 
 \section{Code organization}
 
-Table~\ref{tab:code-orga} lists the source files of u-IX with the chapter
+Table~\ref{tab:code-orga} lists the source files of \uix with the chapter
 that explains each of them. The files are in the directory [[micro/]]. The number of
 lines does not include the comment at the top of each file.
 
@@ -671,17 +671,17 @@ All the programs of this book are executed by one machine. It is
 not a real one: it exists as a program, [[micro-machine]], that
 reads instructions in an array of bytes and does what they say. This chapter
 presents this program almost entirely, so at the end you will know exactly what the
-hardware offers to u-IX.
+hardware offers to \uix.
 
-The code of this chapter is a little special. It is not a part of u-IX but
+The code of this chapter is a little special. It is not a part of \uix but
 the hardware under it, so it is compiled by \ocaml for the
 machine you have on your desk, and it can use the full language. Only the
 module [[Opcode]], the list of the instructions, is shared with the compiler
-of u-IX and written in u-ML.
+of \uix and written in u-ML.
 
 An emulator of a real processor has the same loop, with more work to decode
 the instructions. The one of the ARM in \plan has 3~200 lines, and the
-\book{Emulator} explains it. The machine of t-IX has about 3~300 lines,
+\book{Emulator} explains it. The machine of \tix has about 3~300 lines,
 because it has registers, a mode for the kernel, and more complex devices.
 
 \section{A stack machine}
@@ -691,7 +691,7 @@ two variables, a program loads them in two registers, chosen by the
 compiler, and the result goes in a third one. Choosing the
 registers well is one of the most difficult parts of a compiler.
 
-The machine of u-IX is a {stack machine}. The operands of an instruction
+The machine of \uix is a {stack machine}. The operands of an instruction
 are the last values pushed on a stack, and its result is pushed in their
 place. There is nothing to choose, and the code follows
 the expression it comes from. Here is what [[micro-ml]] generates for the function
@@ -820,7 +820,7 @@ let of_code (n : int) : t = fst (List.nth all n)
 let name (op : t) : string = List.assoc op all
 @
 
-The comments [[opti:]] and [[old:]] are a convention of u-IX. When a simple
+The comments [[opti:]] and [[old:]] are a convention of \uix. When a simple
 piece of code was replaced by a faster one, the comment says what was gained and
 keeps the simple version, which is often the best explanation of
 the new one.
@@ -1320,7 +1320,7 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
 The machine cannot do most of these operations by itself, because they depend on
 the system where it is executed. A window is not opened in the same way on
 Linux and in a web page. So the record contains one function for each service that
-the {host} must give. This is the complete list of what u-IX needs from the outside:
+the {host} must give. This is the complete list of what \uix needs from the outside:
 
 <<[[Machine.t]] functions of the host>>=
 (* The host, which the machine reaches only through these, so that
@@ -1750,7 +1750,7 @@ Chapter~\ref{chap:advanced}.
 
 Each instruction of this machine does what one instruction of some real processor
 does. What still separates it from a modern one is the following. The numbers say how
-many of the instructions executed by u-IX, during its boot and a session, are concerned:
+many of the instructions executed by \uix, during its boot and a session, are concerned:
 \begin{center}
 {\small
 \begin{tabular}{p{0.42\textwidth}rp{0.40\textwidth}}
@@ -1779,7 +1779,7 @@ operands of an expression, so it is almost as simple as ours.
 
 A real processor also has two modes, one for the kernel
 and one for the programs, and tables that say which part of the memory each program can
-use. \unix needs both for its processes. u-IX does not, as we saw in the Overview. The
+use. \unix needs both for its processes. \uix does not, as we saw in the Overview. The
 devices are further from reality. A real computer discovers them when it starts, they
 work at the same time as the processor, they interrupt it, and they fail.
 The \book{Kernel} shows all of this for a Raspberry Pi.
@@ -1979,7 +1979,7 @@ or by the type checker as something special. It is just a function that
 returns any type, because it never returns.
 
 The use of [[external]] also makes these files acceptable by \ocaml, which can check their
-types. This was very useful before the type checker of u-IX existed, and it
+types. This was very useful before the type checker of \uix existed, and it
 is still one of its tests.
 
 \subsection{Under the types}
@@ -2324,7 +2324,7 @@ let print_endline (s : string) : unit = print_string s; print_newline ()
 @
 
 Compare this with [[printf]] in \unix, which goes through a
-buffer, a system call, a file descriptor, and a driver. The windows of u-IX
+buffer, a system call, a file descriptor, and a driver. The windows of \uix
 do not use these functions, but they are precious when something is wrong in
 the kernel, because they need nothing: neither memory nor any other module.
 
@@ -2390,7 +2390,7 @@ Later the kernel will replace the first one by its garbage collector (Chapter~\r
 
 \section{Lists}
 
-The list is the main data structure of u-IX: the tokens of the compiler, the threads of
+The list is the main data structure of \uix: the tokens of the compiler, the threads of
 the kernel, the panes of the desktop, and the files of the disk are all lists. The module
 [[List]] is the only big one of this chapter, but each function takes only a few lines. No
 builtin is used here, only pattern matching.
@@ -2408,7 +2408,7 @@ let rec length_from_ (l : 'a list) (n : int) : int =
 let length (l : 'a list) : int = length_from_ l 0
 @
 
-You will see this style everywhere in u-IX for the functions that can receive a
+You will see this style everywhere in \uix for the functions that can receive a
 long list. The auxiliary function gets a name with an underscore. The next functions
 follow the same pattern:
 
@@ -2514,7 +2514,7 @@ let rec for_all (p : 'a -> bool) (l : 'a list) : bool =
 \subsection{Searching}
 
 A list of pairs is a small table, called an {association list}. It is slow when it is big, but the tables of
-u-IX are often small, and it has a nice property. Adding a pair in front hides the
+\uix are often small, and it has a nice property. Adding a pair in front hides the
 older ones with the same key without modifying them. The compiler uses this for the
 scopes of the variables.
 
@@ -2944,14 +2944,14 @@ let fold (f : 'a -> 'b -> 'c -> 'c) (t : ('a, 'b) t) (init : 'c) : 'c =
 @
 
 A table of \ocaml grows when its lists become long. This one does not, so
-its creator must give a reasonable number of buckets. This is one of the many small places where u-IX
+its creator must give a reasonable number of buckets. This is one of the many small places where \uix
 prefers fewer lines.
 
 \section{What is missing}
 
 The library of \ocaml has many more modules. What misses the most is
 [[Printf]], whose formats need a special support in the type checker,
-and [[Map]] and [[Set]], which are functors. The programs of u-IX use [[^]], association
+and [[Map]] and [[Set]], which are functors. The programs of \uix use [[^]], association
 lists, and hash tables instead. The library is not meant to be complete: a function was added when
 a program of the book needed it.
 
@@ -2968,7 +2968,7 @@ a program of the book needed it.
 
 We now have a machine and a library written in u-ML, but the machine knows nothing about u-ML. The
 program in between is the {compiler}. This part explains it in five
-chapters. It is by far the biggest part of the book, since the compiler is almost a third of u-IX.
+chapters. It is by far the biggest part of the book, since the compiler is almost a third of \uix.
 
 Here are the steps from a source file to the instructions of the machine. The data between two steps is on the
 left, and the modules on the right:
@@ -3871,7 +3871,7 @@ and case (st : state) : Tree.case =
 @
 
 Again the body is an [[expr]]. If it finishes with another [[match]], this one takes all the cases that follow. This is why
-you see parentheses around the inner ones in the code of u-IX.
+you see parentheses around the inner ones in the code of \uix.
 
 \subsection{Functions and definitions}
 
@@ -4351,7 +4351,7 @@ let parse (file : string) (text : string) : Tree.item list =
 
 The type checker verifies that a program does not mix the kinds of values: it does not add a string to an
 integer, or read a field in a list. In most systems this is a help for the programmer. In
-u-IX it is more than that, because it is what protects the memory and the devices. A program accepted by the type
+\uix it is more than that, because it is what protects the memory and the devices. A program accepted by the type
 checker cannot make an address out of an integer, so it cannot read what it was not
 given.
 
@@ -4368,7 +4368,7 @@ Here are the questions of this chapter:
 \end{itemize}
 
 A C compiler has also a type checker, simpler since the programmer writes all
-the types. The \book{Compiler} describes the one of \plan. t-IX's compiler of ML has
+the types. The \book{Compiler} describes the one of \plan. \tix's compiler of ML has
 the same algorithm as this chapter, and~\cite{dragon-book} presents the theory.
 
 \section{Overview}
@@ -4522,7 +4522,7 @@ let subst (args : ty list) (t : ty) : ty =
 \subsection{The state of the checker}
 
 The checker keeps four tables, one for each kind of name: the values, the types, the constructors, and the
-fields. They contain all the modules already checked, and this is why the image of u-IX can
+fields. They contain all the modules already checked, and this is why the image of \uix can
 check a command against everything that is loaded:
 
 <<type [[Types.state]]>>=
@@ -4679,10 +4679,10 @@ A name without a dot is searched in three places: the current module, [[Stdlib]]
 constructors and the fields. If only one module has a constructor [[Leaf]], there is no ambiguity,
 and it can be used without its module.
 
-The end of the function is the most important place of this book for the security of u-IX. It contains the rules on the private
+The end of the function is the most important place of this book for the security of \uix. It contains the rules on the private
 names. A name with an underscore at its end belongs to its module. The ones of [[Stdlib]] are visible, but not for a command
 or a module loaded by the user, which are {guarded}. And for them most of the module [[Mem]], which reads and writes the memory by address, does not exist
-either. If you want to attack u-IX, start here.
+either. If you want to attack \uix, start here.
 
 <<functions [[Types]] searching a name>>=
 (* [first_in l names]: the first of names that l has, with what l has
@@ -4961,7 +4961,7 @@ let field (st : state) (t : ty) (f : string) : string * fdecl * ty list =
       (q, d, params)
 @
 
-This is why the parameters of the functions of u-IX have their types written, and why you never see [[r.Module.pos]] in this book.
+This is why the parameters of the functions of \uix have their types written, and why you never see [[r.Module.pos]] in this book.
 
 <<[[Types.expr()]] cases, tuples and records>>=
 | Tree.Tuple es ->
@@ -6376,7 +6376,7 @@ and simple (st : Emit.state) (env : Emit.env) (e : Tree.expr) : bool =
 
 \subsection{Allocating a block}
 
-The heap of u-IX is as simple as possible. The free memory is one range, between two addresses called [[hp]] and
+The heap of \uix is as simple as possible. The free memory is one range, between two addresses called [[hp]] and
 [[hl]], and a block is taken at its beginning:
 \begin{vdiagram}
       blocks already made      |   free                         |
@@ -6760,7 +6760,7 @@ and call_global (st : Emit.state) (name : string) : unit =
 
 \subsection{Tail calls}
 
-When a function finishes with a call, its own frame is not useful any more. The new arguments can take the place of the old ones, and the call becomes a jump. For u-IX, this
+When a function finishes with a call, its own frame is not useful any more. The new arguments can take the place of the old ones, and the call becomes a jump. For \uix, this
 is not only an optimization. Many loops of this book are recursive functions, and without this they would
 fill the stack.
 
@@ -7427,7 +7427,7 @@ let add_word (b : Buffer.t) (w : int) : unit =
   for k = 0 to 3 do add_byte b (w asr (8 * k)) done
 @
 
-Why are the words written byte by byte? The compiler also runs on u-IX, where an integer has 30 bits. The word of the integer [[n]], which is
+Why are the words written byte by byte? The compiler also runs on \uix, where an integer has 30 bits. The word of the integer [[n]], which is
 $2n+1$, may need 31, and four characters need 32. No integer of u-ML can contain them, so the word is never computed as a whole. This problem appeared when the
 compiler compiled itself for the first time: the image was the same as the one made on the host, except for one bit in the
 large integers and in the strings.
@@ -7459,7 +7459,7 @@ let at (addrs : (string, int) Hashtbl.t) (l : string) : int =
 
 \subsection{Compiling for the memory}
 
-On u-IX, a module is not written in an image but directly in the memory, next to the ones that are already there. The two functions above have
+On \uix, a module is not written in an image but directly in the memory, next to the ones that are already there. The two functions above have
 an equivalent for this case, used by the loader (Chapter~\ref{chap:loader}):
 
 <<function [[Compile.link]]>>=
@@ -7524,7 +7524,7 @@ We have now a machine, a language, and its compiler. We can start to write the k
 
 We start now the kernel. In most systems, its first job is to protect: a program must not write in the memory of another one, nor
 erase the disk. On \unix, this takes a processor with two modes,
-an address space for each process, and system calls that verify their arguments. u-IX has nothing of this. All its functions live in the same
+an address space for each process, and system calls that verify their arguments. \uix has nothing of this. All its functions live in the same
 memory, and any of them can call any other.
 
 And yet a command such as [<Utils.ls>] cannot modify a file, and you can know it without reading its code: its type says so. In this short chapter I will present
@@ -7621,7 +7621,7 @@ This protection is only as good as the types, and there are three ways to go aro
 machine; the module [[Mem]] of the next chapter, which can read and write any address; and the functions of [[Stdlib]] such as [[io_]],
 which talks to all the devices. The kernel needs them. How to be sure that the others do not use them?
 
-There are two answers, for two kinds of code. For the code that you write while u-IX runs, the typechecker is strict. You saw in Chapter~\ref{chap:typing}
+There are two answers, for two kinds of code. For the code that you write while \uix runs, the typechecker is strict. You saw in Chapter~\ref{chap:typing}
 that a phrase, or a module that you load yourself, is {guarded}: it cannot declare an [[external]], and does not see [[Mem]] or the private names.
 
 The modules loaded when the system starts are not guarded, since the kernel is among them. They are verified before, on the host, by a tool that
@@ -7643,9 +7643,9 @@ that says nothing.
 A capability protects a device, not a file. A command that receives [<Cap.disk>] can erase everything on the disk. A finer version is easy to imagine, with a type for a
 directory, or for one file. Nothing is limited in quantity either: a function that has no capability can still use all the memory.
 
-The other limitation is more fundamental. The types protect u-IX from its mistakes and from the code compiled by its own compiler. They
+The other limitation is more fundamental. The types protect \uix from its mistakes and from the code compiled by its own compiler. They
 would not protect it from a program that arrives as machine code. A system such as \unix can run a program in any
-language, written by anyone, because the processor is the judge. In u-IX, the judge is the typechecker.
+language, written by anyone, because the processor is the judge. In \uix, the judge is the typechecker.
 
 %******************************************************************************
 \chapter{Memory and Garbage Collection}
@@ -7657,7 +7657,7 @@ A \ocaml program never frees its memory, and rarely thinks about it:
 [[(x, y)]] makes a pair, and that is all. Something must still find
 room for the pair, and take the room back once nothing can reach it.
 On \unix this is the work of a runtime written in C, itself above
-[[malloc()]] and the kernel's [[brk()]]. u-IX has none of these
+[[malloc()]] and the kernel's [[brk()]]. \uix has none of these
 layers. The code that the compiler generates allocates by itself, in a
 few instructions, and when there is no more room it calls a function,
 [<Heap.refill()>], written in the same language as the rest of the
@@ -7671,7 +7671,7 @@ parts of this chapter come from there: [[Heap]] must not allocate while
 it collects, and must not keep its own variables where it moves things.
 
 The \book{Libcore} explains the other tradition, [[malloc()]] and
-[[free()]], where the programmer decides, and sometimes makes a mistake. In t-IX
+[[free()]], where the programmer decides, and sometimes makes a mistake. In \tix
 the collector of ML is also a copying one, but written in C, in the runtime.
 
 \section{Overview}
@@ -7708,7 +7708,7 @@ of any function that makes a value) to the bottom:
 
 \section{Raw memory access: [[Mem]]}
 
-The types of u-ML are what protects u-IX, since there is no \unix-like
+The types of u-ML are what protects \uix, since there is no \unix-like
 separation between a kernel and its processes. A function that reads
 any address goes around the types, so all such functions are in one
 module, [[Mem]], that only the kernel may use (see
@@ -7848,7 +7848,7 @@ let size () : int = io_ 1 3 0 0
 
 \section{The layout of the heap}
 
-u-IX uses the {copying collector} of Cheney~\cite{cheney-copying},
+\uix uses the {copying collector} of Cheney~\cite{cheney-copying},
 which works on a heap divided in two halves~\cite{fenichel-semispace}.
 The program allocates in one half only, called {\em from}. When it is
 full, the collector copies the blocks that are still reachable to the
@@ -8091,7 +8091,7 @@ the {roots} of the collection.
 The compiler puts the globals of a module next to each other, so the
 globals of a module are one range. Those of the image are
 given by the header of the image, as we will see in [<Heap.collect()>]. But
-u-IX loads modules while it runs, and each brings its own globals. The
+\uix loads modules while it runs, and each brings its own globals. The
 loader declares them with the following function
 (Chapter~\ref{chap:loader}). The exception it raises when there are too
 many is the one of Section~\ref{sec:code-area}:
@@ -8400,7 +8400,7 @@ to young ones, and so a change in the compiler as well.
 
 The halves also have a fixed size, decided when the kernel starts,
 where the runtime of a \unix program would ask for more memory. In
-u-IX there is nobody to ask.
+\uix there is nobody to ask.
 
 %******************************************************************************
 \chapter{Threads}
@@ -8421,7 +8421,7 @@ Here are the questions of this chapter:
 
 In \unix and \plan the answer is the process. It has its own memory, and a clock
 takes the processor back from it many times per second. The \book{Kernel} explains this
-mechanism, and t-IX has a small version of it.
+mechanism, and \tix has a small version of it.
 
 \section{Overview}
 
@@ -8430,7 +8430,7 @@ gives the processor to another one. It is called {preemption}. A process does no
 any data used by two processes, or by two threads, must be protected by locks. The other way is {cooperation}: a thread keeps the processor
 until it calls a function named [<Thread.yield()>].
 
-u-IX uses the second one. Nothing can change behind your back between two calls to [<Thread.yield()>], so there is not a single lock in the whole system. In practice, a
+\uix uses the second one. Nothing can change behind your back between two calls to [<Thread.yield()>], so there is not a single lock in the whole system. In practice, a
 thread gives the machine to the others when it waits for a device, which is what the threads of a personal computer do most of the time:
 \begin{vdiagram}
    thread 0, the desktop          thread 1, a download
@@ -8446,7 +8446,7 @@ thread gives the machine to the others when it waits for a device, which is what
 \end{vdiagram}
 
 The problem of this choice is well known: a function that never calls [<Thread.yield()>] stops everything. The old versions of
-Mac OS and Windows worked like this, and one bad program was enough to freeze the computer. u-IX keeps a remedy for this case. The machine counts
+Mac OS and Windows worked like this, and one bad program was enough to freeze the computer. \uix keeps a remedy for this case. The machine counts
 the instructions, and calls the kernel from time to time, which can stop a command, either because you typed [[^C]], or because
 it has run for too long.
 
@@ -8515,7 +8515,7 @@ This function is strange, like all the functions of this kind. A thread calls it
 the thread that called it, nothing happened, except that the call took a long time.
 
 You saw its instructions in Chapter~\ref{chap:codegen}. What must be saved? In most systems this is a long list, all the registers. The
-machine of u-IX has only [[pc]], [[sp]], and [[fp]], and the first one is already on the stack, as the return address. There is one more
+machine of \uix has only [[pc]], [[sp]], and [[fp]], and the first one is already on the stack, as the return address. There is one more
 thing, the innermost exception handler. The handlers are a list inside the stack (Section~\ref{sec:codegen-exceptions}), so each thread has its own list.
 
 The module [[Thread]] keeps for each slot of the table the function to run, and whether it has started:
@@ -8676,7 +8676,7 @@ let rec waited_ (poll : int -> bool) (ms : int) (start : int) : bool =
   | _ -> yield (); waited_ poll ms start
 @
 
-The parameter [[poll]] is the question, and depends on the device. All the functions of u-IX that wait, for a key or for
+The parameter [[poll]] is the question, and depends on the device. All the functions of \uix that wait, for a key or for
 a packet, finish here. So it is the only place that must think about the other threads.
 
 <<constant [[Thread.clock_]]>>=
@@ -9233,19 +9233,19 @@ which are connected to a bus such as PCI or USB, and find the driver of each one
 \label{chap:files}
 %files: kernel/Files.ml
 
-The memory is lost when the machine stops, and the disk is only an array of sectors. A {file system} puts names on this array. u-IX has a very small one,
+The memory is lost when the machine stops, and the disk is only an array of sectors. A {file system} puts names on this array. \uix has a very small one,
 of 200 lines, and it is enough to contain the sources of the whole system.
 
 The questions are the same for all the file systems. Where are the bytes of a file? Where are the names? How to find some free space? And what remains
 if the machine stops in the middle of a write?
 
 A complete file system also has directories, owners, and a cache in memory. The \book{Kernel} describes
-the interface that all of them have in \plan. The one of t-IX has about 600 lines, for real directories and
+the interface that all of them have in \plan. The one of \tix has about 600 lines, for real directories and
 files that can grow.
 
 \section{Overview}
 
-In u-IX, a file is a sequence of consecutive sectors, and there is one directory for the whole disk:
+In \uix, a file is a sequence of consecutive sectors, and there is one directory for the whole disk:
 \begin{vdiagram}
    sector 0     1            16   17
    +---------+----------------+--------+-----+----------------+-----
@@ -9262,7 +9262,7 @@ In u-IX, a file is a sequence of consecutive sectors, and there is one directory
 \end{vdiagram}
 
 So to read a file, one finds its name in the directory, and reads its sectors, from the first one. On \unix, a file is made of blocks that can be anywhere, and an {inode} contains the list of their numbers, with
-several levels for the big files. With this a file can grow without moving. In u-IX, a file that grows
+several levels for the big files. With this a file can grow without moving. In \uix, a file that grows
 goes to another place. This is acceptable because the files are small, and always written as a whole.
 
 There are no real directories. A name can contain the character [[/]], as in [[lib/List.ml]], and this is just a convention
@@ -9550,7 +9550,7 @@ The other limits are visible in the constants: 256 files, and names of 56 charac
 could be full of small holes, and refuse a file for which there is space in total.
 
 But a file system is not only for the files. On \unix, and even more on \plan, the devices and the processes are also in the tree of the files, because it is the
-common language of programs that do not know each other. In u-IX, this role belongs to the types of u-ML.
+common language of programs that do not know each other. In \uix, this role belongs to the types of u-ML.
 
 %******************************************************************************
 \chapter{The Loader}
@@ -9558,7 +9558,7 @@ common language of programs that do not know each other. In u-IX, this role belo
 \label{chap:loader}
 %files: compiler/Sources.ml kernel/image/Load.ml
 
-In Chapter~\ref{chap:codegen}, the compiler produced a file, the image. But most of the code of u-IX is not in the image. It is compiled when the system starts, module after module, directly in memory. This is
+In Chapter~\ref{chap:codegen}, the compiler produced a file, the image. But most of the code of \uix is not in the image. It is compiled when the system starts, module after module, directly in memory. This is
 also what happens when you modify a module in the editor and load it again. The {loader} does this work. It is small, because the compiler does almost everything.
 
 In \unix this work is divided between a linker, which produces an executable, and the kernel, which
@@ -9568,7 +9568,7 @@ copies it in the memory of a new process. The \book{Linker} explains the first o
 \section{Overview}
 
 On \unix, five programs are necessary to go from a source to a running program: the compiler, the assembler, the linker, the shell that asks for the execution, and the kernel that reads the executable. They
-communicate with files whose formats must be specified: assembly, object files, archives, and executables. In u-IX, everything happens in the same memory:
+communicate with files whose formats must be specified: assembly, object files, archives, and executables. In \uix, everything happens in the same memory:
 \begin{vdiagram}
     "ui/Edit.ml", its text
         |  Parser.parse
@@ -9680,7 +9680,7 @@ let forget (st : Emit.state) (items : Emit.item list) : unit =
 You can change a module while the system runs, for example the calculator, and load the new version. What must happen to the old one? There may be
 modules that use it, whose code contains its addresses. There may even be a thread that is executing it.
 
-The answer of u-IX is to do nothing. The old code stays in memory, and those who use it continue to do so. Only the names change, for the phrases and
+The answer of \uix is to do nothing. The old code stays in memory, and those who use it continue to do so. Only the names change, for the phrases and
 the modules compiled after. The memory of the old version is lost, but the code area can contain many versions.
 
 <<function [[Load.again]]>>=
@@ -9821,7 +9821,7 @@ a full start takes only some seconds, and without compiled files there is never 
 \label{chap:toplevel}
 %files: kernel/image/Toplevel.ml kernel/Command.ml
 
-The user of \unix gives commands to a shell, a program with its own language. In u-IX, a command is an expression of u-ML, called a {phrase}. The part that reads a phrase, executes it, and prints
+The user of \unix gives commands to a shell, a program with its own language. In \uix, a command is an expression of u-ML, called a {phrase}. The part that reads a phrase, executes it, and prints
 its value, is the {toplevel}. The name comes from the similar program of \ocaml:
 \begin{vdiagram}
    1 + 2                     - : int = 3
@@ -9834,7 +9834,7 @@ can use it.
 
 \section{Overview}
 
-There is no interpreter in u-IX. How can one execute a phrase? By making a module of it, and giving it to the loader. The phrase [[1 + 2]] becomes:
+There is no interpreter in \uix. How can one execute a phrase? By making a module of it, and giving it to the loader. The phrase [[1 + 2]] becomes:
 \begin{vdiagram}
    (* the module Phrase1 *)
    let it = fun (env : Cap.t) -> (1 + 2
@@ -10010,7 +10010,7 @@ let value (t : t) (phrase : string) (ty : string) : 'a =
   if Types.show_type r = ty then v else failwith (phrase ^ ": not a " ^ ty)
 @
 
-Then a function lists the names of a module with their types. This is the documentation that u-IX shows when you select the name of a module:
+Then a function lists the names of a module with their types. This is the documentation that \uix shows when you select the name of a module:
 
 <<function [[Toplevel.names]]>>=
 (* [names t prefix]: the values loaded whose name starts with prefix,
@@ -10181,7 +10181,7 @@ his own boots. The problem is indeed circular: to read the first program from th
 \section{Overview}
 
 On a PC, the start has many steps. A program in a permanent memory reads a few sectors of the disk, which contain another program, which reads the kernel, which starts the first process, which starts the
-others. In u-IX there are two steps:
+others. In \uix there are two steps:
 \begin{vdiagram}
   1. the machine reads the file boot.img of the host into its memory,
      and jumps to its first instruction
@@ -10338,7 +10338,7 @@ The file [[init]] is a list of names, for example:
    system/Desktop.ml
 \end{vdiagram}
 
-If you want a system without games, remove some lines. If you want another kind of system, replace the last one. With [[system/Console.ml]] in place of [[system/Desktop.ml]], u-IX reads its commands
+If you want a system without games, remove some lines. If you want another kind of system, replace the last one. With [[system/Console.ml]] in place of [[system/Desktop.ml]], \uix reads its commands
 on the terminal of the host, without any window. And with the modules of the compiler and a small main program, we get a system whose only job is to compile itself (Chapter~\ref{chap:advanced}).
 
 The last module never ends. Its initialization is the loop of the desktop, so [<List.iter()>] never returns, and [[Boot]] stays for ever at the bottom of the
@@ -10820,7 +10820,7 @@ would contain the part of each pixel that is covered. This is what Nile does.
 \label{chap:documents}
 %files: ui/Texts.ml Markdown.ml Syntax.ml
 
-Look at the screen of u-IX. The file you edit is a text. The Log is a text, and so are the Launcher, the bar at the top of each pane, the shell, the help, and
+Look at the screen of \uix. The file you edit is a text. The Log is a text, and so are the Launcher, the bar at the top of each pane, the shell, the help, and
 a page of the Web. In another system, each of these would come from a different program with a different idea of what a text is. Here
 there is one {document model} for all, and so everything that works on one of them works on the others. For example, you can execute a command from any text, because a command is a text.
 
@@ -10875,7 +10875,7 @@ type t = {
 @
 
 A string is a simple solution but not an efficient one, since inserting a character copies the whole text. An editor for big files would use
-a more clever structure, such as a list of pieces. For the few pages of a file of u-IX, a copy takes much less time than drawing the result. So the simplest
+a more clever structure, such as a list of pieces. For the few pages of a file of \uix, a copy takes much less time than drawing the result. So the simplest
 solution is good enough.
 
 \subsection{Characters and styles}
@@ -11836,11 +11836,11 @@ does not need much to support several fonts. What would be more difficult is a t
 %files: ui/UI.ml Panes.ml Edit.ml
 
 The screen must be divided between several texts and applications. Most systems have windows, which can overlap, and which are managed by a special program, the window system. In
-u-IX, as in Oberon, the screen is divided like the page of a newspaper, and nothing is hidden. In this chapter I will present the {panes}, then what an application must do to live in one, and
+\uix, as in Oberon, the screen is divided like the page of a newspaper, and nothing is hidden. In this chapter I will present the {panes}, then what an application must do to live in one, and
 the commands of the editor.
 
 The window system of \plan, rio, has 8~800 lines, and gives to each program its own virtual screen, keyboard, and
-mouse. The \book{Windows} explains it. The one of t-IX does the same in about 800 lines. The panes of this
+mouse. The \book{Windows} explains it. The one of \tix does the same in about 800 lines. The panes of this
 chapter, with the editor, have about 300, because there are no other processes to deceive.
 
 \section{Overview}
@@ -12479,7 +12479,7 @@ let typed (c : char) : unit =
 The order of the cases gives the priorities. If the pane contains an application, it receives all the keys. Otherwise, if the user clicked on an element of the text, this element receives them. Otherwise
 the key is for the text itself. An arrow moves the caret, or scrolls if there is no caret. The other keys insert a character, or delete one.
 
-And this is all the editor of u-IX. It has no modes, no shortcuts, and no configuration.
+And this is all the editor of \uix. It has no modes, no shortcuts, and no configuration.
 
 <<function [[Desktop.arrow]]>>=
 (* Where the arrow a moves the caret at i: up and down to the same
@@ -12825,7 +12825,7 @@ You now know how the system works, from the instruction to the click. The next t
 \label{chap:ip}
 %files: net/Ip.ml Udp.ml Dns.ml
 
-u-IX can read a page of Wikipedia. Between the word that you click and the page, there are five protocols, invented between 1974 and 1996, and
+\uix can read a page of Wikipedia. Between the word that you click and the page, there are five protocols, invented between 1974 and 1996, and
 documented in public texts, the {RFC}s. This part follows them from the bottom to the top. This chapter is about the small messages,
 the {packets}.
 
@@ -13169,7 +13169,7 @@ stops the loop.
 
 \section{What is missing}
 
-u-IX has only one wire, that goes to the host. So there is no {routing}, the choice of the next machine for each destination. There is no Ethernet, and none of the
+\uix has only one wire, that goes to the host. So there is no {routing}, the choice of the next machine for each destination. There is no Ethernet, and none of the
 protocols needed to find who is on the local network. The version 6 of IP, with its addresses of 128 bits, is not there either.
 
 %******************************************************************************
@@ -13683,7 +13683,7 @@ let ping (st : stack) (dst : string) (id : int) (seq : int) : unit =
   st.send (Ip.make st.addr dst Ip.icmp (Ip.echo 8 id seq "u-IX"))
 @
 
-u-IX itself never uses [<Tcp.listen()>]. But this module also runs on the other side of the wire, in the host, where it is compiled by OCaml. There it pretends to be all the machines of Internet at once (Appendix~\ref{chap:peer}).
+\uix itself never uses [<Tcp.listen()>]. But this module also runs on the other side of the wire, in the host, where it is compiled by OCaml. There it pretends to be all the machines of Internet at once (Appendix~\ref{chap:peer}).
 
 \section{What is missing}
 
@@ -13705,7 +13705,7 @@ to the programs functions that wait for an answer.
 
 \section{Overview}
 
-In \unix, when a packet arrives, the network card interrupts the processor, the kernel puts the packet at the right place, and wakes up the process that waited for it. In u-IX nobody interrupts. The thread that waits does the work:
+In \unix, when a packet arrives, the network card interrupts the processor, the kernel puts the packet at the right place, and wakes up the process that waited for it. In \uix nobody interrupts. The thread that waits does the work:
 \begin{vdiagram}
    Http.fetch
        |  Net.read         is there something for me?
@@ -13837,7 +13837,7 @@ let pings_ : int ref = ref 0
 
 \section{What is missing}
 
-u-IX cannot be a server, since [[Net]] has no function to wait for a connection. The function exists in [[Tcp]], but a server needs a thread that always listens. It would be a good exercise.
+\uix cannot be a server, since [[Net]] has no function to wait for a connection. The function exists in [[Tcp]], but a server needs a thread that always listens. It would be a good exercise.
 
 %******************************************************************************
 \chapter{The Web}
@@ -13849,7 +13849,7 @@ A browser is today one of the biggest programs of a computer, with tens of milli
 them to the document model of Chapter~\ref{chap:documents}. For an article of Wikipedia, this is what we want.
 
 Even the browsers known to be small are far bigger: mothra, the one of \plan, has 4~400 lines of C, without the libraries for
-the network and the widgets. The one of t-IX has about 2~300 lines, and really places the elements of a page, with its tables and
+the network and the widgets. The one of \tix has about 2~300 lines, and really places the elements of a page, with its tables and
 its pictures.
 
 \section{Overview}
@@ -13952,7 +13952,7 @@ let fetch (n : Cap.net) (u : url) : string =
 
 With the version 1.0 of the protocol, the server closes the connection at the end of the page. So one reads until the end, and no length is needed. The version 1.1 keeps the connection for the next requests, which is faster, but more complicated.
 
-Most sites now accept only HTTPS, where the communication is encrypted. The cryptography would need more code than all the rest of this part. So u-IX cheats. It asks the host for the page, and the host makes the encrypted connection:
+Most sites now accept only HTTPS, where the communication is encrypted. The cryptography would need more code than all the rest of this part. So \uix cheats. It asks the host for the page, and the host makes the encrypted connection:
 \begin{vdiagram}
    u-IX  ---- GET https://en.wikipedia.org/... ---->  the host
                         (not encrypted)                  |
@@ -14489,7 +14489,7 @@ There are no pictures, no tables with columns, no forms, and no JavaScript. Many
 \label{chap:shell}
 %files: apps/Shell.ml Utils.ml system/Console.ml
 
-Any phrase of u-ML can be executed in u-IX, so in theory a shell is not necessary. But compare these two lines:
+Any phrase of u-ML can be executed in \uix, so in theory a shell is not necessary. But compare these two lines:
 \begin{vdiagram}
    List.length (Utils.grep "let" (Utils.cat env.read "micro/ui/Edit.ml"))
 
@@ -14498,7 +14498,7 @@ Any phrase of u-ML can be executed in u-IX, so in theory a shell is not necessar
 
 They do the same thing. The first one is exact, and the second one is pleasant to type. In this chapter I will present a {shell} that translates the second form to the first one, and the commands that one uses with it.
 
-rc, the shell of \plan, has about 5~700 lines, and the one of t-IX less than 1~000, because
+rc, the shell of \plan, has about 5~700 lines, and the one of \tix less than 1~000, because
 they are complete languages. The one of this chapter only translates a line to a phrase of u-ML, and the compiler
 does the rest. The \book{Shell} explains how a real shell creates its processes, its pipes, and its redirections, which have no
 equivalent here.
@@ -14523,7 +14523,7 @@ have types. The function [<Utils.head()>] gives a list of strings, and [<List.le
 
 \section{The commands: [[Utils]]}
 
-A command is just a function of the module [[Utils]]. To add a command to u-IX, you add a function to this file:
+A command is just a function of the module [[Utils]]. To add a command to \uix, you add a function to this file:
 
 <<functions [[Utils]] files>>=
 (* The files, in the order of the directory. *)
@@ -14826,7 +14826,7 @@ let view (r : Cap.read) : unit =
 
 There is no terminal emulator, since the pane is an ordinary text. One can edit what a command has printed, and select it.
 
-When u-IX is started without a screen, the last module loaded is not [[Desktop]] but this one:
+When \uix is started without a screen, the last module loaded is not [[Desktop]] but this one:
 
 <<constant [[Console.caps]]>>=
 let caps : Cap.t = Cap.boot ()
@@ -14865,11 +14865,11 @@ the redirection of a result to a file. The second one could be a function that w
 \label{chap:vcs}
 %files: apps/Vcs.ml
 
-In u-IX you can modify the system while it is running, and make a mistake that is saved on the disk. A tool that remembers the old versions of the files is then precious. In this chapter I will present a {version control system}
+In \uix you can modify the system while it is running, and make a mistake that is saved on the disk. A tool that remembers the old versions of the files is then precious. In this chapter I will present a {version control system}
 in less than a hundred lines, without counting the comments.
 
 The tool that everybody uses today is git~\cite{git-book}. Its ideas are simple, and a version of it
-in \ocaml has about 6~200 lines. The one of t-IX has less than 1~000, and shows the main one, the objects
+in \ocaml has about 6~200 lines. The one of \tix has less than 1~000, and shows the main one, the objects
 named by the digest of their contents.
 
 \section{Overview}
@@ -14978,7 +14978,7 @@ let commit (d : Cap.disk) (message : string) : int =
   n
 @
 
-Two contents are compared with [[=]], byte by byte. With hashes it would be faster, but u-IX has less than a megabyte of files.
+Two contents are compared with [[=]], byte by byte. With hashes it would be faster, but \uix has less than a megabyte of files.
 
 <<function [[Vcs.log]]>>=
 (* The snapshots, "n message" each, the first first. *)
@@ -15037,7 +15037,7 @@ machine.
 \label{chap:calc}
 %files: apps/Calc.ml Time.ml Music.ml
 
-How to write an application for u-IX? In this chapter I will present three small ones, a calculator, a clock, and a music player. The first one shows how a user interface is made, the second one reacts to the
+How to write an application for \uix? In this chapter I will present three small ones, a calculator, a clock, and a music player. The first one shows how a user interface is made, the second one reacts to the
 time, and the third one must also be on time.
 
 \section{Overview}
@@ -15303,7 +15303,7 @@ let view (env : Cap.t) : unit =
 
 \section{The music player}
 
-A sound is a sequence of numbers, 8000 per second here, the positions of the membrane of the speaker. Where do they come from? They could be read from a big file. The player of u-IX computes them from a {score}, a small text:
+A sound is a sequence of numbers, 8000 per second here, the positions of the membrane of the speaker. Where do they come from? They could be read from a big file. The player of \uix computes them from a {score}, a small text:
 \begin{vdiagram}
    e5 - b4 c5 d5 - c5 b4
 
@@ -15533,10 +15533,10 @@ But remark what is {\em not} missing. These applications do not contain a loop f
 \label{chap:office}
 %files: office/
 
-Many people use a computer mostly for an {office suite}, a word processor, a spreadsheet, and some slides. They are known as very big programs. In this chapter I will present those of u-IX, which are small, because the document model, the panes, and the compiler
+Many people use a computer mostly for an {office suite}, a word processor, a spreadsheet, and some slides. They are known as very big programs. In this chapter I will present those of \uix, which are small, because the document model, the panes, and the compiler
 already do most of the work.
 
-t-IX has the same applications in about 2~500 lines, three times more than here, and still very far from the commercial ones.
+\tix has the same applications in about 2~500 lines, three times more than here, and still very far from the commercial ones.
 
 \section{Overview}
 
@@ -17466,13 +17466,13 @@ There are no pictures, since everything is made of boxes, no levels, and no musi
 \label{chap:advanced}
 %files: self-compilation, the JIT, u-IX on t-IX and on the web
 
-The system is complete, and you could stop reading here. In this chapter I will present four things that are not necessary to use u-IX, but that say something about it: how it compiles itself, how to save a machine and start it again, how to make it
+The system is complete, and you could stop reading here. In this chapter I will present four things that are not necessary to use \uix, but that say something about it: how it compiles itself, how to save a machine and start it again, how to make it
 faster, and where else it can run.
 
 \section{Self-compilation}
 
-One of the questions of the Introduction was: how can a system compile itself, and what does it need from the outside the first time? The compiler is written in u-ML, and it runs on u-IX. So u-IX can compile its own compiler. But for the first
-compilation, there was no u-IX. This is where \ocaml is useful. Since u-ML is a subset of \ocaml, the same sources are accepted by both:
+One of the questions of the Introduction was: how can a system compile itself, and what does it need from the outside the first time? The compiler is written in u-ML, and it runs on \uix. So \uix can compile its own compiler. But for the first
+compilation, there was no \uix. This is where \ocaml is useful. Since u-ML is a subset of \ocaml, the same sources are accepted by both:
 \begin{vdiagram}
    the sources of the compiler
          |                          |                        |
@@ -17484,7 +17484,7 @@ compilation, there was no u-IX. This is where \ocaml is useful. Since u-ML is a 
 \end{vdiagram}
 
 The images [[c1.img]] and [[c2.img]] come from the same sources, but one was made by a program compiled by \ocaml, and the other by a program compiled by [[micro-ml]]. If both compilers are correct, the two images must be identical, byte for byte. This is
-one of the best tests that exist for a compiler, because any mistake in the generated code would have a good chance to change something in the result. It is executed before each modification of u-IX is accepted, and takes a few seconds.
+one of the best tests that exist for a compiler, because any mistake in the generated code would have a good chance to change something in the result. It is executed before each modification of \uix is accepted, and takes a few seconds.
 
 After this step, \ocaml is not needed anymore. The image can produce itself, forever.
 
@@ -17621,9 +17621,9 @@ let image_names (st : Emit.state) (items : Emit.item list) : (int * string) list
   List.map (fun (lab, n) -> (Hashtbl.find addrs lab, n)) (("main", "(main)") :: st.names)
 @
 
-\subsection{On u-IX: [[Self]]}
+\subsection{On \uix: [[Self]]}
 
-And here is the same program for u-IX. There is no command line, so the names come from a file of the disk, called [[build]]:
+And here is the same program for \uix. There is no command line, so the names come from a file of the disk, called [[build]]:
 
 <<constant [[Self.caps]]>>=
 let caps : Cap.t = Cap.boot ()
@@ -17668,7 +17668,7 @@ Compare the two. Everything that depends on the system is in these small files, 
 
 \section{Saving a machine}
 
-u-IX needs 660 million instructions to start, almost all for compiling its modules. But the result is always the same memory. Why not save it? With a real machine it would be difficult, because the state is also in the devices and in
+\uix needs 660 million instructions to start, almost all for compiling its modules. But the result is always the same memory. Why not save it? With a real machine it would be difficult, because the state is also in the devices and in
 the caches. Here the machine is a program, and its state is a few integers and an array:
 
 <<functions [[Machine]] state and resume>>=
@@ -17742,7 +17742,7 @@ let opcode (m : t) (pc : int) : int =
 @
 
 This function has its own loop, a copy of the one of [<Machine.run()>], so that a normal execution does not pay for the counters. The host has a similar function that counts the instructions at each address, and prints the
-functions that execute the most of them (Appendix~\ref{chap:hosts}). Most of the comments that start with [[opti:]] in this book come from these measures. One of the tests of u-IX also counts the instructions of the
+functions that execute the most of them (Appendix~\ref{chap:hosts}). Most of the comments that start with [[opti:]] in this book come from these measures. One of the tests of \uix also counts the instructions of the
 start and of a small session, and fails if they increase by more than 2\%.
 
 <<function [[Opcode.of_name]]>>=
@@ -17827,21 +17827,21 @@ word of the stack, and avoids most of the accesses to the memory:
    SETLOCAL 1                         r3: the local 1, to be written
    JUMP l        str r3, [...]        written at the end of the block
 \end{vdiagram}
-This technique is called {stack caching}. With this JIT, u-IX starts in 2.3 seconds instead of 17 on the machine where it was measured.
+This technique is called {stack caching}. With this JIT, \uix starts in 2.3 seconds instead of 17 on the machine where it was measured.
 
 The second one produces JavaScript, for the version of the machine that runs in a web page. It writes the text of a function, and gives it to the browser, which has a very good JIT of its own.
 
-The most delicate problem is the code that changes. u-IX compiles and loads modules while it runs, so it writes instructions at places that may have been translated. The first JIT detects each write to an address that has
+The most delicate problem is the code that changes. \uix compiles and loads modules while it runs, so it writes instructions at places that may have been translated. The first JIT detects each write to an address that has
 been translated. The second one compares the instructions with those that it translated, each time it enters a block. If one forgets this, the machine executes the old code, and the
 bug appears much later.
 
-\section{u-IX elsewhere}
+\section{\uix elsewhere}
 
-What does u-IX need from its host? The type [<Machine.t>] says it all: a few functions to read and write a character, to show a picture, to wait for an event, to send a packet. So it can run in unexpected places.
+What does \uix need from its host? The type [<Machine.t>] says it all: a few functions to read and write a character, to show a picture, to wait for an event, to send a packet. So it can run in unexpected places.
 
-\subsection{On t-IX}
+\subsection{On \tix}
 
-t-IX is the system presented in the Introduction as the next one in size. The machine and [[micro-ml]] are also accepted by its compiler, [[tiny-ml]]. So u-IX runs in a window of t-IX, and t-IX itself on a machine that is emulated:
+\tix is the system presented in the Introduction as the next one in size. The machine and [[micro-ml]] are also accepted by its compiler, [[tiny-ml]]. So \uix runs in a window of \tix, and \tix itself on a machine that is emulated:
 \begin{vdiagram}
    u-IX           u-ML, compiled by micro-ml
    micro-machine  OCaml, compiled by tiny-ml
@@ -17850,7 +17850,7 @@ t-IX is the system presented in the Introduction as the next one in size. The ma
    the host
 \end{vdiagram}
 
-Each level of interpretation multiplies the time by more than ten. Starting u-IX there would take hours. So one resumes a saved machine, and the outermost machine can also execute the instructions of the innermost one directly.
+Each level of interpretation multiplies the time by more than ten. Starting \uix there would take hours. So one resumes a saved machine, and the outermost machine can also execute the instructions of the innermost one directly.
 
 \subsection{In a web page}
 
@@ -17870,7 +17870,7 @@ would be more work, since ours do in one instruction what a real disk does in th
 %******************************************************************************
 \label{chap:conclusion}
 
-You now know how a whole computer system works: its machine, its compiler, its kernel, its windows, its network, and its applications. There is no line of u-IX that you have not seen, or that you could not find in the appendices.
+You now know how a whole computer system works: its machine, its compiler, its kernel, its windows, its network, and its applications. There is no line of \uix that you have not seen, or that you could not find in the appendices.
 
 Come back to the click on [<Utils.ls>] of Section~\ref{sec:overview-trace}. When you read it the first time, each step was a name. You can now open each of these steps, and go down to the instruction: the device that
 reports the event, the layout that finds the character, the tokens, the tree, the types with their capability, the stack code, the directory in its sixteen sectors, the string of the answer, the spans, and the pixels. It is rare to be able to follow such a trace without meeting a box that one cannot open.
@@ -17897,14 +17897,14 @@ Would I recommend this design for a real system? For a personal computer of the 
 Without processes, a command that computes for a long time blocks the screen, and an error in the kernel's modules can destroy everything. Without protection by the hardware, one cannot execute a program written in another language, or received in binary form. This excludes most of the software of the world. Without
 separate programs, all must be compiled again if a type changes. And with one user, there are no permissions, no passwords, and no secrets.
 
-We have also paid with speed. The machine interprets, the collector copies, a file is read in one piece, and a page is laid out completely after each key. It is fast enough for what u-IX does, because the texts are small, and because the computers of today are extraordinarily fast.
+We have also paid with speed. The machine interprets, the collector copies, a file is read in one piece, and a page is laid out completely after each key. It is fast enough for what \uix does, because the texts are small, and because the computers of today are extraordinarily fast.
 
-The other solution is to keep the layers, and to make each one small. This is what t-IX does, and before it \plan. The books of \principia present this road, one program at a time. If you want to see what
+The other solution is to keep the layers, and to make each one small. This is what \tix does, and before it \plan. The books of \principia present this road, one program at a time. If you want to see what
 the layers bring when they are done well, \book{Kernel} is the next one to read, then \book{Shell}, \book{Windows}, and \book{Network}. For the part that we have not needed at all, there are \book{Assembler} and \book{Linker}. And \book{Compiler} explains how to generate code for a real processor.
 
 \section{What you can do}
 
-The best way to understand a system is to change it. In u-IX, this is easy. Open the source of a module in a pane, modify it, and click on [<Edit.load>]. Here are some suggestions, from the easiest to the most difficult:
+The best way to understand a system is to change it. In \uix, this is easy. Open the source of a module in a pane, modify it, and click on [<Edit.load>]. Here are some suggestions, from the easiest to the most difficult:
 \begin{itemize}
 \item a new command in [[Utils]], for example one that counts the words of all the files;
 \item a second voice in the music player;
@@ -17917,7 +17917,7 @@ The best way to understand a system is to change it. In u-IX, this is easy. Open
 \item the machine in a programmable circuit.
 \end{itemize}
 
-Niklaus Wirth wrote that a system that is not understood in its entirety, or at least to a significant degree of detail, by a single individual, should probably not be built. u-IX was made to see how far this can go today, with a network and the Web. I hope that you are now this individual.
+Niklaus Wirth wrote that a system that is not understood in its entirety, or at least to a significant degree of detail, by a single individual, should probably not be built. \uix was made to see how far this can go today, with a network and the Web. I hope that you are now this individual.
 
 %##############################################################################
 \appendix
@@ -17929,7 +17929,7 @@ Niklaus Wirth wrote that a system that is not understood in its entirety, or at 
 \label{chap:debugging}
 %files: tests/
 
-There is no debugger in u-IX. This appendix lists what one uses instead.
+There is no debugger in \uix. This appendix lists what one uses instead.
 
 \section{From inside}
 
@@ -17969,7 +17969,7 @@ The tests are in [[micro/tests/]]. Since the machine is deterministic, most of t
 {\tt machine.sh} & small programs written directly with the instructions of the machine \\
 {\tt corpus.sh} & programs in u-ML, executed also by \ocaml, which must print the same thing \\
 {\tt errors.sh} & programs that the compiler must refuse, and the message \\
-{\tt ocaml\_check.sh} & \ocaml accepts all the modules of u-IX \\
+{\tt ocaml\_check.sh} & \ocaml accepts all the modules of \uix \\
 {\tt boot.sh} & the start from an empty disk, then from the disk written \\
 {\tt self.sh} & the compiler compiles itself, and gives the same image \\
 {\tt threads.sh}, {\tt traps.sh} & the threads, the timer, and the faults \\
@@ -17997,7 +17997,7 @@ Here is the beginning of a session for the screen, which presses the keys of the
 %******************************************************************************
 \label{chap:errors}
 
-In C, a function that fails returns a special value, and each caller must check it. In u-IX, all the errors are exceptions, and most of the functions of this book do not mention them. This appendix lists the exceptions, and who catches them.
+In C, a function that fails returns a special value, and each caller must check it. In \uix, all the errors are exceptions, and most of the functions of this book do not mention them. This appendix lists the exceptions, and who catches them.
 
 \section{The exceptions}
 
@@ -18060,7 +18060,7 @@ The compiler stops at the first error. Here are some examples:
 \label{chap:peer}
 %files: machine/peer/
 
-The packets sent by u-IX must go somewhere. A program of the host cannot usually put them directly on the network of the host, since it needs special rights for this. So the host contains a second stack, made with the same modules [[Ip]], [[Udp]], and [[Tcp]] as u-IX, that
+The packets sent by \uix must go somewhere. A program of the host cannot usually put them directly on the network of the host, since it needs special rights for this. So the host contains a second stack, made with the same modules [[Ip]], [[Udp]], and [[Tcp]] as \uix, that
 pretends to be all the other machines:
 \begin{vdiagram}
         u-IX                          the host
@@ -18072,7 +18072,7 @@ pretends to be all the other machines:
    +-------------+          +---------------------------+
 \end{vdiagram}
 
-When u-IX opens a connection to a server, [[Peer]] accepts it in the place of the server, opens a real one with the functions of the host, and copies the bytes between the two.
+When \uix opens a connection to a server, [[Peer]] accepts it in the place of the server, opens a real one with the functions of the host, and copies the bytes between the two.
 
 \section{The functions of the host}
 
@@ -18411,9 +18411,9 @@ let port (ip : Ip.packet) (i : int) : string =
 %files: machine/hosts/
 
 Chapter~\ref{chap:machine} presented a machine that does not say how a character is printed, or how a picture is shown. This appendix presents the program [[micro-machine]] for \unix, which gives it these functions. The programs for
-t-IX and for the Web have the same role, and are not in this book.
+\tix and for the Web have the same role, and are not in this book.
 
-This code is not a part of u-IX, and uses the full \ocaml with its library.
+This code is not a part of \uix, and uses the full \ocaml with its library.
 
 \section{The words}
 

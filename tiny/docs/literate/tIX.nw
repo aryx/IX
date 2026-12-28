@@ -20,7 +20,7 @@
 %******************************************************************************
 \title{
 {\Huge
-The Operating System t-IX
+The Operating System \tix
 }\\
 {version \bookversion}
 }
@@ -59,7 +59,7 @@ thousands of pages. Few people will read them all, and the questions that
 concern several programs at once have no natural place. What does the compiler promise to the linker? What does a
 shell need from the kernel? Who draws the letters in a window?
 
-The system of this book, t-IX, has the same architecture as \plan and \unix, and the same programs, but each one was reduced
+The system of this book, \tix, has the same architecture as \plan and \unix, and the same programs, but each one was reduced
 to its main idea. It has about 41~000 lines of code. This is still a lot, but one person can read it in a few
 months, and know at the end how {\em everything} works, without a library or a tool that would remain a black box.
 
@@ -77,32 +77,32 @@ Here are a few questions I hope this book will answer:
 compatibility, or because of its history?
 \end{itemize}
 
-The last question needs a system like t-IX. Nothing in it had to be compatible with
+The last question needs a system like \tix. Nothing in it had to be compatible with
 anything. When something is complicated in the following chapters, it is because the problem is, or because I did not find better.
 
-\section{The system t-IX}
+\section{The system \tix}
 
-t-IX is one of three systems with the same ancestor, \plan:
+\tix is one of three systems with the same ancestor, \plan:
 \begin{itemize}
-\item m-IX is a set of faithful versions, mostly in \ocaml, of the programs of \plan and \unix. They are compatible with
+\item \mix is a set of faithful versions, mostly in \ocaml, of the programs of \plan and \unix. They are compatible with
 the original ones, and run on Linux and on the Raspberry Pi. It has about 200~000 lines.
-\item t-IX, the ``t'' standing for {tiny}, has the same programs without the compatibility. It has about 41~000 lines.
-\item u-IX removes whole layers: it has no processes, no executable files, and no C. It has about 10~000 lines, and its own
-book, {\em The Operating System u-IX}.
+\item \tix, the ``t'' standing for {tiny}, has the same programs without the compatibility. It has about 41~000 lines.
+\item \uix removes whole layers: it has no processes, no executable files, and no C. It has about 10~000 lines, and its own
+book, {\em The Operating System \uix}.
 \end{itemize}
 
-m-IX is almost five times bigger than t-IX, but the difference is not the same everywhere. Its shell, its build system, its
+\mix is almost five times bigger than \tix, but the difference is not the same everywhere. Its shell, its build system, its
 compilers, and its kernel are only two or three times bigger, because the tiny versions kept what is essential in them. Its utilities,
 its web browser, and its typesetter, which are made of many features, are eight times bigger or more, and it has many more libraries and
-applications. So what t-IX leaves out is mostly the compatibility and the breadth, and the
-architecture is the same. u-IX made the opposite choice: to be four times smaller again, it had to change the architecture.
+applications. So what \tix leaves out is mostly the compatibility and the breadth, and the
+architecture is the same. \uix made the opposite choice: to be four times smaller again, it had to change the architecture.
 
-The method was always the same. A program was first written faithfully, for m-IX. This teaches what the program must do, and why each of its
+The method was always the same. A program was first written faithfully, for \mix. This teaches what the program must do, and why each of its
 parts exists. Then the tiny version was written again from nothing, with only the idea that makes this kind of program work. For
-example, the build system of t-IX has the rules of mk, but it compares the contents of the files and not their dates, which is
+example, the build system of \tix has the rules of mk, but it compares the contents of the files and not their dates, which is
 simpler and safer. An existing tool could not change this, because its users depend on the dates.
 
-From \plan, t-IX takes its main ideas. Everything is a file, even the mouse and the
+From \plan, \tix takes its main ideas. Everything is a file, even the mouse and the
 screen. The shell is rc. The programs are linked statically. The window system gives each window the same files
 as the real screen. From \unix come the conventions that everybody knows: the [[.o]] of an object, [[/bin]], or [[fork()]].
 
@@ -110,7 +110,7 @@ Three things are different from both:
 \begin{itemize}
 \item {The language.} The kernel, the compilers, and the applications are written in \ocaml. C is used only for the runtime and a few
 programs, about 3~000 lines, and the assembly for what no other language can say, about 1~200 lines.
-\item {The machine.} t-IX does not run on a real processor but on a machine designed with it, which
+\item {The machine.} \tix does not run on a real processor but on a machine designed with it, which
 is also a program of this book. It is simpler than a real one, but it has everything that a kernel must know:
 two modes, traps, interrupts, the protection of the memory, a disk, a screen, and a network.
 \item {The size of the programs.} Most of them are one file of less than 1~000 lines.
@@ -129,24 +129,24 @@ Its compiler and its editor come from another system.
 kernel and its servers.
 
 \item Oberon~\cite{project-oberon}, by Niklaus Wirth and J\"urg Gutknecht, is a complete system with its compiler, its
-windows, and a book that contains all the code. It is closer to u-IX, because it has no processes and no protection.
+windows, and a book that contains all the code. It is closer to \uix, because it has no processes and no protection.
 
 \item \plan itself is the subject of \principia. It is a real system, used every day by people, and so its programs
-are larger. The C compiler for the ARM alone is twice as big as the whole toolchain of t-IX.
+are larger. The C compiler for the ARM alone is twice as big as the whole toolchain of \tix.
 
 \item Linux and the GNU tools have millions of lines. You can study a small part of them, but
 nobody can read the whole.
 
 \end{itemize}
 
-t-IX is a toy next to most of them. It has a single user, no floating-point numbers, and it needs six minutes to
+\tix is a toy next to most of them. It has a single user, no floating-point numbers, and it needs six minutes to
 rebuild itself, on a machine that is emulated. But it is complete, and it is useful: you can write a program in its editor, build it, debug it,
 write its documentation, and browse the web to see if somebody had the same idea before.
 
 \section{Getting started}
 
-The source of t-IX is in the directory [[tiny/]] of the repository of ix, at \url{https://github.com/aryx/IX}. The first time, you need
-\ocaml and its build tool [[dune]] on a \unix machine, to compile the compilers of t-IX and its machine:
+The source of \tix is in the directory [[tiny/]] of the repository of ix, at \url{https://github.com/aryx/IX}. The first time, you need
+\ocaml and its build tool [[dune]] on a \unix machine, to compile the compilers of \tix and its machine:
 \begin{vdiagram}
   $ cd tiny
   $ make stage0        # the compilers, the linker, the machine..., by OCaml
@@ -167,13 +167,13 @@ Here is a first session. The kernel says what it found, and then the first shell
 \end{verbatim}
 
 In the window, the command [[desktop]] starts the window system. The sources are in [[/src]], so you can read them, modify
-them, and compile them inside t-IX. All the programs run also on your machine, with a
+them, and compile them inside \tix. All the programs run also on your machine, with a
 name that starts with [[tiny-]], such as [[tiny-shell]] or [[tiny-build]]. This is the easiest way to try them, and most examples of
 this book do it.
 
 \section{Requirements}
 
-You should be able to read \ocaml: functions, variants, pattern matching, records, and references. t-IX does not use its
+You should be able to read \ocaml: functions, variants, pattern matching, records, and references. \tix does not use its
 functors, its objects, or its labels. The first chapters of the manual~\cite{ocaml-ref-manual} are enough. The runtime is
 written in C~\cite{k-r}, so you should know the pointers. For the assembly, Chapter~\ref{chap:machine} and
 Chapter~\ref{chap:objects} say everything.
@@ -201,18 +201,18 @@ table of contents only to show their place.
 %******************************************************************************
 \label{chap:overview}
 
-Before going through the programs one by one, I will present in this chapter t-IX as its user sees it, then the languages it is
+Before going through the programs one by one, I will present in this chapter \tix as its user sees it, then the languages it is
 written in, and how its parts fit together. At the end, we will follow one command, from the keyboard to
 the disk and back.
 
-\section{t-IX, seen from the outside}
+\section{\tix, seen from the outside}
 
-Figure~\ref{fig:desktop} shows the screen of t-IX. There is a shell in a window, a game in another one, and the menu of the programs at the
+Figure~\ref{fig:desktop} shows the screen of \tix. There is a shell in a window, a game in another one, and the menu of the programs at the
 bottom. If you know any other system, there is no surprise here.
 
 \begin{figure}[!ht]\centering
 \includegraphics[width=0.72\textwidth]{desktop.png}
-\caption{The desktop of t-IX, with a shell, a game, and the start menu.}
+\caption{The desktop of \tix, with a shell, a game, and the start menu.}
 \label{fig:desktop}
 \end{figure}
 
@@ -238,7 +238,7 @@ There are about 35 programs. A few of them have several names: [[ls]], [[cat]], 
 
 \subsection{\ocaml}
 
-Almost everything is in \ocaml, compiled by a compiler that is itself a part of t-IX, [[ml]] (Chapter~\ref{chap:ml-parsing}). It accepts a subset of the language, without floats, functors, objects, and
+Almost everything is in \ocaml, compiled by a compiler that is itself a part of \tix, [[ml]] (Chapter~\ref{chap:ml-parsing}). It accepts a subset of the language, without floats, functors, objects, and
 labels. And since most programs must also run on your machine, their files are accepted by the usual \ocaml too. The kernel is an exception, as it runs only on
 its machine.
 
@@ -263,15 +263,15 @@ The capabilities do not change what a program does. But when you read [[glob]], 
 
 \subsection{C and the assembly}
 
-The runtime of \ocaml, with its garbage collector, cannot be written in \ocaml itself, since it is what makes it work. (u-IX does it, but with a compiler designed for this.)
-It is in C, and t-IX has a compiler for it (Chapter~\ref{chap:cc-front}).
+The runtime of \ocaml, with its garbage collector, cannot be written in \ocaml itself, since it is what makes it work. (\uix does it, but with a compiler designed for this.)
+It is in C, and \tix has a compiler for it (Chapter~\ref{chap:cc-front}).
 
 The assembly remains for the first instructions of a program, for the system calls, and for the place where the kernel
 saves the registers of a process.
 
 \section{The architecture}
 
-Here are the layers of t-IX, from the hardware to the applications:
+Here are the layers of \tix, from the hardware to the applications:
 \begin{vdiagram}
   +------------------------------------------------------------------+
   |  programs                                                        |
@@ -296,7 +296,7 @@ kernel. The other separations are only conventions between modules.
 
 \subsection{One program, two systems}
 
-The most important module for the organization of t-IX is maybe [[TinyLibSystem]]. No program in \ocaml calls the
+The most important module for the organization of \tix is maybe [[TinyLibSystem]]. No program in \ocaml calls the
 kernel directly. It uses the functions of this interface, which has several implementations:
 \begin{vdiagram}
                 TinyShell.ml   TinyVCS.ml   TinyML ...
@@ -313,8 +313,8 @@ kernel directly. It uses the functions of this interface, which has several impl
              rc, vcs, ml            tiny-shell, tiny-vcs, tiny-ml
 \end{vdiagram}
 
-So each program can be tested without t-IX, with the tools of a big system. It was also the only way to
-start. The first compiler of t-IX had to run somewhere before t-IX existed.
+So each program can be tested without \tix, with the tools of a big system. It was also the only way to
+start. The first compiler of \tix had to run somewhere before \tix existed.
 
 \subsection{A program and its descriptors}
 
@@ -332,7 +332,7 @@ When a program starts, five descriptors are already open:
 \end{tabular}
 \end{center}
 
-The first three are those of \unix. The last two are the way t-IX does graphics. To draw, a program writes messages to
+The first three are those of \unix. The last two are the way \tix does graphics. To draw, a program writes messages to
 its descriptor~3, such as ``fill this rectangle with this color''. It does not ask where they go. It can
 be the kernel, or the window system, which reads the messages, moves them inside a window, and writes them to its
 own descriptor~3. For the window system, a window has the same interface as the machine. You can even
@@ -361,8 +361,8 @@ the other in the image that the machine loads, and the other programs are on the
 All these commands are in a file, [[tiny/Buildfile]], which is read by the program [[build]] (Chapter~\ref{chap:build-system}).
 The recipes are written for the shell rc.
 
-Now, all the programs of this figure are also programs of t-IX. The compiler, the linker, the build system, and the shell run on
-tiny-kernel, and the sources are in [[/src]]. So t-IX can execute the same Buildfile and build itself:
+Now, all the programs of this figure are also programs of \tix. The compiler, the linker, the build system, and the shell run on
+tiny-kernel, and the sources are in [[/src]]. So \tix can execute the same Buildfile and build itself:
 \begin{vdiagram}
    stage 0    OCaml, on your machine       makes   tiny-ml, tiny-cc, tiny-lk...
    stage 1    tiny-ml, tiny-cc...          make    t-IX: its kernel, ml, cc...
@@ -547,8 +547,8 @@ ML programs of this book speak to the system.
 
 \subsection{Motivations}
 
-Why a module for this? The programs of t-IX run on two systems. A compiler or a shell is
-easier to develop on the {host}, Linux or macOS, and it must also run on t-IX. The two systems
+Why a module for this? The programs of \tix run on two systems. A compiler or a shell is
+easier to develop on the {host}, Linux or macOS, and it must also run on \tix. The two systems
 do not have the same calls. If each program had to consider both, the differences would be everywhere.
 
 It is also a good place to learn what a system gives to its programs. The interface of \unix has
@@ -563,10 +563,10 @@ Here are a few questions I hope this chapter will answer:
 \item How does a shell connect two programs with a pipe?
 \end{itemize}
 
-\subsection{The t-IX interface: [[TinyLibSystem]]}
+\subsection{The \tix interface: [[TinyLibSystem]]}
 
 I will present [[TinyLibSystem]]. It has one interface, and several implementations. The one of this chapter is for
-t-IX itself, and has about 600 lines, comments included. The one for the host uses the
+\tix itself, and has about 600 lines, comments included. The one for the host uses the
 library Unix of \ocaml, and is not shown. Two others are for the graphical programs on the
 host, and for the tests.
 
@@ -614,7 +614,7 @@ The function [[say]], not shown, prints a line with the number of the process:
 20            Exit.OK)
 \end{verbatim}
 
-And here is its output, on the host and then on t-IX:
+And here is its output, on the host and then on \tix:
 \begin{verbatim}
 $ ./procsml
 procsml 3222596: child 3222597 forked
@@ -638,9 +638,9 @@ The source is the same on the two systems, and it does not mention any of them.
 \subsection{System interface principles}
 
 There are three main ideas in this module. The first one is that the interface is
-what the {\em smallest} of the two systems can give. t-IX has no signals, no users, and no permissions, so
+what the {\em smallest} of the two systems can give. \tix has no signals, no users, and no permissions, so
 the interface does not have them. A program cannot ask on the host for
-something that would not exist on t-IX. It would not compile.
+something that would not exist on \tix. It would not compile.
 
 The second idea is that an error is an exception, [[Failure]], with a text for the user. In \unix each
 call returns a code, and it is easy to forget to look at it.
@@ -653,12 +653,12 @@ val read_file : < Cap.open_in; .. > -> Fpath.t -> string
 
 The main function of a program receives all the capabilities, and gives to each function only what
 it needs. So, when a function has no capability in its type, you know that it touches neither the files nor
-the network. This is verified on the host, by \ocaml. The compiler of t-IX does not
+the network. This is verified on the host, by \ocaml. The compiler of \tix does not
 check it again, and there the capabilities have no effect.
 
 \subsection{From a program to the kernel}
 
-Here is the path of a call, for a program compiled for t-IX:
+Here is the path of a call, for a program compiled for \tix:
 \begin{vdiagram}
    TinyShell.ml            TSys.fork caps
       |
@@ -844,7 +844,7 @@ external u_dial : string -> int -> int = "u_dial"
 @
 
 This list is almost the whole interface between the programs and the kernel. The call [[u_microcpu]] is for another system,
-u-IX, which can run inside t-IX. The others are explained where they are used, and
+\uix, which can run inside \tix. The others are explained where they are used, and
 Chapter~\ref{chap:system-calls} shows the other side.
 
 \section{Starting a program}
@@ -885,7 +885,7 @@ The function [[f]] is the main function of the program. It is called with its ar
 error is printed after the name of the program, and gives the status~1. So no program has to print its own errors, and
 none forgets to give a bad status to the shell.
 
-The capabilities are here a [[()]]. On t-IX nobody looks at them, as I said, and the
+The capabilities are here a [[()]]. On \tix nobody looks at them, as I said, and the
 arguments named [[_caps]] in this file are never used.
 
 <<function [[TinyLibSystem.logging]]>>=
@@ -1220,7 +1220,7 @@ external out_channel_of_descr : int -> out_channel = "%identity"
 
 \subsection{Directories}
 
-In t-IX a directory is read as a file, whose content is a list of {entries} of 80 bytes:
+In \tix a directory is read as a file, whose content is a list of {entries} of 80 bytes:
 \begin{vdiagram}
    0                                    64     68      72     76     80
    | name, then zeros                   | type | links | size | date |
@@ -1739,7 +1739,7 @@ Chapter~\ref{chap:networking} explains what is behind it.
 
 The errors are poor. The kernel says only that it refused, so the message is ``cannot open'', without the reason. In
 \unix there is a number, [[errno]], and in \plan a text, which is much better. It could be added to the kernel
-of t-IX with one call that returns the last error. This is a good exercise.
+of \tix with one call that returns the last error. This is a good exercise.
 
 A rename by copy has also a defect. If the machine stops in the middle, there is half a file with the new name. On \unix
 [[rename()]] is atomic, and many programs, such as the databases, use it to never lose anything.
@@ -1764,7 +1764,7 @@ format of these files. This chapter presents the two libraries that contain this
 \subsection{Motivations}
 
 Why start with the instructions? They are the border between the software and
-the hardware. Everything in t-IX, from the shell to the browser, becomes
+the hardware. Everything in \tix, from the shell to the browser, becomes
 a list of the few instructions of this chapter. Once you know them, there is nothing
 mysterious under the compilers.
 
@@ -1783,7 +1783,7 @@ instruction?
 \item How does a debugger find the function that contains an address?
 \end{itemize}
 
-\subsection{The t-IX libraries: [[TinyLibMachine]] and [[TinyLibExecutable]]}
+\subsection{The \tix libraries: [[TinyLibMachine]] and [[TinyLibExecutable]]}
 
 [[TinyLibMachine]] defines the instructions of the machine, and how to translate them
 to words and to text. [[TinyLibExecutable]] defines the files: the {objects},
@@ -1791,7 +1791,7 @@ the {archives}, and the {symbols} of a program. Together they have fewer than 60
 
 They play the role of libmach, the library of \plan that the debuggers share. The \book{Debugger}
 presents a part of it. But in \plan the assembler, the linker, the emulator, and the
-debugger have each their own definition of the instructions. In t-IX there is one
+debugger have each their own definition of the instructions. In \tix there is one
 type, and all the tools use it.
 
 \subsection{Other formats}
@@ -2122,7 +2122,7 @@ type layout =
 [@@deriving show]
 @
 
-[[Piece]] is special to t-IX. It cuts an object in parts that the linker can remove
+[[Piece]] is special to \tix. It cuts an object in parts that the linker can remove
 when they are not used (Section~\ref{sec:linker-sweep}).
 
 \subsection{Places for an address}
@@ -2707,7 +2707,7 @@ user is asked to build the object again.
 
 \subsection{The same bytes everywhere}
 
-Now a surprise. t-IX is compiled with \ocaml on the host, and by its own compiler on t-IX. The two results
+Now a surprise. \tix is compiled with \ocaml on the host, and by its own compiler on \tix. The two results
 must be identical, and this is a very strong test of the compilers. But two versions of \ocaml do not write the
 same bytes for the same value: the version~5 leaves two bits of its collector in the file. This function removes them:
 
@@ -2934,7 +2934,7 @@ let address (funcs : symbols) (name : string) : address option =
 \section{Manifests}
 \label{sec:objects-manifests}
 
-The last file is for a tool that is not in t-IX. mini-analyze looks for bugs in a whole program, and
+The last file is for a tool that is not in \tix. mini-analyze looks for bugs in a whole program, and
 it must know which sources are in it. Who knows it better than the linker? With its option
 [[-map]], it writes a {manifest}, the list of the objects with the source of each one:
 
@@ -2985,7 +2985,7 @@ end
 \section{Debugging}
 
 The option [[-debug]] of the linker, seen above, needs a printer for the items. It is generated by the preprocessor from
-the types, with the annotation [[deriving show]]. The compiler of t-IX does not have
+the types, with the annotation [[deriving show]]. The compiler of \tix does not have
 this preprocessor, so there must be a function to replace it:
 
 <<function [[TinyLibExecutable.show_item]]>>=
@@ -3001,7 +3001,7 @@ When the generated function exists, it comes after this one in the file and hide
 
 The formats of this chapter are small because they serve one machine. A libmach has a description of each
 processor, and a debugger can then study a program of an ARM on an x86. The symbols are also poor. There is no type, no
-local variable, and no line number, so the debugger of t-IX can say in which function a program
+local variable, and no line number, so the debugger of \tix can say in which function a program
 stops, but not at which line. DWARF, the format used with ELF for this information, is a complex format,
 with its own small virtual machine for the line numbers.
 
@@ -3023,10 +3023,10 @@ lines of assembly remain at the bottom of every system.
 
 \subsection{Motivations}
 
-Why an assembler? In t-IX, a kernel in \ocaml cannot save the registers when an
+Why an assembler? In \tix, a kernel in \ocaml cannot save the registers when an
 interrupt arrives, because \ocaml does not know the registers. It cannot return to
 a user program either. The first instructions of any program are also special, since they prepare the stack that
-the compilers suppose to be there. These parts, about 1~200 lines in the whole of t-IX, are written
+the compilers suppose to be there. These parts, about 1~200 lines in the whole of \tix, are written
 in assembly.
 
 An assembler is also the simplest compiler, and so a good one to read first. It has a lexer, a parser, a tree, and it
@@ -3040,9 +3040,9 @@ Here are a few questions I hope this chapter will answer:
 \item Why are there lines in assembly that are not instructions?
 \end{itemize}
 
-\subsection{The t-IX assembler: [[TinyAssembler]]}
+\subsection{The \tix assembler: [[TinyAssembler]]}
 
-I will present [[TinyAssembler]], the command [[as]] of t-IX ([[tiny-as]] on the
+I will present [[TinyAssembler]], the command [[as]] of \tix ([[tiny-as]] on the
 host). It is a file of about 400 lines, and it has few of them to write because the
 machine is regular, and because the previous chapter has done a part of the work.
 
@@ -3064,7 +3064,7 @@ many machines and many formats of objects. The syntax of this chapter is close t
 \item NASM is popular for the x86, with 50~000 lines. It writes the
 destination first, as here.
 \item MMIXAL~\cite{mmixware}, by Donald Knuth, has 3~200 lines with their
-documentation. Like t-IX's, it was written for a machine designed for teaching.
+documentation. Like \tix's, it was written for a machine designed for teaching.
 \end{itemize}
 
 The introduction of the \book{Assembler} says more about them.
@@ -3434,7 +3434,7 @@ let reg (a : token list) : M.reg =
 
 The pattern [[[%s "r" ^ (n : int)]]] accepts a string made of an [[r]] and a
 number, and gives the number. \ocaml does not have such patterns for the
-strings. The preprocessor of t-IX translates them to calls to the string functions.
+strings. The preprocessor of \tix translates them to calls to the string functions.
 
 <<function [[TinyAssembler.operand]]>>=
 (* (a word that starts like a number must be one: 99999999999999999999,
@@ -3752,7 +3752,7 @@ _start:
         sys     0
 \end{verbatim}
 
-It looks useless, but it is the base of a good test. For each file of t-IX, and for the output of the compilers, assembling this
+It looks useless, but it is the base of a good test. For each file of \tix, and for the output of the compilers, assembling this
 text must give the same object as assembling the original. If one function of
 [[TinyLibMachine]] and one of this file do not agree on an instruction, the test finds it.
 
@@ -3797,9 +3797,9 @@ Here are a few questions I hope this chapter will answer:
 \item Who decides that a program starts by its function [[main()]]?
 \end{itemize}
 
-\subsection{The t-IX linker: [[TinyLinker]]}
+\subsection{The \tix linker: [[TinyLinker]]}
 
-I will present [[TinyLinker]], the command [[lk]] of t-IX ([[tiny-lk]] on the host), a file
+I will present [[TinyLinker]], the command [[lk]] of \tix ([[tiny-lk]] on the host), a file
 of about 400 lines. At the end of the chapter, I will also present [[TinyArchiver]],
 the command [[ar]], which has 70 lines and makes the libraries.
 
@@ -4701,7 +4701,7 @@ follow a label from its definition to the bits of an instruction.
 The most visible absence is the {dynamic linking}, where a part of the work is done when the program
 starts, so that all the programs share one copy of a library. It saves memory, and a library can be corrected without
 linking the programs again. The price is a second linker inside the system, and many problems with the
-versions. \plan made the same choice as t-IX.
+versions. \plan made the same choice as \tix.
 
 The linker could also optimize more. It is the only tool that sees the whole program. For example, two pieces with the
 same bytes and the same relocations could become one. This is a good exercise: a hash of
@@ -4833,7 +4833,7 @@ each piece is enough to find most of them.
 The kernel of the previous part offers a few calls to create processes
 and to connect them, but nobody types system calls. The {shell} is the
 program that reads what the user types and turns it into these calls.
-It is also a programming language, and in t-IX most of its programs are
+It is also a programming language, and in \tix most of its programs are
 not typed by anybody: every recipe of a Buildfile
 (Chapter~\ref{chap:build-system}) is a small script given to the shell.
 
@@ -4864,7 +4864,7 @@ can a language avoid this problem?
 not the shell?
 \end{itemize}
 
-\subsection{The t-IX shell: [[TinyShell]]}
+\subsection{The \tix shell: [[TinyShell]]}
 
 I will present [[TinyShell]], a shell in the spirit of
 rc~\cite{rc}, the shell that Tom Duff wrote for \plan. The
@@ -5138,9 +5138,9 @@ type value = string list
 
 This type is defined in [[TinyShell.mli]]. The file [[TinyShell.ml]] does
 not repeat it. It contains only the line [[type value = [%mli]]], which
-means {\em the same as in the interface}; the compiler of t-IX, and a
+means {\em the same as in the interface}; the compiler of \tix, and a
 small preprocessor for \ocaml, put the definition there. You will see
-this notation in many files of t-IX. In this book I will always show the
+this notation in many files of \tix. In this book I will always show the
 definition itself.
 
 \subsection{Words}
@@ -5421,7 +5421,7 @@ let rec token (lx : lexer) : token =
   | Some _ -> WORD (word lx)
 @
 
-The case of [['2']] is a place where t-IX leaves the syntax of rc for the
+The case of [['2']] is a place where \tix leaves the syntax of rc for the
 one of [[sh]]. The original writes [[>[2]errs]] to send the
 errors to a file, for any descriptor. But scripts redirect only
 the errors in practice, and [[2>errs]] needs no parser for the
@@ -6043,7 +6043,7 @@ let of_env (s : string) : value = String.split_on_char '\001' s
 \subsection{Statuses}
 
 The status of the last command is a variable too, [[$status]]. In \plan it
-is a string, empty for a success, and otherwise the message of the program. [<TinyShell.truth()>] reads it for the conditions. On t-IX as
+is a string, empty for a success, and otherwise the message of the program. [<TinyShell.truth()>] reads it for the conditions. On \tix as
 on \unix a program ends with a number, so the string is this number, or the name of a signal:
 
 <<functions [[TinyShell]] status>>=
@@ -6187,7 +6187,7 @@ A shell should then run a program with [[fork()]] followed by [[exec()]]. It is
 elegant, because between the two calls the child can prepare its
 descriptors with ordinary code. But it has a cost. tiny-machine has no
 pages (Chapter~\ref{chap:memory}), so the kernel copies the whole memory of the shell, more
-than one megabyte, and [[exec()]] throws the copy away immediately. When t-IX builds itself, this
+than one megabyte, and [[exec()]] throws the copy away immediately. When \tix builds itself, this
 copy was the loop where the kernel spent the most time. So the shell
 first tries another call, in [<TinyShell.spawn()>], which starts a program without copying anything. [<TinyShell.launch()>]
 chooses between the two:
@@ -6335,7 +6335,7 @@ let check (e : bool) : unit =
   end
 @
 
-The option [[-e]] is important for t-IX, because the recipes of the
+The option [[-e]] is important for \tix, because the recipes of the
 Buildfiles are executed with it.
 
 \subsection{Conditions and loops}
@@ -6705,7 +6705,7 @@ type fd = int [@@deriving show]
 \label{sec:shell-missing}
 
 Compared to rc, this shell has no [[switch]], no here documents, no redirection of
-an arbitrary descriptor, and no [[eval]]. None is needed by the recipes and the scripts of t-IX.
+an arbitrary descriptor, and no [[eval]]. None is needed by the recipes and the scripts of \tix.
 They would be good exercises, and most of them need only a few lines, since the types and the functions above would not
 change.
 
@@ -6743,7 +6743,7 @@ Here are a few questions I hope this chapter will answer:
 \item Why can a short pattern take hours on a short text, and how can this be avoided?
 \end{itemize}
 
-\subsection{The t-IX utilities: [[TinyUtilities]]}
+\subsection{The \tix utilities: [[TinyUtilities]]}
 
 I will present [[TinyUtilities]], with 28 utilities in a file of less than 1~000 lines, and
 [[TinyLibRegex]], the library for the regular expressions, which the editor uses too (Chapter~\ref{chap:editor}).
@@ -6810,7 +6810,7 @@ Most of the utilities are {filters}. A filter reads bytes, does something with t
 bytes. The files are given as arguments, and without any file it reads its standard input, so it can be anywhere in a pipeline.
 
 A filter should print as early as possible. In the pipeline [[walk / | grep vcs]], the first lines appear while [[walk]] is still in the middle of the disk.
-And a filter that does not keep its input can read a file bigger than its memory, which is easy to reach on t-IX, where a program has 1 MB.
+And a filter that does not keep its input can read a file bigger than its memory, which is easy to reach on \tix, where a program has 1 MB.
 So the input arrives in {pieces}, of a few kilobytes at most, and each utility is a function on a piece. The difficulty is what
 crosses the end of a piece:
 \begin{vdiagram}
@@ -7136,7 +7136,7 @@ let main (caps : < caps; .. >) (argv : string array) : Exit.t =
   match status with 0 -> Exit.OK | n -> Exit.Code n
 @
 
-In the directory [[/bin]] of t-IX, [[ls]], [[cat]], and [[grep]] are names of the same file (hard links). A program receives the name it was called by
+In the directory [[/bin]] of \tix, [[ls]], [[cat]], and [[grep]] are names of the same file (hard links). A program receives the name it was called by
 as its argument 0, and this name chooses the line of the table.
 If it is not the name of a utility, as with [[tiny-utils grep p fruits]], the next argument is used. The disk contains one executable instead of 28, which would
 all contain the same runtime and the same library.
@@ -7526,7 +7526,7 @@ let data2s (caps : < filter; .. >) args =
   | _ -> raise Usage
 @
 
-[[data2s]] is for the build of t-IX. The kernel needs a font before it can read a file, so the font must be in its executable. This filter transforms its
+[[data2s]] is for the build of \tix. The kernel needs a font before it can read a file, so the font must be in its executable. This filter transforms its
 bytes in a source for the assembler (Chapter~\ref{chap:assembler}).
 
 \section{[[grep]]}
@@ -8170,7 +8170,7 @@ let ls (caps : < Cap.stdout; Cap.stderr; Cap.open_in; Cap.readdir; .. >) args =
   status
 @
 
-[[ls]] looks at one level only, so it does not use the fold. Its long format is short, because the files of t-IX have no owner, no permissions, and no date.
+[[ls]] looks at one level only, so it does not use the fold. Its long format is short, because the files of \tix have no owner, no permissions, and no date.
 
 <<function [[TinyUtilities.walk]]>>=
 (* walk prints every path under a directory, a directory before what it
@@ -8708,11 +8708,11 @@ next turn.
 
 \section{Debugging}
 
-The best test for a program like [[wc]] is another [[wc]]. The script [[TinyUtilities_test.sh]] runs each utility and its equivalent in m-IX, on the same
+The best test for a program like [[wc]] is another [[wc]]. The script [[TinyUtilities_test.sh]] runs each utility and its equivalent in \mix, on the same
 arguments and in the same directory, for 187 cases. It compares the output, the exit status, and the files that remain. The messages of errors are not compared, since
-the ones of t-IX are different on purpose.
+the ones of \tix are different on purpose.
 
-The library of regular expressions has 294 cases. Some have an answer written by hand, and others are compared to the library of m-IX, which uses the algorithm of
+The library of regular expressions has 294 cases. Some have an answer written by hand, and others are compared to the library of \mix, which uses the algorithm of
 Thompson. This is a good way to test, because two programs with different algorithms rarely have the same bug. One more case is [[(a*)*b]] on 3~000
 letters, with a limit of 10 seconds. Without the memo, it would never end.
 
@@ -8741,7 +8741,7 @@ A cheaper improvement, and a good exercise, is to look first for a letter that m
 \label{chap:build-system}
 %files: TinyBuildSystem
 
-t-IX is made of a few hundred files, in \ocaml, in C, and in assembly. When
+\tix is made of a few hundred files, in \ocaml, in C, and in assembly. When
 one of them changes, which commands must be executed again, and in which
 order? Answering by hand is boring, and forgetting one file gives a bug that is
 not in the source. A {build system} answers for you.
@@ -8771,9 +8771,9 @@ dependencies?
 \item When a comment is changed in a source, can it avoid the link?
 \end{itemize}
 
-\subsection{The t-IX build system: [[TinyBuildSystem]]}
+\subsection{The \tix build system: [[TinyBuildSystem]]}
 
-I will present [[TinyBuildSystem]], the command [[build]] of t-IX
+I will present [[TinyBuildSystem]], the command [[build]] of \tix
 ([[tiny-build]] on the host). It keeps the language of
 mk~\cite{mk-successor}, the successor of make in \plan, by Andrew Hume. The
 \book{Builder} explains mk itself, which has about 4~500 lines of C. This
@@ -8781,8 +8781,8 @@ one is a file of less than 1~000 lines. But it does not decide in the same
 way: make and mk compare dates, and this program compares contents. This
 small change removes many problems, and the program is not longer.
 
-It is not a toy: t-IX is built by it, on the host first, and then on
-t-IX itself, with the same Buildfile.
+It is not a toy: \tix is built by it, on the host first, and then on
+\tix itself, with the same Buildfile.
 
 \subsection{Other build systems}
 
@@ -9066,7 +9066,7 @@ type rule = {
 
 A pattern is cut around its [[%]], so [[%.o]] is [[Pattern ("", ".o")]].
 There is a second kind of pattern, with [[&]], whose stem cannot contain a slash or a dot. It
-is needed because one Buildfile makes all the directories of t-IX. The rule
+is needed because one Buildfile makes all the directories of \tix. The rule
 [[%.o]] matches also [[TinyML/Lexer.o]], but [[&.o]] matches only the files of the directory.
 
 <<function [[TinyBuildSystem.target_of]]>>=
@@ -9512,7 +9512,7 @@ let line (r : reading) (l : string) (rest : (int * string) list)
 
 A rule with several targets is recorded as several rules. An assignment does nothing if the
 variable was given on the command line. This is how the same Buildfile works on the host and on
-t-IX, since [[tiny-build TINY=tiny-]] changes the names of all the tools. These variables arrive to
+\tix, since [[tiny-build TINY=tiny-]] changes the names of all the tools. These variables arrive to
 [<TinyBuildSystem.parse()>] in the argument [[fixed]]:
 
 <<function [[TinyBuildSystem.read_lines]]>>=
@@ -9939,7 +9939,7 @@ let rec start_ready (caps : < caps; .. >) (b : building) (todo : node list)
 @
 
 The list [[todo]] is scanned from its beginning at each turn. This is quadratic, and a counter
-for each node would be better, but it is fast enough for the hundreds of nodes of t-IX. Here
+for each node would be better, but it is fast enough for the hundreds of nodes of \tix. Here
 is an execution with two processes, for the graph of the beginning:
 \begin{vdiagram}
    todo                                       running
@@ -10213,7 +10213,7 @@ let tenths (a : int) (b : int) : string =
 
 mk has attributes, for example to say that [[clean]] is not a file. Here, a file named
 [[clean]] would confuse the program. mk can also execute a command to compute a variable, use regular expressions in the
-rules, and make several targets with a single recipe. t-IX is built without any of this.
+rules, and make several targets with a single recipe. \tix is built without any of this.
 
 A more interesting limit is that the dependencies must be known before the build. A compiler
 discovers the files that it includes while it runs, and one would like the recipe to
@@ -10252,9 +10252,9 @@ Here are a few questions I hope this chapter will answer:
 \item What happens if the machine stops in the middle of a commit?
 \end{itemize}
 
-\subsection{The t-IX version control system: [[TinyVCS]]}
+\subsection{The \tix version control system: [[TinyVCS]]}
 
-I will present [[TinyVCS]], the command [[vcs]] of t-IX ([[tiny-vcs]] on the host). It is one file of less
+I will present [[TinyVCS]], the command [[vcs]] of \tix ([[tiny-vcs]] on the host). It is one file of less
 than 1~000 lines. It has the core of Git~\cite{git-book}: the objects named by their hash, the graph of
 commits, the branches, and the merge with three versions. The \nobook{Version Control System} explains
 [[git9]], a version of Git for \plan by Ori Bernstein, which has about 9~000 lines of C and
@@ -10631,7 +10631,7 @@ type repo = {
 @
 
 The whole store is in memory, as a table from the hashes to the texts. This is a simple solution, which
-suits the size of the projects made on t-IX.
+suits the size of the projects made on \tix.
 
 Note the first field. The type [<TinyVCS.caps>] is an object that holds the capabilities. It is given once, when the repository is opened, and then the
 functions that take a [[repo]] do not need another argument to read the files.
@@ -12011,7 +12011,7 @@ pull, and merge.
 
 The other side has now new commits, but its files on the disk did not move. If somebody works there, [[status]] will say that
 the new files were removed! Git refuses such a push, for this reason, unless the repository has no
-files on the disk. In t-IX it is better to pull from the other side.
+files on the disk. In \tix it is better to pull from the other side.
 
 \section{Debugging}
 

@@ -71,6 +71,22 @@
 \newcommand{\ocaml}{OCaml\xspace}
 \newcommand{\xix}{XiX\xspace}
 
+% The three sizes of ix, as in its logo (docs/logo.svg): a small italic
+% letter before IX, high for m, in the middle for t, low for u.
+% ActualText is what a search or a copy in the PDF sees, u-IX, and
+% \pdfstringdefDisableCommands what the PDF's bookmarks show.
+\makeatletter
+\newcommand{\ix@size}[2]{\BeginAccSupp{ActualText=#1-IX}\mbox{%
+  \check@mathfonts
+  \raisebox{#2}[0pt][0pt]{\fontsize\sf@size\z@\itshape\selectfont #1}%
+  \kern.04em IX}\EndAccSupp{}\xspace}
+\DeclareRobustCommand{\mix}{\ix@size{m}{.95ex}}
+\DeclareRobustCommand{\tix}{\ix@size{t}{.36ex}}
+\DeclareRobustCommand{\uix}{\ix@size{u}{-.4ex}}
+\makeatother
+\pdfstringdefDisableCommands{%
+  \def\mix{m-IX\xspace}\def\tix{t-IX\xspace}\def\uix{u-IX\xspace}}
+
 \newcommand{\urlprincipia}{\url{https://www.principia-softwarica.org/}\xspace}
 %alt: https://github.com/aryx/principia-softwarica/
 \newcommand{\urlinstall}{\url{https://www.principia-softwarica.org/getting-started.html}\xspace}

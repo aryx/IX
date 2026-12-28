@@ -18,7 +18,7 @@ back : Cap.net -> unit
 copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
-(ls /bin: these; ls /mod/M: the values of the module M, one of Array Breakout Buffer Bytes Calc Cap Cave Char Chart Clock Command Console Disk Dns Edit Files Font Graphics Hashtbl Html Http Input Ip List Markdown Mem Music Net Office Paint Panes Platformer Screen Sheet Shell Slides Snake Speaker Stdlib String Syntax Tcp TextView Texts Thread Time Trap UI Udp Utils Vcs Web Wolfenstein WolfensteinArt Word; cd, pwd)
+(ls /bin: these; ls /mod/M: the values of the module M, one of Array Breakout Buffer Bytes Calc Cap Cave Char Chart Clock Command Console Disk Dns Edit Files Font Graphics Hashtbl Html Http Input Ip List Markdown Mem Memory Music Net Office Paint Panes Platformer Screen Sheet Shell Slides Snake Speaker Stdlib String Syntax Tcp TextView Texts Thread Time Trap UI Udp Usage Utils Vcs Web Wolfenstein WolfensteinArt Word; cd, pwd)
 % bin/
 mod/
 init
@@ -53,7 +53,7 @@ back : Cap.net -> unit
 copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
-% % 55
+% % 57
 % dir_sectors : int
 directory : Cap.read -> bytes
 entries : int
@@ -130,4 +130,9 @@ show : unit -> string
 % Mem.peek is the kernel's
 % - : unit = ()
 % exception Failure "ext.ml:0: an external is the kernel's"
+% - : bool = true
+% - : bool = true
+% - : bool = true
+% - : bool = false
+% - : unit = ()
 % 

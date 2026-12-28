@@ -8149,6 +8149,13 @@ let set_stack (i : int) (sp : int) (top : int) : unit =
   poke (limit () + (8 * i) + 4) top
 let running () : int = peek (limit () + (8 * max_threads))
 let set_running (i : int) : unit = poke (limit () + (8 * max_threads)) i
+
+(* After it and the word of held(), below: the collections made since the
+ * boot, which the image's collector counts and a loaded module reads
+ * (Usage). *)
+let collections () : int = peek (limit () + (8 * max_threads) + 8)
+let set_collections (n : int) : unit =
+  poke (limit () + (8 * max_threads) + 8) n
 @
 
 At the start there is only one thread, on the stack given by the
@@ -8158,6 +8165,7 @@ machine:
 for i = 1 to Mem.max_threads - 1 do Mem.set_stack i 0 0 done;
 Mem.set_stack 0 0 (Mem.size ());
 Mem.set_running 0;
+Mem.set_collections 0;
 @
 
 The stack pointer in the table is the one a thread had when it went to
@@ -8227,6 +8235,7 @@ Mem.poke from_lo (Mem.peek to_lo);
 Mem.poke from_hi (Mem.peek to_hi);
 Mem.poke to_lo old_lo;
 Mem.poke to_hi old_hi;
+Mem.set_collections (Mem.collections () + 1);
 Mem.set_hp (Mem.peek next);
 Mem.set_hl (Mem.peek from_hi)
 @
@@ -8473,7 +8482,7 @@ of its stack. The table is at the bottom of the area of the stacks, and here is 
  * others' are cut from the lower half, above the table (Thread). The top
  * of slot i's, for i from 1, slot 0's being the memory's end. *)
 let top (i : int) : int =
-  let bottom = limit () + (8 * (max_threads + 1)) in
+  let bottom = limit () + (8 * (max_threads + 2)) in
   let half = limit () + ((size () - limit ()) / 2) in
   let each = (((half - bottom) / (max_threads - 1)) / 4) * 4 in
   bottom + (i * each)

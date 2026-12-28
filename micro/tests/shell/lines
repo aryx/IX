@@ -67,3 +67,8 @@ Cap.boot ()
 Mem.peek 0
 Files.write env.disk "ext.ml" "external p : int -> int = \"peek\"\n"
 load ext.ml
+let u = Usage.used () in u > 0 && u <= Usage.half ()
+let u = Usage.used () in let z = Usage.cells 0 100000000 100000 (fun _ _ -> ()) in z >= u && z < u + 500
+let n = Usage.collections () in (for i = 1 to 60 do ignore (Bytes.make 1000000 'x') done); Usage.collections () - n > 1
+let e = Memory.element () in (for i = 1 to 8 do ignore (e.update UI.Tick) done); e.update UI.Tick
+let b = Graphics.create 656 330 in (Memory.element ()).paint b (Font.load env.read "micro/fonts/plan9.hex") (Graphics.whole b)

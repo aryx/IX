@@ -26,3 +26,9 @@ The collector, the loader and the toplevel are in the image, with
 the compiler: their sources are not on this disk.
 
 `Edit.view "micro/system/Help.md"`
+
+# The memory
+The heap as it fills, and what a collection keeps of it. Open a game
+beside it to see what a frame allocates:
+`Memory.view`
+`Edit.view "micro/kernel/Usage.ml"`

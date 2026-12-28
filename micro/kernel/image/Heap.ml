@@ -243,6 +243,7 @@ let collect () : unit =
   Mem.poke from_hi (Mem.peek to_hi);
   Mem.poke to_lo old_lo;
   Mem.poke to_hi old_hi;
+  Mem.set_collections (Mem.collections () + 1);
   Mem.set_hp (Mem.peek next);
   Mem.set_hl (Mem.peek from_hi)
   (*e: [[Heap.collect()]] swap the halves *)
@@ -330,6 +331,7 @@ let init () : unit =
   for i = 1 to Mem.max_threads - 1 do Mem.set_stack i 0 0 done;
   Mem.set_stack 0 0 (Mem.size ());
   Mem.set_running 0;
+  Mem.set_collections 0;
   (*e: [[Heap.init()]] set the threads table *)
   Mem.poke busy 0;
   Mem.set_hl (Mem.peek from_hi);

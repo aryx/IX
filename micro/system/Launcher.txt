@@ -3,7 +3,7 @@ Edit.view "micro/tests/corpus/hello.ml"
 1 + 2        | Utils.forever ()
 List.length Files.list
 Files.exists "notes"   | Utils.deep 0
-Calc.view    | Time.view
+Calc.view    | Time.view | Memory.view
 Snake.view   | Breakout.view | Cave.view
 Platformer.view | Wolfenstein.view
 Edit.view "micro/system/Help.md"

@@ -13,7 +13,8 @@
   phrases run by a middle click, a document model stored as Markdown,
   elements (a calculator in a page), the help's pages, OCaml in
   colours; a Unix-like shell translated to phrases
-- applications: Calc, Utils, Vcs (snapshots of the disk), Web, Time;
+- applications: Calc, Utils, Vcs (snapshots of the disk), Web, Time,
+  Memory (the heap as it fills and is collected);
   Music by a speaker (device 7, Cap.audio, Web Audio in the page)
 - office/: Sheet (formulas, its cells in a file), Paint (pencil,
   lines by Bresenham, polygons, box, arrow, text), Word, Slides,

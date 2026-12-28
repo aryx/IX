@@ -134,6 +134,13 @@ let set_stack (i : int) (sp : int) (top : int) : unit =
   poke (limit () + (8 * i) + 4) top
 let running () : int = peek (limit () + (8 * max_threads))
 let set_running (i : int) : unit = poke (limit () + (8 * max_threads)) i
+
+(* After it and the word of held(), below: the collections made since the
+ * boot, which the image's collector counts and a loaded module reads
+ * (Usage). *)
+let collections () : int = peek (limit () + (8 * max_threads) + 8)
+let set_collections (n : int) : unit =
+  poke (limit () + (8 * max_threads) + 8) n
 (*e: functions [[Mem]] threads table *)
 
 (*s: function [[Mem.top]] *)
@@ -141,7 +148,7 @@ let set_running (i : int) : unit = poke (limit () + (8 * max_threads)) i
  * others' are cut from the lower half, above the table (Thread). The top
  * of slot i's, for i from 1, slot 0's being the memory's end. *)
 let top (i : int) : int =
-  let bottom = limit () + (8 * (max_threads + 1)) in
+  let bottom = limit () + (8 * (max_threads + 2)) in
   let half = limit () + ((size () - limit ()) / 2) in
   let each = (((half - bottom) / (max_threads - 1)) / 4) * 4 in
   bottom + (i * each)

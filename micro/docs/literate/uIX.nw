@@ -14,6 +14,17 @@
 % stretch the spaces of their lines instead
 \setlength{\emergencystretch}{8em}
 
+% \pane{x}{left bottom right top}{caption}{label}: a part of the last screen
+% of a test, micro/tests/screen/x/, usually a pane; in pixels, from the
+% bottom left of the screen's 1024 x 768. So a figure is always what the
+% program draws: the test fails when it is not.
+\newcommand{\pane}[4]{%
+\begin{figure}[!ht]\centering
+\fbox{\includegraphics[viewport=#2,clip,scale=0.5]{../../tests/screen/#1/screen.png}}
+\caption{#3}
+\label{#4}
+\end{figure}}
+
 \begin{document}
 %******************************************************************************
 % Title
@@ -14559,6 +14570,10 @@ The font has only the 128 characters of ASCII, so an accented letter becomes a q
 
 \section{A pane for the pages}
 
+In Figure~\ref{fig:web}, the page has kept its titles, its styles, and its lists. The links are at the end, as phrases that can be clicked.
+
+\pane{web}{0 384 682 768}{A page of an encyclopedia.}{fig:web}
+
 It remains to show the page. The first time, a new pane is opened, and then a link clicked in this pane replaces its content, as in any browser:
 
 <<function [[Web.www]]>>=
@@ -15037,6 +15052,10 @@ let help (args : string list) : string =
 
 \section{In a pane and on the console}
 
+Figure~\ref{fig:shell} shows the shell at work, with a pipe.
+
+\pane{system}{0 580 500 768}{The shell in a pane.}{fig:shell}
+
 To have a shell in a window, it is enough to open a pane with a function that is called for each line:
 
 <<function [[Shell.enter]]>>=
@@ -15300,6 +15319,10 @@ screen, and it cannot be wrong. The recent toolkits, such as React, have redisco
 
 \section{The calculator}
 
+Figure~\ref{fig:calc} shows the calculator. It has a display and sixteen keys, which one can click or type.
+
+\pane{apps}{0 504 300 768}{The calculator.}{fig:calc}
+
 <<type [[Calc.t]]>>=
 type t = {
   mutable shown : string;  (* a number, or "error" *)
@@ -15435,6 +15458,10 @@ Since [<Calc.element()>] is apart from [<Calc.view()>], a calculator can live in
 
 \section{The clock}
 
+The clock of Figure~\ref{fig:clock} has three hands, and is drawn again each second.
+
+\pane{time}{682 0 1024 192}{The clock.}{fig:clock}
+
 Drawing the hands of a clock needs sines, and we have neither a function for them nor floating point numbers. But there are only 60 positions. A table with a quarter of them is enough, in thousandths:
 
 <<constant [[Time.quarter]]>>=
@@ -15539,6 +15566,10 @@ let view (env : Cap.t) : unit =
 @
 
 \section{The music player}
+
+Figure~\ref{fig:music} shows a tune while it is played: a dash for each note, the high ones at the top, and the current one in yellow.
+
+\pane{music}{0 638 682 768}{The music player, in the middle of a tune.}{fig:music}
 
 A sound is a sequence of numbers, 8000 per second here, the positions of the membrane of the speaker. Where do they come from? They could be read from a big file. The player of \uix computes them from a {score}, a small text:
 \begin{vdiagram}
@@ -15794,6 +15825,10 @@ All these files are texts that any other tool can read.
 
 \section{The launcher}
 
+The launcher of Figure~\ref{fig:office} is only a text, with a phrase for each program of the suite:
+
+\pane{slides}{682 0 1024 192}{The launcher of the office suite.}{fig:office}
+
 <<constants and functions [[Office]]>>=
 let launcher : string =
   "Word.view \"letter\"\nSheet.view \"micro/system/budget.sheet\"\n"
@@ -15808,6 +15843,10 @@ let view (_ : Cap.t) : unit =
 This pane is a list of phrases. There is no icon, and nothing to register.
 
 \section{The word processor}
+
+In Figure~\ref{fig:word}, a letter has a title, two styles, and a list, whose lines are selected.
+
+\pane{word}{0 608 440 768}{A letter in the word processor.}{fig:word}
 
 The editor of texts with styles already exists. It is the one of the desktop. What a word processor adds is a bar of commands, here another pane with phrases:
 
@@ -15891,6 +15930,10 @@ let words () : int =
 
 \section{The slides}
 
+Figure~\ref{fig:slides} shows the fourth slide of a talk. The commands to go to the next one are in the toolbar.
+
+\pane{slides}{0 456 580 768}{A slide, with a calculator that works.}{fig:slides}
+
 A presentation is also a document. Each title starts a new slide:
 
 <<function [[Slides.split]]>>=
@@ -15965,6 +16008,10 @@ let view (r : Cap.read) (file : string) : unit =
 @
 
 \section{The spreadsheet}
+
+The table of Figure~\ref{fig:sheet} is a small budget. The line above it shows what the selected cell really contains, here a formula. The third column has all the errors that a formula can make.
+
+\pane{sheet}{0 448 500 768}{The spreadsheet. The cell {\tt b4} contains a formula.}{fig:sheet}
 
 VisiCalc, in 1979, was the first program for which people bought a computer. The invention of Dan Bricklin is a table where a cell can contain a {formula}, computed again when the others change. It is also, without saying it, a programming language used by hundreds of millions of people.
 
@@ -16338,6 +16385,10 @@ let view (d : Cap.disk) (file : string) : unit =
 
 \section{The charts}
 
+In Figure~\ref{fig:chart}, the numbers and the names under the bars come from a sheet:
+
+\pane{chart}{0 0 682 384}{A chart of three cells.}{fig:chart}
+
 A chart reads the file of the sheet, and draws a bar for each number:
 
 <<type [[Chart.t]]>>=
@@ -16432,6 +16483,10 @@ let view (r : Cap.read) (file : string) (values : string) (labels : string)
 @
 
 \section{The paint program}
+
+Figure~\ref{fig:paint} shows one drawing with all the tools: the colors and the tools are at the top, and the selected tool is in grey.
+
+\pane{paint}{0 0 682 768}{The paint program.}{fig:paint}
 
 The last application is of another kind. The user produces {shapes}, which are kept in a list. It is then possible to undo any of them, which a grid of pixels does not permit:
 
@@ -16868,6 +16923,10 @@ replay a whole game and obtain the same picture.
 
 \section{Snake}
 
+The green snake of Figure~\ref{fig:snake} wants to eat the red food. It just hit the top wall, and the game is over.
+
+\pane{apps}{0 78 420 384}{The snake, after its last move.}{fig:snake}
+
 The snake is a list of cells. To move, it gets a new head, and loses its last cell. If it has just eaten, it keeps the last cell, and so becomes longer:
 \begin{vdiagram}
     [ (8,10); (7,10); (6,10) ]      going right
@@ -17026,6 +17085,10 @@ let view (env : Cap.t) : unit =
 @
 
 \section{Breakout}
+
+Figure~\ref{fig:breakout} shows the bricks, the ball, and the paddle that the player moves with the arrows or the mouse.
+
+\pane{breakout}{0 438 420 768}{Breakout, with three bricks less.}{fig:breakout}
 
 In this game of Atari, from 1976, a ball destroys a wall of bricks. The field is now measured in pixels, and not in cells:
 
@@ -17287,6 +17350,10 @@ let view (env : Cap.t) : unit =
 @
 
 \section{A platform game}
+
+In Figure~\ref{fig:platformer}, the character, in white and blue, has arrived at the flag.
+
+\pane{platformer}{0 448 530 768}{The platform game, at the end of its world.}{fig:platformer}
 
 In the last game, a character runs and jumps in a world much larger than the screen, as in Super Mario Bros. It has more rules than the other two, but what is new is the {gravity} and the {scrolling}.
 

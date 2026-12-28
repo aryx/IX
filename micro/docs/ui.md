@@ -36,7 +36,7 @@ comment beside the types:
 | `ui/Edit` | the editor's commands: view, style, insert, save, load |
 | `apps/` | the applications, each a pane or an element (Calc, Shell, Web, Music) |
 | `office/` | the office: a document beside its commands for styles and lists, a sheet, a picture, a deck of slides (Word, Sheet, Paint, Slides) |
-| `games/` | the games, apart from the applications so that `make loc` leaves them out (Snake, Breakout, Platformer, Wolfenstein) |
+| `games/` | the games, apart from the applications so that `make loc` leaves them out (Snake, Breakout, Platformer, Wolfenstein, Cave) |
 | `system/Desktop` | the loop: the events, given to the panes, then the screen drawn |
 | `system/Console` | the other loop, without a screen: a shell on the console |
 

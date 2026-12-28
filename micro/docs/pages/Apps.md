@@ -8,6 +8,8 @@ program.
 `Breakout.view`
 `Platformer.view`
 `Wolfenstein.view`
+A story in place of a picture, its commands phrases to click:
+`Cave.view`
 A spreadsheet, its cells kept in a file of their own, a line each:
 `Sheet.view "micro/system/budget.sheet"`
 Its first five rows as a chart, which follows the sheet's file:

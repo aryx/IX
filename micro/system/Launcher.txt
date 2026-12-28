@@ -4,7 +4,7 @@ Edit.view "micro/tests/corpus/hello.ml"
 List.length Files.list
 Files.exists "notes"   | Utils.deep 0
 Calc.view    | Time.view
-Snake.view   | Breakout.view
+Snake.view   | Breakout.view | Cave.view
 Platformer.view | Wolfenstein.view
 Edit.view "micro/system/Help.md"
 Shell.view   | Office.view | Paint.view

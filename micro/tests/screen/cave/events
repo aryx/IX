@@ -1,0 +1,9 @@
+m 700 330 1
+m 700 330 0
+k \nCave.view
+m 700 288 2
+m 700 288 0
+k north\neast\ntake lamp\nwest\nsouth\neast\nbag\n
+m 520 660 2
+m 520 660 0
+k west\nnorth\nwest\ntake pointer\neast\ndown\nmap\nhook\n

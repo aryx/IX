@@ -239,7 +239,9 @@ let link (st : Emit.state) : Emit.item list * string * string * string =
   Emit.emit_int st Opcode.Const 0;
   Emit.return st 2;
   let clo = Emit.block st 247 [ Emit.Lab init ] in
+  (*s: [[Compile.link()]] name the initialization *)
   st.names <- (init, st.modname ^ ".(init)") :: st.names;
+  (*e: [[Compile.link()]] name the initialization *)
   let items =
     (Emit.Label init :: Emit.Ins (Opcode.Enter, Emit.Num 0) :: List.rev st.code)
     @ List.rev st.funs @ List.rev st.data

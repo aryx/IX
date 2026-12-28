@@ -638,7 +638,9 @@ and lambda (st : Emit.state) (around : Emit.env)
     (code : string) : string list =
   let saved = st.code in
   st.code <- [ Emit.Label code ];
+  (*s: [[Expr.lambda()]] name the function *)
   st.names <- (code, st.current) :: st.names;
+  (*e: [[Expr.lambda()]] name the function *)
   Emit.emit st Opcode.Enter 0;
   let vars = List.rev (List.mapi (fun i x -> (x, Emit.Varg i)) xs) @ me in
   let captured = ref [] in

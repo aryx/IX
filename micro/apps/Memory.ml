@@ -1,3 +1,4 @@
+(*s: micro/apps/Memory.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -27,12 +28,15 @@
 (* Samples *)
 (*****************************************************************************)
 
+(*s: constants [[Memory]] *)
 let columns : int = 64
 let rows : int = 12
 let cells : int = columns * rows  (* a half's *)
 let samples : int = 160
 let each : int = 4  (* the ticks between two samples: 5 a second *)
+(*e: constants [[Memory]] *)
 
+(*s: type [[Memory.t]] *)
 type t = {
   kinds : bytes;  (* a cell's: d, f or r, or ' '; the first half's first *)
   mutable at : int;  (* where the next sample goes on reading *)
@@ -43,13 +47,17 @@ type t = {
   mutable rate : int;  (* the bytes allocated in the last second *)
   mutable ticks : int;
 }
+(*e: type [[Memory.t]] *)
 
+(*s: function [[Memory.letter]] *)
 let letter (k : Usage.kind) : char =
   match k with
   | Usage.Data -> 'd'
   | Usage.Function -> 'f'
   | Usage.Raw -> 'r'
+(*e: function [[Memory.letter]] *)
 
+(*s: function [[Memory.sample]] *)
 (* Only the blocks allocated since the last sample are read, or all of
  * them again after a collection, which moved them; and not more than
  * 40,000 at once, the others at the next samples, for a tick to be
@@ -72,15 +80,19 @@ let sample (t : t) : unit =
   if before > 0 && used >= before then t.rate <- used - before;
   t.used.(t.next) <- used;
   t.next <- (t.next + 1) mod samples
+(*e: function [[Memory.sample]] *)
 
 (*****************************************************************************)
 (* Its pane *)
 (*****************************************************************************)
 
+(*s: constants [[Memory]] sizes *)
 let width : int = 640
 let cell_h : int = 6
 let graph_h : int = 100
+(*e: constants [[Memory]] sizes *)
 
+(*s: function [[Memory.color]] *)
 (* A kind's colour, or a third of it for the half left behind. The free
  * cells are grey, or dark blue. *)
 let color (k : char) (bright : bool) : int =
@@ -92,12 +104,16 @@ let color (k : char) (bright : bool) : int =
     | _ -> if bright then (64, 64, 64) else (96, 96, 192)
   in
   if bright then Graphics.rgb r g b else Graphics.rgb (r / 3) (g / 3) (b / 3)
+(*e: function [[Memory.color]] *)
 
+(*s: function [[Memory.mb]] *)
 (* In MB, with a digit after the point. *)
 let mb (n : int) : string =
   let tenths = n / 104858 in
   string_of_int (tenths / 10) ^ "." ^ string_of_int (tenths mod 10)
+(*e: function [[Memory.mb]] *)
 
+(*s: function [[Memory.draw_half]] *)
 (* The cells from first, their top left at x y; those of one colour that
  * touch in a row are one box. *)
 let draw_half (fill : int -> Graphics.shape -> unit) (t : t) (first : int)
@@ -118,7 +134,9 @@ let draw_half (fill : int -> Graphics.shape -> unit) (t : t) (first : int)
       end
     done
   done
+(*e: function [[Memory.draw_half]] *)
 
+(*s: function [[Memory.draw_graph]] *)
 (* The samples from the oldest, each a mark as high as the half was
  * full; a red line where it was emptied. *)
 let draw_graph (fill : int -> Graphics.shape -> unit) (t : t) (x : int)
@@ -139,7 +157,9 @@ let draw_graph (fill : int -> Graphics.shape -> unit) (t : t) (x : int)
       fill Graphics.yellow
         (Box { left; top = top - 2; right = left + w; bottom = top })
   done
+(*e: function [[Memory.draw_graph]] *)
 
+(*s: function [[Memory.draw]] *)
 let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
   let fill (c : int) (s : Graphics.shape) : unit =
@@ -166,7 +186,9 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   write (color 'd' true) x y "data";
   write (color 'f' true) (x + 64) y "functions";
   write (color 'r' true) (x + 168) y "texts and pictures"
+(*e: function [[Memory.draw]] *)
 
+(*s: function [[Memory.update]] *)
 let update (t : t) (e : UI.event) : bool =
   match e with
   | UI.Tick ->
@@ -175,7 +197,9 @@ let update (t : t) (e : UI.event) : bool =
       if now then sample t;
       now
   | UI.Key _ | UI.Release _ | UI.Press _ | UI.Drag _ -> false
+(*e: function [[Memory.update]] *)
 
+(*s: functions [[Memory]] element and view *)
 (* The heap in a page is Edit.insert "Memory.element ()". *)
 let element () : UI.element =
   let t =
@@ -189,3 +213,5 @@ let element () : UI.element =
 (* [view env] opens the heap's pane. *)
 let view (_ : Cap.t) : unit =
   ignore (Panes.open_app "Memory" (element ()) Panes.Left)
+(*e: functions [[Memory]] element and view *)
+(*e: micro/apps/Memory.ml *)

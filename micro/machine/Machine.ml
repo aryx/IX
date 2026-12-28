@@ -88,7 +88,9 @@ type t = {
   mutable date : int * int;  (* the clock's last read: its days, seconds *)
   mutable event : event;  (* the last one *)
   mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
+  (*s: [[Machine.t]] profiling field *)
   mutable names : int;  (* the loader's table of names, for a profile *)
+  (*e: [[Machine.t]] profiling field *)
   mutable width : int;  (* the screen's, the host's choice (1024 by 768) *)
   mutable height : int;
   mutable screen : int;  (* the address last shown, 0 if none *)
@@ -252,11 +254,13 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | 1, 7 ->
       m.entry <- a;
       0
+  (*e: [[Machine.io()]] cases, words of the kernel *)
+  (*s: [[Machine.io()]] cases, table of names *)
   | 1, 8 -> m.names
   | 1, 9 ->
       m.names <- a;
       0
-  (*e: [[Machine.io()]] cases, words of the kernel *)
+  (*e: [[Machine.io()]] cases, table of names *)
   (*s: [[Machine.io()]] cases, disk *)
   | 2, 0 -> sector m a b false
   | 2, 1 -> sector m a b true

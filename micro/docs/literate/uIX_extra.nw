@@ -1385,6 +1385,43 @@ module Word = MachineWord
 <<function [[Compile.global]]>>
 @
 
+\subsection*{[[micro/kernel/Usage.ml]]}
+
+<<micro/kernel/Usage.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * What the heap is used for, for a module that shows it (Memory): how
+ * much of it, and by which kinds of blocks. Only sizes and kinds are
+ * given, never a value nor an address, so no capability is asked for.
+ *
+ * The allocator only goes up, so the blocks lie one after the other from
+ * the half's start to hp, and the size in each header leads to the
+ * next (Heap): the heap can be read as a list, dead blocks included.
+ *
+ *     [h|a a][h|b][h|c c c]...            hp
+ *      0      12   20      36              where they are: offsets
+ *)
+
+(*****************************************************************************)
+(* Sizes *)
+(*****************************************************************************)
+
+<<functions [[Usage]] sizes>>
+
+(*****************************************************************************)
+(* Kinds *)
+(*****************************************************************************)
+
+<<type [[Usage.kind]]>>
+
+<<function [[Usage.kind]]>>
+
+<<function [[Usage.cells]]>>
+
+<<function [[Usage.collections]]>>
+@
+
 \subsection*{[[micro/kernel/Cap.ml]]}
 
 <<micro/kernel/Cap.ml>>=
@@ -3948,6 +3985,67 @@ module Word = MachineWord
 <<function [[Music.update]]>>
 
 <<functions [[Music]] element and view>>
+@
+
+\subsection*{[[micro/apps/Memory.ml]]}
+
+<<micro/apps/Memory.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The heap, seen while the system runs: its two halves as cells, each
+ * in the colour of the kind of block there, and under them how full the
+ * half in use was in the last half minute (Usage reads the blocks).
+ *
+ *     Memory.view
+ *
+ *     +----------------------------------+
+ *     | ddddffrrrrrddfddddd..............|  the half in use, bright
+ *     +----------------------------------+
+ *     | dfdrrrrrrrrrrdddfddddffdddddddddd|  the one left behind, dark
+ *     +----------------------------------+
+ *     |    /|    /|    /|                |  it fills, then a collection
+ *     | __/ | __/ | __/ | __             |  keeps only what lives
+ *     +----------------------------------+
+ *
+ * Open a game beside it: what a frame allocates is the slope. The pane
+ * allocates too, and so is in its own picture.
+ *
+ * dropped:
+ * t-IX has no such program, its heaps being each program's own.
+ *)
+
+(*****************************************************************************)
+(* Samples *)
+(*****************************************************************************)
+
+<<constants [[Memory]]>>
+
+<<type [[Memory.t]]>>
+
+<<function [[Memory.letter]]>>
+
+<<function [[Memory.sample]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<constants [[Memory]] sizes>>
+
+<<function [[Memory.color]]>>
+
+<<function [[Memory.mb]]>>
+
+<<function [[Memory.draw_half]]>>
+
+<<function [[Memory.draw_graph]]>>
+
+<<function [[Memory.draw]]>>
+
+<<function [[Memory.update]]>>
+
+<<functions [[Memory]] element and view>>
 @
 
 %******************************************************************************

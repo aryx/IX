@@ -64,11 +64,13 @@ type state = {
   mutable exports : string list;
     (* the module's labels that another module's code may name: its
      * values', its exceptions' (Compile.forget()) *)
+  (*s: [[Emit.state]] profiling fields *)
   (* For a profile (micro-machine -profile): each function's label with
    * the toplevel name it is part of, M.f, the one being compiled
    * (current); an inner function counts as its toplevel's. *)
   mutable current : string;
   mutable names : (string * string) list;
+  (*e: [[Emit.state]] profiling fields *)
   (* opti: the small functions made where they are called (inline()),
    * by qualified name, and the ones being made, so that none is made in
    * itself *)

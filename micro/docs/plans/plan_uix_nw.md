@@ -48,7 +48,7 @@ layer, the organization of the code).
   Calculator, Clock and Music; Office; Games
 - **VII Beyond the Basics:** Advanced Topics (self-compilation, the
   JIT, u-IX on t-IX and on the web); Conclusion
-- **Appendices:** Debugging and Tests; Error Management; The Host's End
+- **Appendices:** Debugging and Tests; Profiling; Error Management; The Host's End
   of the Wire; Host Front Ends; Extra Code; Glossary; Indexes
 
 ## Step 1: make room for the marks

@@ -1,3 +1,4 @@
+(*s: micro/kernel/Usage.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -17,6 +18,7 @@
 (* Sizes *)
 (*****************************************************************************)
 
+(*s: functions [[Usage]] sizes *)
 (* The heap's two halves follow each other from lo, and the machine
  * allocates in the first until a collection, then in the second, and so
  * on: the parity of their number says which. *)
@@ -25,23 +27,29 @@ let side () : int = Mem.collections () land 1
 (* In bytes: a half, and what is used of the one in use. *)
 let half () : int = (Mem.hl () - Mem.peek 0) / (side () + 1)
 let used () : int = Mem.hp () - (Mem.hl () - half ())
+(*e: functions [[Usage]] sizes *)
 
 (*****************************************************************************)
 (* Kinds *)
 (*****************************************************************************)
 
+(*s: type [[Usage.kind]] *)
 (* What a block is, by its tag (micro/docs/language.md, "Values"). Data
  * is a tuple, a record, a list's cell, an array or a constructor; Raw is
  * bytes that the collector does not look into, a string's or a
  * picture's. *)
 type kind = Data | Function | Raw
+(*e: type [[Usage.kind]] *)
 
+(*s: function [[Usage.kind]] *)
 let kind (header : int) : kind =
   match header land 0xff with
   | 252 -> Raw
   | 247 -> Function
   | _ -> Data
+(*e: function [[Usage.kind]] *)
 
+(*s: function [[Usage.cells]] *)
 (* The half in use as cells of size bytes: [cells from most size each]
  * reads the blocks from the offset from, 0 or a block's, up to hp but
  * most of them at most, and calls each c k for each cell c whose first
@@ -72,5 +80,9 @@ let cells (from : int) (most : int) (size : int) (each : int -> kind -> unit)
     n := !n - 1
   done;
   !at
+(*e: function [[Usage.cells]] *)
 
+(*s: function [[Usage.collections]] *)
 let collections () : int = Mem.collections ()
+(*e: function [[Usage.collections]] *)
+(*e: micro/kernel/Usage.ml *)

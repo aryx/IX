@@ -68,7 +68,9 @@ let run_checked (t : t) (file : string) (m : string)
   let items, init, globals, globals_end = Compile.link t.code in
   let a = Heap.code (Compile.size items) in
   write a (Compile.place t.code a items);
+  (*s: [[Load.run_checked()]] name the functions *)
   Compile.placed_names t.code |> List.iter (fun (at, s) -> name at s);
+  (*e: [[Load.run_checked()]] name the functions *)
   Heap.add_roots
     (Compile.address t.code globals)
     (Compile.address t.code globals_end);

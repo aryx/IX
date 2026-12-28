@@ -26,6 +26,9 @@
 # phrases clicked; demos has Life and Mandelbrot at work, each in a pane.
 # examples has the four of examples/ in panes, a word typed to Echo and
 # Counter's button clicked three times.
+# memory is not in the list, and is no test: its picture, of the heap
+# under a game, changes with each change of the system. It is recorded by
+# hand for the book (RECORD=1 micro/tests/screen.sh memory).
 # stop clicks Utils.forever () with no limit (Trap.slice := 0), then
 # types ^C, twice: the second, too late, does nothing.
 #   micro/tests/screen.sh [scenario...]

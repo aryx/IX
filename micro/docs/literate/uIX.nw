@@ -874,8 +874,10 @@ version control & \ref{chap:vcs} & [[apps/]] [[Vcs]] & 108 \\
 small applications & \ref{chap:calc} & [[apps/]] [[Calc]] [[Time]] [[Music]] & 355 \\
 office & \ref{chap:office} & [[office/]] [[Sheet]] [[Chart]] [[Paint]] [[Word]] [[Slides]] [[Office]] & 846 \\
 games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] & 655 \\
+\midrule
+profiling & \ref{chap:profiling} & [[kernel/]] [[Usage]] [[apps/]] [[Memory]] & 267 \\
 \otoprule
-Total & & & 10747 \\
+Total & & & 11014 \\
 \bottomrule
 \end{tabular}
 }
@@ -1533,6 +1535,7 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   <<[[Machine.io()]] cases, floor and trap handler>>
   <<[[Machine.io()]] cases, memory size>>
   <<[[Machine.io()]] cases, words of the kernel>>
+  <<[[Machine.io()]] cases, table of names>>
   <<[[Machine.io()]] cases, disk>>
   <<[[Machine.io()]] cases, screen>>
   <<[[Machine.io()]] cases, keyboard and mouse>>
@@ -1600,10 +1603,6 @@ Chapter~\ref{chap:loader}:
 | 1, 6 -> m.entry
 | 1, 7 ->
     m.entry <- a;
-    0
-| 1, 8 -> m.names
-| 1, 9 ->
-    m.names <- a;
     0
 @
 
@@ -1776,7 +1775,7 @@ mutable due : int;  (* when the speaker ends what it was given, in
 mutable date : int * int;  (* the clock's last read: its days, seconds *)
 mutable event : event;  (* the last one *)
 mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
-mutable names : int;  (* the loader's table of names, for a profile *)
+<<[[Machine.t]] profiling field>>
 mutable width : int;  (* the screen's, the host's choice (1024 by 768) *)
 mutable height : int;
 mutable screen : int;  (* the address last shown, 0 if none *)
@@ -5797,11 +5796,7 @@ type state = {
   mutable exports : string list;
     (* the module's labels that another module's code may name: its
      * values', its exceptions' (Compile.forget()) *)
-  (* For a profile (micro-machine -profile): each function's label with
-   * the toplevel name it is part of, M.f, the one being compiled
-   * (current); an inner function counts as its toplevel's. *)
-  mutable current : string;
-  mutable names : (string * string) list;
+  <<[[Emit.state]] profiling fields>>
   (* opti: the small functions made where they are called (inline()),
    * by qualified name, and the ones being made, so that none is made in
    * itself *)
@@ -6770,7 +6765,7 @@ and lambda (st : Emit.state) (around : Emit.env)
     (code : string) : string list =
   let saved = st.code in
   st.code <- [ Emit.Label code ];
-  st.names <- (code, st.current) :: st.names;
+  <<[[Expr.lambda()]] name the function>>
   Emit.emit st Opcode.Enter 0;
   let vars = List.rev (List.mapi (fun i x -> (x, Emit.Varg i)) xs) @ me in
   let captured = ref [] in
@@ -7700,7 +7695,7 @@ let link (st : Emit.state) : Emit.item list * string * string * string =
   Emit.emit_int st Opcode.Const 0;
   Emit.return st 2;
   let clo = Emit.block st 247 [ Emit.Lab init ] in
-  st.names <- (init, st.modname ^ ".(init)") :: st.names;
+  <<[[Compile.link()]] name the initialization>>
   let items =
     (Emit.Label init :: Emit.Ins (Opcode.Enter, Emit.Num 0) :: List.rev st.code)
     @ List.rev st.funs @ List.rev st.data
@@ -9858,7 +9853,7 @@ let run_checked (t : t) (file : string) (m : string)
   let items, init, globals, globals_end = Compile.link t.code in
   let a = Heap.code (Compile.size items) in
   write a (Compile.place t.code a items);
-  Compile.placed_names t.code |> List.iter (fun (at, s) -> name at s);
+  <<[[Load.run_checked()]] name the functions>>
   Heap.add_roots
     (Compile.address t.code globals)
     (Compile.address t.code globals_end);
@@ -9867,7 +9862,7 @@ let run_checked (t : t) (file : string) (m : string)
   Trap.free run
 @
 
-As in \ocaml, the name of the module comes from the name of the file, so [[ui/Edit.ml]] is the module [[Edit]].
+As in \ocaml, the name of the module comes from the name of the file, so [[ui/Edit.ml]] is the module [[Edit]]. The chunk that names the functions is for the profiler (Appendix~\ref{chap:profiling}).
 
 You recognize the steps of the figure. The result of [<Compile.link()>] is the list of the instructions, and three labels, the closure of the initialization and the limits of the global variables:
 
@@ -10006,44 +10001,6 @@ let without (st : Emit.state) (m : string) : Emit.state =
 @
 
 If something fails, [<Load.again()>] puts the old states back. The cost is a copy of a table of a few thousand names, not noticeable for the user.
-
-\section{Names for the profiler}
-
-A last detail. When the machine counts where the time goes, it only knows addresses. So the loader leaves a list of the functions with their names, somewhere the machine can find it:
-
-<<function [[Load.name]]>>=
-(* The functions just placed named, for micro-machine -profile: each a
- * record of the code area, which does not move and is in a state
- * saved, linked to the records before it (Mem.names()): the next
- * record's address (0: none), the code's, the name's length, then its
- * bytes. *)
-let name (at : int) (s : string) : unit =
-  let r = Heap.code (12 + String.length s) in
-  Mem.poke r (Mem.names ());
-  Mem.poke (r + 4) at;
-  Mem.poke (r + 8) (String.length s);
-  write (r + 12) s;
-  Mem.set_names r
-@
-
-<<function [[Compile.placed_names]]>>=
-(* The functions placed since the last call, each with its code's
- * address, for a profile (the loader's; micro-ml -map has an image's).
- * A label not placed, of a module whose compilation failed, is left
- * out. *)
-let placed_names (st : Emit.state) : (int * string) list =
-  let placed =
-    List.filter (fun (lab, _) -> Hashtbl.mem st.addrs lab) st.names in
-  st.names <- [];
-  List.map (fun (lab, n) -> (Hashtbl.find st.addrs lab, n)) placed
-@
-
-<<functions [[Mem]] table of names>>=
-(* The loader's table of names (Load), another word the machine keeps,
- * for micro-machine -profile. 0 until set. *)
-let names () : int = io_ 1 8 0 0
-let set_names (a : int) : unit = ignore (io_ 1 9 a 0)
-@
 
 \section{What is missing}
 
@@ -17913,17 +17870,7 @@ let rec chars_word (s : string) (k : int) : int =
     + ((if k < String.length s then Char.code s.[k] else 0) lsl (8 * k))
 @
 
-The option [[-map]] writes the address of each function, which will be useful to measure the programs:
-
-<<function [[MicroMLUnix.image_names]]>>=
-(* The image's functions, each with its code's address, as the image
- * places them: main and the modules' initializations, which follow it,
- * as (main). *)
-let image_names (st : Emit.state) (items : Emit.item list) : (int * string) list =
-  let addrs = Hashtbl.create 1024 in
-  ignore (Compile.place_labels addrs 40 items);
-  List.map (fun (lab, n) -> (Hashtbl.find addrs lab, n)) (("main", "(main)") :: st.names)
-@
+The option [[-map]] writes the address of each function, to measure the programs (Appendix~\ref{chap:profiling}).
 
 \subsection{On \uix: [[MicroMLUix]]}
 
@@ -18017,49 +17964,8 @@ let show_again (m : t) : unit = if m.screen <> 0 then m.show m.screen
 \section{Measuring}
 
 To make a program faster, one must know where the time goes. On a real machine this is difficult to measure, because the time depends on the other programs, on the caches, and on the temperature. Here one can count the
-instructions, and the result is exactly the same at each run:
-
-<<function [[Machine.counted]]>>=
-(* [counted m]: run, and the instructions it ran (the one that stopped it
- * not counted), by opcode (Opcode.code's index). A run is the same each
- * time, to the instruction, when its input is (micro/tests/speed.sh,
- * micro/tests/measure.sh). A loop of its own, so that run pays nothing
- * for the count. *)
-let counted (m : t) : int * int array =
-  let n = Array.make (Array.length m.ops) 0 in
-  let status =
-    finish (fun () ->
-        while true do
-          let w = opcode m m.pc in
-          step m;
-          n.(w) <- n.(w) + 1
-        done)
-  in
-  (status, n)
-@
-
-<<function [[Machine.opcode]]>>=
-(* The opcode of the instruction at pc, after its EXT if it has one. *)
-let opcode (m : t) (pc : int) : int =
-  let w = get m pc land 0xff in
-  if w = ext then get m (pc + 4) land 0xff else w
-@
-
-This function has its own loop, a copy of the one of [<Machine.run()>], so that a normal execution does not pay for the counters. The host has a similar function that counts the instructions at each address, and prints the
-functions that execute the most of them (Appendix~\ref{chap:hosts}). Most of the comments that start with [[opti:]] in this book come from these measures. One of the tests of \uix also counts the instructions of the
+instructions, and the result is exactly the same at each run. The machine can count them by opcode, or by function. Appendix~\ref{chap:profiling} shows how, with two profiles, and also an application that shows the memory while the system runs. One of the tests of \uix counts the instructions of the
 start and of a small session, and fails if they increase by more than 2\%.
-
-<<function [[Opcode.of_name]]>>=
-let rec find (s : string) (l : (t * string) list) : t =
-  match l with
-  | [] -> raise Not_found
-  | (o, n) :: _ when n = s -> o
-  | _ :: rest -> find s rest
-
-(* [of_name s]: the opcode named s in the assembly text; raises
- * Not_found. *)
-let of_name (s : string) : t = find s all
-@
 
 \section{The JIT compiler}
 
@@ -18250,7 +18156,7 @@ The machine is a program, and can be asked to say what it does:
 \otoprule
 {\tt -t} & each instruction, when it is executed \\
 {\tt -count} & the number of instructions, for each opcode \\
-{\tt -profile -map file} & the number of instructions, for each function \\
+{\tt -profile -map file} & the number of instructions, for each function (Appendix~\ref{chap:profiling}) \\
 {\tt -screen file} & the last picture of the screen, in a file \\
 {\tt -audio file} & what the speaker has played, in a file \\
 {\tt -net-trace} & each packet \\
@@ -18295,6 +18201,629 @@ Here is the beginning of a session for the screen, which presses the keys of the
    t 6                 six ticks pass
    k *2\n              the user types *, 2, and Return
 \end{vdiagram}
+
+%******************************************************************************
+\chapter{Profiling}
+%******************************************************************************
+\label{chap:profiling}
+%files: kernel/Usage.ml apps/Memory.ml
+
+To make a program faster, one must know where the time goes, and it is almost never where one thinks. This appendix answers two questions: which functions execute the instructions, and what is in the
+memory. The first answer comes from the machine, which looks at the system from the outside. The second one comes from an application, which looks from the inside.
+
+\section{Overview}
+
+The machine can count. After each instruction, it adds one to the counter of the address of this instruction. The difficulty is to say something useful with these numbers, since an address means nothing for the reader. The names of the functions
+must travel from the compiler, which knows them, to the machine, which does not know that functions exist:
+\begin{vdiagram}
+    on the host                         on micro-machine
+
+  micro-ml                            the compiler in the image
+     |  Emit.state, the names            |  Emit.state, the names
+     |                                   v
+     |                                Load.name: a list of records
+     v                                   |        in the memory
+  a file: address, name                  |  Mem.set_names: where it starts
+  (option -map)                          |
+     |                                   |
+     +---------------+   +---------------+
+                     |   |
+                     v   v
+              MicroMachineUnix.names       the names, sorted by address
+                       |
+   the counters  ----->|
+   (one per word)      v
+              MicroMachineUnix.report      the functions, sorted by count
+\end{vdiagram}
+
+There are two paths, because there are two compilations (Section~\ref{sec:overview-boot}). The functions of the image were compiled on the host, and their names are in a file. The functions of the modules are compiled during the
+start, and only the memory of the machine can contain their names.
+
+\section{Counting the instructions}
+
+A first measure does not need any name. It counts the instructions by opcode:
+
+<<function [[Machine.counted]]>>=
+(* [counted m]: run, and the instructions it ran (the one that stopped it
+ * not counted), by opcode (Opcode.code's index). A run is the same each
+ * time, to the instruction, when its input is (micro/tests/speed.sh,
+ * micro/tests/measure.sh). A loop of its own, so that run pays nothing
+ * for the count. *)
+let counted (m : t) : int * int array =
+  let n = Array.make (Array.length m.ops) 0 in
+  let status =
+    finish (fun () ->
+        while true do
+          let w = opcode m m.pc in
+          step m;
+          n.(w) <- n.(w) + 1
+        done)
+  in
+  (status, n)
+@
+
+<<function [[Machine.opcode]]>>=
+(* The opcode of the instruction at pc, after its EXT if it has one. *)
+let opcode (m : t) (pc : int) : int =
+  let w = get m pc land 0xff in
+  if w = ext then get m (pc + 4) land 0xff else w
+@
+
+This function has its own loop, a copy of the one of [<Machine.run()>], so that a normal execution does not pay for the counters. This measure is for the author of the compiler. If the machine executes [[CONST]] then [[ADD]] very often, then an instruction that does both is a good idea.
+
+<<function [[MicroMachineUnix.report_counts]]>>=
+(* -count's: the instructions run, then each opcode's, the most first. *)
+let report_counts (n : int array) : unit =
+  let total = Array.fold_left ( + ) 0 n in
+  prerr_endline ("micro-machine: " ^ string_of_int total ^ " instructions");
+  let ops = List.mapi (fun i (op, _) -> (n.(i), Opcode.name op)) Opcode.all in
+  List.sort (fun a b -> compare b a) ops
+  |> List.iter (fun (k, name) ->
+         if k > 0 then Printf.eprintf "%10d %s\n" k name)
+@
+
+The counters by address are almost the same function. There is one counter for each word of the memory, and since an instruction always starts on a word, the address divided by four is the index:
+
+<<function [[MicroMachineUnix.profiled]]>>=
+(* [profiled m]: run, and the instructions it ran counted by address, a word's
+ * counter each. A loop of its own, as Machine.counted. *)
+let profiled (m : Machine.t) : int * int array =
+  let n = Array.make (Word.size m.mem / 4) 0 in
+  let status =
+    Machine.finish (fun () ->
+        while true do
+          let pc = m.pc lsr 2 in
+          Machine.step m;
+          n.(pc) <- n.(pc) + 1
+        done)
+  in
+  (status, n)
+@
+
+A profiler on a real machine cannot do this. It stops the program a hundred times per second, and looks where it is. The result is an estimate, and it is different each time. Here the numbers are exact, and always the same. This is why
+a test can verify that \uix did not become slower.
+
+\section{The names of the functions}
+
+\subsection{In the compiler}
+
+The code generator has in its state the name of the toplevel definition that it compiles, and a list of pairs, a label and a name:
+
+<<[[Emit.state]] profiling fields>>=
+(* For a profile (micro-machine -profile): each function's label with
+ * the toplevel name it is part of, M.f, the one being compiled
+ * (current); an inner function counts as its toplevel's. *)
+mutable current : string;
+mutable names : (string * string) list;
+@
+
+There is one function that generates the code of all the functions, [<Expr.lambda()>], so one line is enough to fill the list:
+
+<<[[Expr.lambda()]] name the function>>=
+st.names <- (code, st.current) :: st.names;
+@
+
+The label is the one of this function, but the name is the one of the definition around it. A function without a name, given to [<List.iter()>] for example, counts for the function that contains it, which is what the reader wants to see. The code that initializes a module also has a name:
+
+<<[[Compile.link()]] name the initialization>>=
+st.names <- (init, st.modname ^ ".(init)") :: st.names;
+@
+
+When the code is placed in memory, the labels become addresses:
+
+<<function [[Compile.placed_names]]>>=
+(* The functions placed since the last call, each with its code's
+ * address, for a profile (the loader's; micro-ml -map has an image's).
+ * A label not placed, of a module whose compilation failed, is left
+ * out. *)
+let placed_names (st : Emit.state) : (int * string) list =
+  let placed =
+    List.filter (fun (lab, _) -> Hashtbl.mem st.addrs lab) st.names in
+  st.names <- [];
+  List.map (fun (lab, n) -> (Hashtbl.find st.addrs lab, n)) placed
+@
+
+\subsection{In the loader}
+
+The loader gets this list after each module, and writes it in the memory:
+
+<<[[Load.run_checked()]] name the functions>>=
+Compile.placed_names t.code |> List.iter (fun (at, s) -> name at s);
+@
+
+<<function [[Load.name]]>>=
+(* The functions just placed named, for micro-machine -profile: each a
+ * record of the code area, which does not move and is in a state
+ * saved, linked to the records before it (Mem.names()): the next
+ * record's address (0: none), the code's, the name's length, then its
+ * bytes. *)
+let name (at : int) (s : string) : unit =
+  let r = Heap.code (12 + String.length s) in
+  Mem.poke r (Mem.names ());
+  Mem.poke (r + 4) at;
+  Mem.poke (r + 8) (String.length s);
+  write (r + 12) s;
+  Mem.set_names r
+@
+
+It would be natural to keep a list of u-ML. But the collector moves the blocks of the heap, and the machine would have to understand their format. The records are in the area of the code, where nothing moves, and they are linked by their addresses:
+\begin{vdiagram}
+   Mem.names ()
+       |
+       v
+     +------+---------+----+-----------+        +---+---------+---+----------+
+     | next | address | 10 | Panes.live |  ... -->| 0 | address | 7 | List.hd |
+     +--|---+---------+----+-----------+    ^   +---+---------+---+----------+
+        +-----------------------------------+
+\end{vdiagram}
+
+The machine must find the first record. It keeps its address in a word, that the kernel reads and writes with the first device:
+
+<<functions [[Mem]] table of names>>=
+(* The loader's table of names (Load), another word the machine keeps,
+ * for micro-machine -profile. 0 until set. *)
+let names () : int = io_ 1 8 0 0
+let set_names (a : int) : unit = ignore (io_ 1 9 a 0)
+@
+
+<<[[Machine.t]] profiling field>>=
+mutable names : int;  (* the loader's table of names, for a profile *)
+@
+
+<<[[Machine.io()]] cases, table of names>>=
+| 1, 8 -> m.names
+| 1, 9 ->
+    m.names <- a;
+    0
+@
+
+This is all that the machine and the kernel do for the profiler. If you remove these chunks, \uix still works.
+
+\subsection{In the image}
+
+For the image, [[micro-ml]] writes the names in a file, with its option [[-map]]:
+
+<<function [[MicroMLUnix.image_names]]>>=
+(* The image's functions, each with its code's address, as the image
+ * places them: main and the modules' initializations, which follow it,
+ * as (main). *)
+let image_names (st : Emit.state) (items : Emit.item list) : (int * string) list =
+  let addrs = Hashtbl.create 1024 in
+  ignore (Compile.place_labels addrs 40 items);
+  List.map (fun (lab, n) -> (Hashtbl.find addrs lab, n)) (("main", "(main)") :: st.names)
+@
+
+\section{The report}
+
+When the machine stops, the host has the counters and must find the function of each address. It first collects all the names, from the file and from the memory:
+
+<<function [[MicroMachineUnix.names]]>>=
+(* The functions' names by address, sorted: the image's from map (the
+ * lines of micro-ml -map, "" for none), the modules' from the loader's
+ * table in memory (Mem.names(), kernel/image/Load.ml). *)
+let names (m : Machine.t) (map : string) : (int * string) array =
+  let image =
+    if map = "" then []
+    else List.filter_map of_line (String.split_on_char '\n' (read_file map))
+  in
+  let a = Array.of_list (image @ loaded m m.names []) in
+  Array.sort compare a;
+  a
+@
+
+<<function [[MicroMachineUnix.of_line]]>>=
+(* A line of micro-ml -map: an address, a name. *)
+let of_line (l : string) : (int * string) option =
+  match String.index_opt l ' ' with
+  | Some i ->
+      Some (int_of_string (String.sub l 0 i),
+            String.sub l (i + 1) (String.length l - i - 1))
+  | None -> None
+@
+
+<<function [[MicroMachineUnix.loaded]]>>=
+(* [loaded m r acc]: the names of the loader's table from its row at r,
+ * after acc's. *)
+let rec loaded (m : Machine.t) (r : int) (acc : (int * string) list)
+    : (int * string) list =
+  if r = 0 then acc
+  else
+    let s = Word.sub m.mem (r + 12) (Word.load m.mem (r + 8)) in
+    loaded m (Word.load m.mem r) ((Word.load m.mem (r + 4), s) :: acc)
+@
+
+There is only the start of each function in this table, and not its end. The function of an address is then the last one that starts before it, found by a binary search:
+
+<<function [[MicroMachineUnix.find]]>>=
+(* [find ns a lo hi]: the last index under hi whose address is a or
+ * below, lo's at least. *)
+let rec find (ns : (int * string) array) (a : int) (lo : int) (hi : int)
+    : int =
+  if hi - lo <= 1 then lo
+  else
+    let mid = (lo + hi) / 2 in
+    if fst ns.(mid) <= a then find ns a mid hi else find ns a lo mid
+@
+
+It remains to add the counters of each function, and to sort:
+
+<<function [[MicroMachineUnix.report]]>>=
+(* The counts by function, said on stderr, the most first: an address's
+ * function is the last one whose code starts at it or before. *)
+let report (m : Machine.t) (map : string) (n : int array) : unit =
+  let ns = names m map in
+  let by = Hashtbl.create 1024 in
+  let total = ref 0 in
+  Array.iteri
+    (fun i k ->
+      if k > 0 then begin
+        total := !total + k;
+        let name =
+          if Array.length ns = 0 || fst ns.(0) > 4 * i then "(no name)"
+          else snd ns.(find ns (4 * i) 0 (Array.length ns))
+        in
+        let before = try Hashtbl.find by name with Not_found -> 0 in
+        Hashtbl.replace by name (k + before)
+      end)
+    n;
+  Printf.eprintf "micro-machine: %d instructions, by function (%d names)\n"
+    !total (Array.length ns);
+  Hashtbl.fold (fun name k l -> (name, k) :: l) by []
+  |> List.sort (fun (_, a) (_, b) -> compare b a)
+  |> List.iteri (fun i (name, k) ->
+      if i < 60 then
+        Printf.eprintf "%10d %5.1f%% %s\n" k
+          (100. *. float k /. float !total) name)
+@
+
+Another option writes the counters without the names, for the scripts that study which instructions follow each other:
+
+<<function [[MicroMachineUnix.write_addresses]]>>=
+(* -addresses': a line "address count" for each instruction run, and the
+ * memory (micro/tests/registers.py). *)
+let write_addresses (m : Machine.t) (file : string) (n : int array) : unit =
+  let line (i : int) (k : int) : string =
+    if k = 0 then "" else Printf.sprintf "%d %d\n" (4 * i) k in
+  write_file file (String.concat "" (Array.to_list (Array.mapi line n)));
+  write_file (file ^ ".mem") (Word.sub m.mem 0 (Word.size m.mem))
+@
+
+\section{Reading a profile}
+
+Here is the beginning of the profile of the start of \uix:
+\begin{vdiagram}
+  micro-machine: 829542738 instructions, by function (3681 names)
+    80344561   9.7% Stdlib.=
+    51184743   6.2% (main)
+    40586942   4.9% Hashtbl.hash_value_
+    32450022   3.9% Stdlib.blit_bytes_
+    29899631   3.6% Stdlib.differ_
+    27081456   3.3% Lexer.peek
+    23417009   2.8% List.mem
+\end{vdiagram}
+
+The start is the compilation of 63 modules, and a compiler spends its time looking for names in tables. This is what you see here: strings are hashed and compared. There is no function to optimize that would change everything. Now a game, [[games/Wolfenstein.ml]], while the player turns for two seconds in the labyrinth:
+\begin{vdiagram}
+  micro-machine: 264320194 instructions, by function (3683 names)
+    97684415  37.0% Stdlib.fill_bytes_
+    45490209  17.2% Graphics.draw
+    34575134  13.1% Bytes.fill
+    12304831   4.7% Wolfenstein.draw
+    11651360   4.4% Wolfenstein.draw_strip
+\end{vdiagram}
+
+This profile is very different. The game itself, with its rays and its tables of sines, is small. Two thirds of the instructions fill rows of pixels, for the boxes with which the walls are made. So nothing can be gained in the game, except by drawing fewer boxes. Most of the comments that start with [[opti:]] in this book come from such a reading.
+
+\section{The heap, seen from inside}
+
+The instructions are only one half of the cost. In a language like u-ML, a function also allocates, and the collector pays for it later. Figure~\ref{fig:memory} shows an application, [[Memory]], opened above the game.
+
+\begin{figure}[!ht]\centering
+\includegraphics[viewport=0 0 682 768,clip,scale=0.5]{../../tests/screen/memory/screen.png}
+\caption{The heap, while a game runs under it.}
+\label{fig:memory}
+\end{figure}
+
+The two rectangles are the two halves of the heap (Chapter~\ref{chap:memory}), and a small cell is about 27 KB. The bright one is in use, and the dark one contains what the last collection left behind. The curve is the use of the memory during the last half minute. It goes up slowly, and falls at each collection, which is the red line. The slope is what the game allocates, about 1.8 MB per second, and the height after the fall
+is what is really alive, 1.4 MB. Most of what the game allocates is orange: closures.
+
+\subsection{The kernel: [[Usage]]}
+
+To read the heap one must read the memory, so this part is in the kernel. The sizes are simple to compute, since the memory is allocated from the start of a half to its end:
+
+<<functions [[Usage]] sizes>>=
+(* The heap's two halves follow each other from lo, and the machine
+ * allocates in the first until a collection, then in the second, and so
+ * on: the parity of their number says which. *)
+let side () : int = Mem.collections () land 1
+
+(* In bytes: a half, and what is used of the one in use. *)
+let half () : int = (Mem.hl () - Mem.peek 0) / (side () + 1)
+let used () : int = Mem.hp () - (Mem.hl () - half ())
+@
+
+The function [[side]] deserves an explanation. Nothing in the kernel says which half is in use, but the first one is used at the start, and each collection changes it. So it is enough to count the collections:
+
+<<function [[Usage.collections]]>>=
+let collections () : int = Mem.collections ()
+@
+
+The kind of a block is in its header:
+
+<<type [[Usage.kind]]>>=
+(* What a block is, by its tag (micro/docs/language.md, "Values"). Data
+ * is a tuple, a record, a list's cell, an array or a constructor; Raw is
+ * bytes that the collector does not look into, a string's or a
+ * picture's. *)
+type kind = Data | Function | Raw
+@
+
+<<function [[Usage.kind]]>>=
+let kind (header : int) : kind =
+  match header land 0xff with
+  | 252 -> Raw
+  | 247 -> Function
+  | _ -> Data
+@
+
+The blocks follow each other without a hole, and the header of a block contains its size. Then one can go from a block to the next one, up to the end, without following any pointer. The blocks that are dead are also seen:
+
+<<function [[Usage.cells]]>>=
+(* The half in use as cells of size bytes: [cells from most size each]
+ * reads the blocks from the offset from, 0 or a block's, up to hp but
+ * most of them at most, and calls each c k for each cell c whose first
+ * byte is in a block of the kind k. The result is the offset after the
+ * last block, to go on from.
+ *
+ * opti: each is not called for each block, since a call of an unknown
+ * function with two arguments allocates (Heap): the reader would fill
+ * the heap that it reads. The refs are three blocks for all the walk.
+ *
+ * A collection may still come in the middle, after which the offsets are
+ * those of the half left behind. Its blocks are still there, so the walk
+ * ends as it would have; the caller sees that collections() changed, and
+ * starts again from 0. *)
+let cells (from : int) (most : int) (size : int) (each : int -> kind -> unit)
+    : int =
+  let start = Mem.hl () - half () and til = used () in
+  let at = ref from and n = ref most in
+  let cell = ref ((from + size - 1) / size) in
+  while !at < til && !n > 0 do
+    let header = Mem.peek (start + !at) in
+    let after = !at + 4 + ((header lsr 10) * 4) in
+    while !cell * size < after do
+      each !cell (kind header);
+      cell := !cell + 1
+    done;
+    at := after;
+    n := !n - 1
+  done;
+  !at
+@
+
+There are two traps in this function. A program that measures should not modify what it measures, but in u-ML almost everything allocates. This is why the function calls [[each]] once for each cell of the picture and not for each block, which would be about a thousand times more. And a collection can happen at any allocation,
+so also in the middle of the walk. The offsets are relative to the start of the half, and the old half is not erased, so nothing bad happens.
+
+This module gives sizes and kinds, but never a value or an address. This is why it does not ask for a capability.
+
+\subsection{The application: [[Memory]]}
+
+The application has the structure that you know. Its state contains the cells of the two halves, and the last 160 measures:
+
+<<constants [[Memory]]>>=
+let columns : int = 64
+let rows : int = 12
+let cells : int = columns * rows  (* a half's *)
+let samples : int = 160
+let each : int = 4  (* the ticks between two samples: 5 a second *)
+@
+
+<<type [[Memory.t]]>>=
+type t = {
+  kinds : bytes;  (* a cell's: d, f or r, or ' '; the first half's first *)
+  mutable at : int;  (* where the next sample goes on reading *)
+  mutable seen : int;  (* the collections, at the last sample *)
+  mutable kept : int;  (* the bytes in use soon after the last one *)
+  used : int array;  (* the last samples, a ring *)
+  mutable next : int;  (* the oldest, the next to be replaced *)
+  mutable rate : int;  (* the bytes allocated in the last second *)
+  mutable ticks : int;
+}
+@
+
+<<function [[Memory.letter]]>>=
+let letter (k : Usage.kind) : char =
+  match k with
+  | Usage.Data -> 'd'
+  | Usage.Function -> 'f'
+  | Usage.Raw -> 'r'
+@
+
+Five times per second, it takes a {sample}:
+
+<<function [[Memory.sample]]>>=
+(* Only the blocks allocated since the last sample are read, or all of
+ * them again after a collection, which moved them; and not more than
+ * 40,000 at once, the others at the next samples, for a tick to be
+ * short. *)
+let sample (t : t) : unit =
+  let n = Usage.collections () and used = Usage.used () in
+  let first = Usage.side () * cells in
+  if n <> t.seen then begin
+    t.seen <- n;
+    t.at <- 0;
+    t.kept <- used;
+    Bytes.fill t.kinds first cells ' '
+  end;
+  t.at <-
+    Usage.cells t.at 40000 ((Usage.half () / cells) + 1)
+      (fun (cell : int) (k : Usage.kind) ->
+        Bytes.set t.kinds (first + cell) (letter k));
+  (* a second is 5 samples; one with a collection in it says nothing *)
+  let before = t.used.((t.next + samples - 5) mod samples) in
+  if before > 0 && used >= before then t.rate <- used - before;
+  t.used.(t.next) <- used;
+  t.next <- (t.next + 1) mod samples
+@
+
+The walk does not start again from the beginning each time. The blocks already seen cannot move before the next collection, so only the new ones must be read. The array [[used]] is a ring: the new measure replaces the oldest one.
+
+<<constants [[Memory]] sizes>>=
+let width : int = 640
+let cell_h : int = 6
+let graph_h : int = 100
+@
+
+<<function [[Memory.color]]>>=
+(* A kind's colour, or a third of it for the half left behind. The free
+ * cells are grey, or dark blue. *)
+let color (k : char) (bright : bool) : int =
+  let (r, g, b) =
+    match k with
+    | 'd' -> (96, 224, 96)
+    | 'f' -> (255, 160, 32)
+    | 'r' -> (96, 160, 255)
+    | _ -> if bright then (64, 64, 64) else (96, 96, 192)
+  in
+  if bright then Graphics.rgb r g b else Graphics.rgb (r / 3) (g / 3) (b / 3)
+@
+
+<<function [[Memory.draw_half]]>>=
+(* The cells from first, their top left at x y; those of one colour that
+ * touch in a row are one box. *)
+let draw_half (fill : int -> Graphics.shape -> unit) (t : t) (first : int)
+    (x : int) (y : int) (bright : bool) : unit =
+  let w = width / columns in
+  for row = 0 to rows - 1 do
+    let kind (col : int) : char =
+      Bytes.get t.kinds (first + (row * columns) + col)
+    in
+    let from = ref 0 in
+    for col = 0 to columns - 1 do
+      if col = columns - 1 || kind (col + 1) <> kind col then begin
+        let top = y + (row * cell_h) in
+        fill (color (kind col) bright)
+          (Box { left = x + (!from * w); top;
+                 right = x + ((col + 1) * w); bottom = top + cell_h - 1 });
+        from := col + 1
+      end
+    done
+  done
+@
+
+The cells that have the same color and touch each other are drawn as one box. You saw in the profile why this is important.
+
+<<function [[Memory.draw_graph]]>>=
+(* The samples from the oldest, each a mark as high as the half was
+ * full; a red line where it was emptied. *)
+let draw_graph (fill : int -> Graphics.shape -> unit) (t : t) (x : int)
+    (y : int) : unit =
+  let w = width / samples and half = Usage.half () in
+  let high (used : int) : int = used / 1024 * graph_h / (half / 1024) in
+  fill (color ' ' false)
+    (Box { left = x; top = y; right = x + width; bottom = y + graph_h });
+  for i = 1 to samples - 1 do
+    let before = t.used.((t.next + i - 1) mod samples) in
+    let used = t.used.((t.next + i) mod samples) in
+    let left = x + (i * w) and top = y + graph_h - high used in
+    if used < before then
+      fill Graphics.red
+        (Box { left; top = y + graph_h - high before; right = left + 1;
+               bottom = top });
+    if used > 0 then
+      fill Graphics.yellow
+        (Box { left; top = top - 2; right = left + w; bottom = top })
+  done
+@
+
+<<function [[Memory.mb]]>>=
+(* In MB, with a digit after the point. *)
+let mb (n : int) : string =
+  let tenths = n / 104858 in
+  string_of_int (tenths / 10) ^ "." ^ string_of_int (tenths mod 10)
+@
+
+<<function [[Memory.draw]]>>=
+let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
+    : unit =
+  let fill (c : int) (s : Graphics.shape) : unit =
+    Graphics.draw b r (Color c) s
+  in
+  let x = r.left + 8 and y = r.top + 8 in
+  let half_h = rows * cell_h in
+  let write (c : int) (x : int) (y : int) (s : string) : unit =
+    fill c (Text (font, x, y, s))
+  in
+  fill Graphics.black (Box r);
+  write Graphics.white x y
+    ("used " ^ mb (Usage.used ()) ^ " of " ^ mb (Usage.half ()) ^ " MB, "
+    ^ string_of_int (t.rate / 1024) ^ " KB a second, collections "
+    ^ string_of_int t.seen
+    ^ (if t.kept = 0 then "" else ", the last kept " ^ mb t.kept ^ " MB"));
+  let y = y + 24 in
+  let side = Usage.side () in
+  draw_half fill t 0 x y (side = 0);
+  draw_half fill t cells x (y + half_h + 8) (side = 1);
+  let y = y + (2 * half_h) + 20 in
+  draw_graph fill t x y;
+  let y = y + graph_h + 8 in
+  write (color 'd' true) x y "data";
+  write (color 'f' true) (x + 64) y "functions";
+  write (color 'r' true) (x + 168) y "texts and pictures"
+@
+
+<<function [[Memory.update]]>>=
+let update (t : t) (e : UI.event) : bool =
+  match e with
+  | UI.Tick ->
+      t.ticks <- t.ticks + 1;
+      let now = t.ticks mod each = 0 in
+      if now then sample t;
+      now
+  | UI.Key _ | UI.Release _ | UI.Press _ | UI.Drag _ -> false
+@
+
+<<functions [[Memory]] element and view>>=
+(* The heap in a page is Edit.insert "Memory.element ()". *)
+let element () : UI.element =
+  let t =
+    { kinds = Bytes.make (2 * cells) ' '; at = 0; seen = Usage.collections ();
+      kept = 0; used = Array.make samples 0; next = 0; rate = 0; ticks = 0 }
+  in
+  sample t;
+  { size = (width + 16, 24 + (2 * rows * cell_h) + graph_h + 52);
+    paint = draw t; update = update t }
+
+(* [view env] opens the heap's pane. *)
+let view (_ : Cap.t) : unit =
+  ignore (Panes.open_app "Memory" (element ()) Panes.Left)
+@
+
+\section{What is missing}
+
+The profile says which functions are expensive, but not who calls them. To know why [<Stdlib.fill_bytes_()>] is called so often, one must read the code. The usual profilers, such as [[gprof]], also count the calls between two functions. The machine could do it, since it sees each [[CALL]].
+
+In the same way, the view of the memory shows that there are many closures, but not which function made them. It would be enough to put the address of the code in each block, at the price of one more word.
 
 %******************************************************************************
 \chapter{Error Management}
@@ -19096,118 +19625,18 @@ let words_of (line : string) : string list =
     (String.map (fun c -> if c = '\t' then ' ' else c) line))
 @
 
-\section{The profiler}
+The names of the instructions are those of the module [[Opcode]]:
 
-<<function [[MicroMachineUnix.profiled]]>>=
-(* [profiled m]: run, and the instructions it ran counted by address, a word's
- * counter each. A loop of its own, as Machine.counted. *)
-let profiled (m : Machine.t) : int * int array =
-  let n = Array.make (Word.size m.mem / 4) 0 in
-  let status =
-    Machine.finish (fun () ->
-        while true do
-          let pc = m.pc lsr 2 in
-          Machine.step m;
-          n.(pc) <- n.(pc) + 1
-        done)
-  in
-  (status, n)
-@
+<<function [[Opcode.of_name]]>>=
+let rec find (s : string) (l : (t * string) list) : t =
+  match l with
+  | [] -> raise Not_found
+  | (o, n) :: _ when n = s -> o
+  | _ :: rest -> find s rest
 
-<<function [[MicroMachineUnix.report]]>>=
-(* The counts by function, said on stderr, the most first: an address's
- * function is the last one whose code starts at it or before. *)
-let report (m : Machine.t) (map : string) (n : int array) : unit =
-  let ns = names m map in
-  let by = Hashtbl.create 1024 in
-  let total = ref 0 in
-  Array.iteri
-    (fun i k ->
-      if k > 0 then begin
-        total := !total + k;
-        let name =
-          if Array.length ns = 0 || fst ns.(0) > 4 * i then "(no name)"
-          else snd ns.(find ns (4 * i) 0 (Array.length ns))
-        in
-        let before = try Hashtbl.find by name with Not_found -> 0 in
-        Hashtbl.replace by name (k + before)
-      end)
-    n;
-  Printf.eprintf "micro-machine: %d instructions, by function (%d names)\n"
-    !total (Array.length ns);
-  Hashtbl.fold (fun name k l -> (name, k) :: l) by []
-  |> List.sort (fun (_, a) (_, b) -> compare b a)
-  |> List.iteri (fun i (name, k) ->
-      if i < 60 then
-        Printf.eprintf "%10d %5.1f%% %s\n" k
-          (100. *. float k /. float !total) name)
-@
-
-<<function [[MicroMachineUnix.names]]>>=
-(* The functions' names by address, sorted: the image's from map (the
- * lines of micro-ml -map, "" for none), the modules' from the loader's
- * table in memory (Mem.names(), kernel/image/Load.ml). *)
-let names (m : Machine.t) (map : string) : (int * string) array =
-  let image =
-    if map = "" then []
-    else List.filter_map of_line (String.split_on_char '\n' (read_file map))
-  in
-  let a = Array.of_list (image @ loaded m m.names []) in
-  Array.sort compare a;
-  a
-@
-
-<<function [[MicroMachineUnix.loaded]]>>=
-(* [loaded m r acc]: the names of the loader's table from its row at r,
- * after acc's. *)
-let rec loaded (m : Machine.t) (r : int) (acc : (int * string) list)
-    : (int * string) list =
-  if r = 0 then acc
-  else
-    let s = Word.sub m.mem (r + 12) (Word.load m.mem (r + 8)) in
-    loaded m (Word.load m.mem r) ((Word.load m.mem (r + 4), s) :: acc)
-@
-
-<<function [[MicroMachineUnix.of_line]]>>=
-(* A line of micro-ml -map: an address, a name. *)
-let of_line (l : string) : (int * string) option =
-  match String.index_opt l ' ' with
-  | Some i ->
-      Some (int_of_string (String.sub l 0 i),
-            String.sub l (i + 1) (String.length l - i - 1))
-  | None -> None
-@
-
-<<function [[MicroMachineUnix.find]]>>=
-(* [find ns a lo hi]: the last index under hi whose address is a or
- * below, lo's at least. *)
-let rec find (ns : (int * string) array) (a : int) (lo : int) (hi : int)
-    : int =
-  if hi - lo <= 1 then lo
-  else
-    let mid = (lo + hi) / 2 in
-    if fst ns.(mid) <= a then find ns a mid hi else find ns a lo mid
-@
-
-<<function [[MicroMachineUnix.write_addresses]]>>=
-(* -addresses': a line "address count" for each instruction run, and the
- * memory (micro/tests/registers.py). *)
-let write_addresses (m : Machine.t) (file : string) (n : int array) : unit =
-  let line (i : int) (k : int) : string =
-    if k = 0 then "" else Printf.sprintf "%d %d\n" (4 * i) k in
-  write_file file (String.concat "" (Array.to_list (Array.mapi line n)));
-  write_file (file ^ ".mem") (Word.sub m.mem 0 (Word.size m.mem))
-@
-
-<<function [[MicroMachineUnix.report_counts]]>>=
-(* -count's: the instructions run, then each opcode's, the most first. *)
-let report_counts (n : int array) : unit =
-  let total = Array.fold_left ( + ) 0 n in
-  prerr_endline ("micro-machine: " ^ string_of_int total ^ " instructions");
-  let ops = List.mapi (fun i (op, _) -> (n.(i), Opcode.name op)) Opcode.all in
-  List.sort (fun a b -> compare b a) ops
-  |> List.iter (fun (k, name) ->
-         if k > 0 then Printf.eprintf "%10d %s\n" k name)
+(* [of_name s]: the opcode named s in the assembly text; raises
+ * Not_found. *)
+let of_name (s : string) : t = find s all
 @
 
 \section{The screen, the keyboard, and the mouse}

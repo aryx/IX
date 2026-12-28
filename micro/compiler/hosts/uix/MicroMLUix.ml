@@ -1,9 +1,9 @@
-(*s: micro/compiler/hosts/uix/Self.ml *)
+(*s: micro/compiler/hosts/uix/MicroMLUix.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * micro-ml as u-IX runs it, the compiler compiling itself from the
- * disk (stages 4 and 5). MicroML is the host's command line, with files
+ * disk (stages 4 and 5). MicroMLUnix is the host's command line, with files
  * and options; this one reads the sources that the disk's file build
  * lists, one per line, the library's first. The image goes to the disk,
  * as micro-ml.img, and is read back from there to the console, where
@@ -14,21 +14,21 @@
 (* The compiler on u-IX *)
 (*****************************************************************************)
 
-(*s: constant [[Self.caps]] *)
+(*s: constant [[MicroMLUix.caps]] *)
 let caps : Cap.t = Cap.boot ()
-(*e: constant [[Self.caps]] *)
-(*s: constant [[Self.d]] *)
+(*e: constant [[MicroMLUix.caps]] *)
+(*s: constant [[MicroMLUix.d]] *)
 let d : Cap.disk = caps.disk
-(*e: constant [[Self.d]] *)
+(*e: constant [[MicroMLUix.d]] *)
 
-(*s: function [[Self.compile_file]] *)
+(*s: function [[MicroMLUix.compile_file]] *)
 let compile_file (ts : Types.state) (st : Emit.state) (f : string) : unit =
   let m = Sources.module_name f in
   let items = Parser.parse f (Files.read caps.read f) in
   Compile.compile_module st f m (Types.check_module ts f m items)
-(*e: function [[Self.compile_file]] *)
+(*e: function [[MicroMLUix.compile_file]] *)
 
-(*s: function [[Self.main]] *)
+(*s: function [[MicroMLUix.main]] *)
 let main () : unit =
   let ts = Types.create () and st = Emit.create () in
   try
@@ -46,9 +46,9 @@ let main () : unit =
   | Not_found ->
       print_string "self: build, or a file it lists, not on the disk\n";
       exit 1
-(*e: function [[Self.main]] *)
+(*e: function [[MicroMLUix.main]] *)
 
-(*s: function [[Self.()]] *)
+(*s: function [[MicroMLUix.()]] *)
 let () = main ()
-(*e: function [[Self.()]] *)
-(*e: micro/compiler/hosts/uix/Self.ml *)
+(*e: function [[MicroMLUix.()]] *)
+(*e: micro/compiler/hosts/uix/MicroMLUix.ml *)

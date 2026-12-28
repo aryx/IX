@@ -56,8 +56,8 @@
 # The console's input ends with an empty line.
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-ML=${ML:-$ROOT/_build/default/micro/compiler/hosts/unix/MicroML.exe}
-MM=${MM:-$ROOT/_build/default/micro/machine/hosts/unix/MicroMachine.exe}
+ML=${ML:-$ROOT/_build/default/micro/compiler/hosts/unix/MicroMLUnix.exe}
+MM=${MM:-$ROOT/_build/default/micro/machine/hosts/unix/MicroMachineUnix.exe}
 cd $ROOT
 
 work() {

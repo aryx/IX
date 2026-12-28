@@ -44,9 +44,9 @@ window= web=
 [ "$1" = -web ] && { [ $# -ge 2 ] || usage; web=$2; shift 2; }
 [ $# = 1 ] || usage
 
-(cd $ROOT && dune build ./micro/compiler/hosts/unix/MicroML.exe ./micro/machine/hosts/unix/MicroMachine.exe 2>&1) || exit 1
-ML=$ROOT/_build/default/micro/compiler/hosts/unix/MicroML.exe
-MM=$ROOT/_build/default/micro/machine/hosts/unix/MicroMachine.exe
+(cd $ROOT && dune build ./micro/compiler/hosts/unix/MicroMLUnix.exe ./micro/machine/hosts/unix/MicroMachineUnix.exe 2>&1) || exit 1
+ML=$ROOT/_build/default/micro/compiler/hosts/unix/MicroMLUnix.exe
+MM=$ROOT/_build/default/micro/machine/hosts/unix/MicroMachineUnix.exe
 
 # the page's directory: the page resumes u-IX booted, not its boot (840
 # million instructions, most of a minute in a browser): the boot

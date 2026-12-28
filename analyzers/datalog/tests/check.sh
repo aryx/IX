@@ -22,7 +22,7 @@
 # - micro: u-IX's modules, given by their files (it has no linker, so no
 #   manifest): those the boot loads, as micro/run.sh gives them, and
 #   those of the boot image (the compiler, Load, Toplevel, Boot, Heap)
-#   and of micro-ml run by u-IX (Self); the library by -L, read
+#   and of micro-ml run by u-IX (MicroMLUix); the library by -L, read
 #   (-no-models: the models are lib_core's List and Hashtbl, whose
 #   Not_found is not micro/lib's), each directory u-IX's own. -dead's roots: every value of
 #   the applications and of Edit, Panes.close and Files.exists, the
@@ -78,7 +78,7 @@ case $system in
     programs="-no-models -L micro/lib $(for d in $own; do
         echo -own micro/$d; done)
       $(for f in $loaded; do echo $f.ml; done) micro/kernel/image/Heap.ml
-      micro/machine/Opcode.ml $(for m in Lexer Tree Parser Types Emit Prims Expr Compile Sources hosts/uix/Self; do
+      micro/machine/Opcode.ml $(for m in Lexer Tree Parser Types Emit Prims Expr Compile Sources hosts/uix/MicroMLUix; do
         echo micro/compiler/$m.ml; done)
       micro/kernel/image/Load.ml micro/kernel/image/Toplevel.ml
       micro/kernel/image/Boot.ml"

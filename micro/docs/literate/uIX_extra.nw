@@ -1879,7 +1879,7 @@ let () = init ()
  *
  * The source files: those on the console's input, which Boot writes
  * to the disk, and the names of the files that the programs on u-IX
- * read from there (Boot, Self). On the input, each file is a line with
+ * read from there (Boot, MicroMLUix). On the input, each file is a line with
  * its name, a line with its number of lines, then its lines; an empty
  * line ends them (micro/tests/boot.sh and self.sh write them).
  *)
@@ -4571,9 +4571,9 @@ let () = init ()
 \section{[[micro/compiler/hosts/unix/]]}
 %******************************************************************************
 
-\subsection*{[[micro/compiler/hosts/unix/MicroML.ml]]}
+\subsection*{[[micro/compiler/hosts/unix/MicroMLUnix.ml]]}
 
-<<micro/compiler/hosts/unix/MicroML.ml>>=
+<<micro/compiler/hosts/unix/MicroMLUnix.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -4582,37 +4582,37 @@ let () = init ()
  * line: reading files, writing the image.
  *)
 
-<<constant [[MicroML.help]]>>
+<<constant [[MicroMLUnix.help]]>>
 
-<<function [[MicroML.chars_word]]>>
+<<function [[MicroMLUnix.chars_word]]>>
 
-<<function [[MicroML.show_operand]]>>
+<<function [[MicroMLUnix.show_operand]]>>
 
-<<function [[MicroML.listing]]>>
+<<function [[MicroMLUnix.listing]]>>
 
-<<functions [[MicroML]] files>>
+<<functions [[MicroMLUnix]] files>>
 
-<<function [[MicroML.module_name]]>>
+<<function [[MicroMLUnix.module_name]]>>
 
-<<function [[MicroML.image_names]]>>
+<<function [[MicroMLUnix.image_names]]>>
 
-<<function [[MicroML.write_image]]>>
+<<function [[MicroMLUnix.write_image]]>>
 
-<<function [[MicroML.()]]>>
+<<function [[MicroMLUnix.()]]>>
 @
 
 %******************************************************************************
 \section{[[micro/compiler/hosts/uix/]]}
 %******************************************************************************
 
-\subsection*{[[micro/compiler/hosts/uix/Self.ml]]}
+\subsection*{[[micro/compiler/hosts/uix/MicroMLUix.ml]]}
 
-<<micro/compiler/hosts/uix/Self.ml>>=
+<<micro/compiler/hosts/uix/MicroMLUix.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * micro-ml as u-IX runs it, the compiler compiling itself from the
- * disk (stages 4 and 5). MicroML is the host's command line, with files
+ * disk (stages 4 and 5). MicroMLUnix is the host's command line, with files
  * and options; this one reads the sources that the disk's file build
  * lists, one per line, the library's first. The image goes to the disk,
  * as micro-ml.img, and is read back from there to the console, where
@@ -4623,14 +4623,14 @@ let () = init ()
 (* The compiler on u-IX *)
 (*****************************************************************************)
 
-<<constant [[Self.caps]]>>
-<<constant [[Self.d]]>>
+<<constant [[MicroMLUix.caps]]>>
+<<constant [[MicroMLUix.d]]>>
 
-<<function [[Self.compile_file]]>>
+<<function [[MicroMLUix.compile_file]]>>
 
-<<function [[Self.main]]>>
+<<function [[MicroMLUix.main]]>>
 
-<<function [[Self.()]]>>
+<<function [[MicroMLUix.()]]>>
 @
 
 %******************************************************************************
@@ -4767,9 +4767,9 @@ let () = init ()
 <<functions [[Word]] memory>>
 @
 
-\subsection*{[[micro/machine/hosts/unix/MicroMachine.ml]]}
+\subsection*{[[micro/machine/hosts/unix/MicroMachineUnix.ml]]}
 
-<<micro/machine/hosts/unix/MicroMachine.ml>>=
+<<micro/machine/hosts/unix/MicroMachineUnix.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -4788,71 +4788,71 @@ let () = init ()
 (* this host's words, or micro-machine-jit's (../../jit/arm32) *)
 module Word = Machine.Word
 
-<<constant [[MicroMachine.help]]>>
+<<constant [[MicroMachineUnix.help]]>>
 
 (*****************************************************************************)
 (* The text form *)
 (*****************************************************************************)
 
-<<functions [[MicroMachine]] files>>
+<<functions [[MicroMachineUnix]] files>>
 
-<<function [[MicroMachine.words_of]]>>
+<<function [[MicroMachineUnix.words_of]]>>
 
-<<function [[MicroMachine.number]]>>
+<<function [[MicroMachineUnix.number]]>>
 
-<<function [[MicroMachine.fits]]>>
+<<function [[MicroMachineUnix.fits]]>>
 
-<<function [[MicroMachine.relative]]>>
+<<function [[MicroMachineUnix.relative]]>>
 
-<<function [[MicroMachine.size]]>>
+<<function [[MicroMachineUnix.size]]>>
 
-<<function [[MicroMachine.value]]>>
+<<function [[MicroMachineUnix.value]]>>
 
-<<function [[MicroMachine.opcode]]>>
+<<function [[MicroMachineUnix.opcode]]>>
 
-<<function [[MicroMachine.code]]>>
+<<function [[MicroMachineUnix.code]]>>
 
-<<function [[MicroMachine.assemble]]>>
+<<function [[MicroMachineUnix.assemble]]>>
 
 (*****************************************************************************)
 (* The profile *)
 (*****************************************************************************)
 
-<<function [[MicroMachine.profiled]]>>
+<<function [[MicroMachineUnix.profiled]]>>
 
-<<function [[MicroMachine.of_line]]>>
+<<function [[MicroMachineUnix.of_line]]>>
 
-<<function [[MicroMachine.loaded]]>>
+<<function [[MicroMachineUnix.loaded]]>>
 
-<<function [[MicroMachine.names]]>>
+<<function [[MicroMachineUnix.names]]>>
 
-<<function [[MicroMachine.find]]>>
+<<function [[MicroMachineUnix.find]]>>
 
-<<function [[MicroMachine.report]]>>
+<<function [[MicroMachineUnix.report]]>>
 
-<<function [[MicroMachine.write_addresses]]>>
+<<function [[MicroMachineUnix.write_addresses]]>>
 
-<<function [[MicroMachine.report_counts]]>>
+<<function [[MicroMachineUnix.report_counts]]>>
 
 (*****************************************************************************)
 (* The JIT *)
 (*****************************************************************************)
 
-<<function [[MicroMachine.run_jit]]>>
+<<function [[MicroMachineUnix.run_jit]]>>
 
 (*****************************************************************************)
 (* The host: Unix's *)
 (*****************************************************************************)
 
-<<function [[MicroMachine.console]]>>
+<<function [[MicroMachineUnix.console]]>>
 
-<<function [[MicroMachine.attach]]>>
+<<function [[MicroMachineUnix.attach]]>>
 
-<<function [[MicroMachine.image_of]]>>
+<<function [[MicroMachineUnix.image_of]]>>
 
-<<function [[MicroMachine.wav]]>>
+<<function [[MicroMachineUnix.wav]]>>
 
-<<function [[MicroMachine.()]]>>
+<<function [[MicroMachineUnix.()]]>>
 @
 
 \subsection*{[[micro/machine/hosts/unix/Display.ml]]}

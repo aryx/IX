@@ -16,7 +16,7 @@ INCLUDES=-I $U -I . -I $MA -I $MA/peer -I $NET -I $MA/hosts/unix $LIBI $STDI
 LINK=$LD $LDH -nofollow
 
 # (the JIT after the machine: it sets the hook before the main runs)
-UNITS=Opcode Machine Translate Routines MicroMachineJit Ip Tcp Udp Peer Display Network MicroMachine
+UNITS=Opcode Machine Translate Routines MicroMachineJit Ip Tcp Udp Peer Display Network MicroMachineUnix
 UNITSO=${UNITS:%=$U/%.$O}
 
 all:V: $U/micro-machine-jit
@@ -53,5 +53,5 @@ $U/Display.$O: $MA/hosts/unix/Display.ml $U/Machine.$O
 	$ML $INCLUDES -o $target $MA/hosts/unix/Display.ml
 $U/Network.$O: $MA/hosts/unix/Network.ml $U/Peer.$O $U/Machine.$O
 	$ML $INCLUDES -o $target $MA/hosts/unix/Network.ml
-$U/MicroMachine.$O: $MA/hosts/unix/MicroMachine.ml $U/Display.$O $U/Network.$O
-	$ML $INCLUDES -o $target $MA/hosts/unix/MicroMachine.ml
+$U/MicroMachineUnix.$O: $MA/hosts/unix/MicroMachineUnix.ml $U/Display.$O $U/Network.$O
+	$ML $INCLUDES -o $target $MA/hosts/unix/MicroMachineUnix.ml

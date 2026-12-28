@@ -129,7 +129,7 @@ the one address space (`kernel/Command.ml`).
 
 - **micro-ml compiling itself** (`tests/self.sh`): init loads the
   library, Mem, Cap, Disk, Files and the compiler's modules as a
-  program, Self, which reads its sources from the disk and writes an
+  program, MicroMLUix, which reads its sources from the disk and writes an
   image there: the same bytes as the host's micro-ml writes.
 - **On t-IX** (`tix_disk.sh`, `tests/tiny_long.sh`): micro-machine
   boots u-IX on the host and saves the machine's state (`-save`),

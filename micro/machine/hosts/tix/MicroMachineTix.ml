@@ -2,11 +2,11 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * micro-machine on t-IX: the machine (Machine.ml) given t-IX's console
- * and files, as MicroMachine.ml gives it Unix's: the console, and with
+ * and files, as MicroMachineUnix.ml gives it Unix's: the console, and with
  * -window the screen in t-IX's window (tiny-kernel's screen, or one of
  * tiny-windows'), the keys and the mouse from there. An image in its
  * binary form alone (micro-ml's output), not the text that
- * MicroMachine.ml assembles. With -net or -net-out, the network
+ * MicroMachineUnix.ml assembles. With -net or -net-out, the network
  * (device 5) through tiny-machine's; the speaker (device 7) is
  * tiny-kernel's.
  *)
@@ -25,7 +25,7 @@ let help : string =
    -net-out: u-IX's connections relayed by tiny-machine (which runs\n\
    with -net-out too); -save: at the end of the console's input, the\n\
    machine's registers and memory written to the file, the machine\n\
-   stopped; -resume: image is such a state (MicroMachine.ml's too), the\n\
+   stopped; -resume: image is such a state (MicroMachineUnix.ml's too), the\n\
    machine goes on from there, with the disk it had. The exit status is\n\
    the program's; 2 for an uncaught exception, 3 for a fault.\n"
 

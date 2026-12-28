@@ -4,7 +4,7 @@
  *
  * The source files: those on the console's input, which Boot writes
  * to the disk, and the names of the files that the programs on u-IX
- * read from there (Boot, Self). On the input, each file is a line with
+ * read from there (Boot, MicroMLUix). On the input, each file is a line with
  * its name, a line with its number of lines, then its lines; an empty
  * line ends them (micro/tests/boot.sh and self.sh write them).
  *)

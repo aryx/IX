@@ -4,9 +4,9 @@
 #
 # micro-ml compiling itself on u-IX, from the disk (stages 4 and 5).
 # The host's micro-ml compiles the boot image (micro/tests/boot.sh) and
-# the compiler with Self.ml as its main, c1.img. On micro-machine, the
+# the compiler with MicroMLUix.ml as its main, c1.img. On micro-machine, the
 # boot writes the sources to an empty disk, then loads the library,
-# the kernel's files and the compiler with Self, which compiles the
+# the kernel's files and the compiler with MicroMLUix, which compiles the
 # sources that the disk's file build lists to c2.img, on the disk and
 # on the console. The two must be the same bytes: micro-ml on u-IX
 # does what micro-ml on the host does. That is also the fixpoint: c2
@@ -22,13 +22,13 @@ if [ -n "$KEEP" ]; then W=$KEEP; else work; fi
 L=micro/lib
 K=micro/kernel
 boot_image $W/boot.img
-$ML -L $L -L $K -o $W/c1.img $COMPILER micro/compiler/hosts/uix/Self.ml
+$ML -L $L -L $K -o $W/c1.img $COMPILER micro/compiler/hosts/uix/MicroMLUix.ml
 lib=$(ordered $L)
 kernel=$(ordered $K)
 # Heap is not loaded: the image's collector is the one.
 init="$lib $K/Mem.ml $K/Trap.ml $K/Cap.ml $K/devices/Disk.ml $K/Files.ml $COMPILER
-  micro/compiler/hosts/uix/Self.ml"
-build="$lib $kernel $COMPILER micro/compiler/hosts/uix/Self.ml"
+  micro/compiler/hosts/uix/MicroMLUix.ml"
+build="$lib $kernel $COMPILER micro/compiler/hosts/uix/MicroMLUix.ml"
 { files $build; list init $init; list build $build; echo; } > $W/input
 rm -f $W/disk
 timeout 600 $MM -m $MEGS -d $W/disk $W/boot.img < $W/input > $W/c2.img ||

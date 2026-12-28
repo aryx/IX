@@ -96,8 +96,8 @@ all: stage0
 # stage 0, from here (dune builds micro/ alone, 0.6 s when nothing
 # changed)
 stage0:
-	dune build ./compiler/hosts/unix/MicroML.exe \
-	  ./machine/hosts/unix/MicroMachine.exe
+	dune build ./compiler/hosts/unix/MicroMLUnix.exe \
+	  ./machine/hosts/unix/MicroMachineUnix.exe
 host:
 	dune build @default
 
@@ -153,8 +153,8 @@ endif
 
 tix-disk: tix
 	$(MAKE) -C ../tiny images
-	dune build ../micro/compiler/hosts/unix/MicroML.exe \
-	  ../micro/machine/hosts/unix/MicroMachine.exe
+	dune build ../micro/compiler/hosts/unix/MicroMLUnix.exe \
+	  ../micro/machine/hosts/unix/MicroMachineUnix.exe
 	mkdir -p _make
 	./tix_disk.sh _make/tix-disk.img
 

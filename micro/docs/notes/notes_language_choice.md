@@ -324,7 +324,7 @@ for 1,700 budgeted (the plan, "After stage 3: the compiler's size").
 ## 10. What self-hosting found (stage 4, 2026-12-08)
 
 micro-ml compiles itself on micro-machine: the host's micro-ml
-compiles the compiler with `compiler/hosts/uix/Self.ml` as its main (the files
+compiles the compiler with `compiler/hosts/uix/MicroMLUix.ml` as its main (the files
 come on the console's input), and that image, run on micro-machine,
 compiles the same sources to the same bytes (`micro/tests/self.sh`):
 the fixpoint, since that image would make itself again. That was done before the collector: 17 s a
@@ -350,7 +350,7 @@ and u-ML on its machine:
   check (an exception is its identity then its arguments, as a
   constructor's block).
 
-tiny-ml does not compile Self.ml: TinyLibCore has no `read_line`.
+tiny-ml does not compile MicroMLUix.ml: TinyLibCore has no `read_line`.
 
 ## 11. What the collector and the loader found (stage 4, 2026-12-08)
 
@@ -412,7 +412,7 @@ general, the interface's variables made rigid for the check, and the
 next modules see the interface only, its abstract types without their
 constructors and fields. About 80 lines, for what makes `Cap` a
 capability on u-IX itself and not only under OCaml on the host. The
-loader and Self take a module's `.mli` right after its `.ml`.
+loader and MicroMLUix take a module's `.mli` right after its `.ml`.
 
 Since 2026-12-12 there are no `.mli` files: 680 lines, most of which
 said the `.ml`'s signatures again. `Cap` needs one thing of them, that
@@ -453,7 +453,7 @@ them, their externals being micro-machine's instructions and
 - **micro-ml compiles itself from the disk** as a program the boot
   loads: the compiler that the boot compiled from the disk compiles
   the disk's sources and writes its image there, the host's bytes. It
-  needed nothing new: Self reads files instead of the console. It
+  needed nothing new: MicroMLUix reads files instead of the console. It
   takes twice as long, the compiler being compiled twice.
 - Names of 24 bytes, Oberon's FileDir's 32 less its own, were too
   short for paths like `micro/tests/corpus/modules/Shape.ml`: 56.

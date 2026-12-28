@@ -17488,11 +17488,11 @@ one of the best tests that exist for a compiler, because any mistake in the gene
 
 After this step, \ocaml is not needed anymore. The image can produce itself, forever.
 
-\subsection{On the host: [[MicroML]]}
+\subsection{On the host: [[MicroMLUnix]]}
 
 The program for the host reads the names of the files on its command line. The body of the main function is the pipeline of Part~\ref{part:compiler}, for each file:
 
-<<function [[MicroML.()]]>>=
+<<function [[MicroMLUnix.()]]>>=
 let () =
   let text = ref false and libs = ref [] in
   let out = ref "a.img" and files = ref [] and map = ref "" in
@@ -17544,7 +17544,7 @@ let () =
       exit 1
 @
 
-<<constant [[MicroML.help]]>>=
+<<constant [[MicroMLUnix.help]]>>=
 let help : string =
   "usage: micro-ml [-S] -L dir... [-o out] [-map file] file.ml...\n\
    Compiles a u-ML program (micro/docs/language.md), its modules in the\n\
@@ -17555,12 +17555,12 @@ let help : string =
    code and its name a line, for micro-machine -profile.\n"
 @
 
-<<function [[MicroML.module_name]]>>=
+<<function [[MicroMLUnix.module_name]]>>=
 let module_name (file : string) : string =
   String.capitalize_ascii (Filename.remove_extension (Filename.basename file))
 @
 
-<<functions [[MicroML]] files>>=
+<<functions [[MicroMLUnix]] files>>=
 let read_file (file : string) : string =
   let ic = open_in_bin file in
   let s = really_input_string ic (in_channel_length ic) in
@@ -17568,7 +17568,7 @@ let read_file (file : string) : string =
   s
 @
 
-<<function [[MicroML.write_image]]>>=
+<<function [[MicroMLUnix.write_image]]>>=
 let write_image (file : string) (image : string) : unit =
   let oc = open_out_bin file in
   output_string oc image;
@@ -17577,7 +17577,7 @@ let write_image (file : string) (image : string) : unit =
 
 The option [[-S]] prints the instructions as a text instead of an image. This is how the examples of this book were made:
 
-<<function [[MicroML.listing]]>>=
+<<function [[MicroMLUnix.listing]]>>=
 (* The items as micro-machine's text. *)
 let listing (items : Emit.item list) : string =
   String.concat ""
@@ -17590,7 +17590,7 @@ let listing (items : Emit.item list) : string =
        items)
 @
 
-<<function [[MicroML.show_operand]]>>=
+<<function [[MicroMLUnix.show_operand]]>>=
 let show_operand (o : Emit.operand) : string =
   match o with
   | Emit.Num n -> string_of_int n
@@ -17599,7 +17599,7 @@ let show_operand (o : Emit.operand) : string =
   | Lab l -> l
 @
 
-<<function [[MicroML.chars_word]]>>=
+<<function [[MicroMLUnix.chars_word]]>>=
 (* Four bytes as a number: the host prints the text, its ints holding
  * 32 bits. *)
 let rec chars_word (s : string) (k : int) : int =
@@ -17611,7 +17611,7 @@ let rec chars_word (s : string) (k : int) : int =
 
 The option [[-map]] writes the address of each function, which will be useful to measure the programs:
 
-<<function [[MicroML.image_names]]>>=
+<<function [[MicroMLUnix.image_names]]>>=
 (* The image's functions, each with its code's address, as the image
  * places them: main and the modules' initializations, which follow it,
  * as (main). *)
@@ -17621,19 +17621,19 @@ let image_names (st : Emit.state) (items : Emit.item list) : (int * string) list
   List.map (fun (lab, n) -> (Hashtbl.find addrs lab, n)) (("main", "(main)") :: st.names)
 @
 
-\subsection{On \uix: [[Self]]}
+\subsection{On \uix: [[MicroMLUix]]}
 
 And here is the same program for \uix. There is no command line, so the names come from a file of the disk, called [[build]]:
 
-<<constant [[Self.caps]]>>=
+<<constant [[MicroMLUix.caps]]>>=
 let caps : Cap.t = Cap.boot ()
 @
 
-<<constant [[Self.d]]>>=
+<<constant [[MicroMLUix.d]]>>=
 let d : Cap.disk = caps.disk
 @
 
-<<function [[Self.main]]>>=
+<<function [[MicroMLUix.main]]>>=
 let main () : unit =
   let ts = Types.create () and st = Emit.create () in
   try
@@ -17653,14 +17653,14 @@ let main () : unit =
       exit 1
 @
 
-<<function [[Self.compile_file]]>>=
+<<function [[MicroMLUix.compile_file]]>>=
 let compile_file (ts : Types.state) (st : Emit.state) (f : string) : unit =
   let m = Sources.module_name f in
   let items = Parser.parse f (Files.read caps.read f) in
   Compile.compile_module st f m (Types.check_module ts f m items)
 @
 
-<<function [[Self.()]]>>=
+<<function [[MicroMLUix.()]]>>=
 let () = main ()
 @
 
@@ -18465,7 +18465,7 @@ let of_bytes (b : bytes) (at : int) (mem : mem) (a : int) (n : int) : unit =
 
 \section{The main program}
 
-<<function [[MicroMachine.()]]>>=
+<<function [[MicroMachineUnix.()]]>>=
 let () =
   let megs = ref 4 and trace = ref false and file = ref "" in
   let disk = ref "" and window = ref false and events = ref "" in
@@ -18559,7 +18559,7 @@ let () =
   exit status
 @
 
-<<constant [[MicroMachine.help]]>>=
+<<constant [[MicroMachineUnix.help]]>>=
 let help : string =
   "usage: micro-machine [-m megs] [-t] [-d disk] [-window | -events file]\n\
    [-size WxH] [-screen ppm] [-audio wav] [-save state] [-resume] [-count]\n\
@@ -18594,7 +18594,7 @@ let help : string =
    fault.\n"
 @
 
-<<functions [[MicroMachine]] files>>=
+<<functions [[MicroMachineUnix]] files>>=
 let read_file (file : string) : string =
   let ic = open_in_bin file in
   let s = really_input_string ic (in_channel_length ic) in
@@ -18607,7 +18607,7 @@ let write_file (file : string) (s : string) : unit =
   close_out o
 @
 
-<<function [[MicroMachine.console]]>>=
+<<function [[MicroMachineUnix.console]]>>=
 (* The console on stdin and stdout, the machine's messages on stderr,
  * after what was printed (a prompt shown before the read waits). *)
 let console (m : Machine.t) (save : bool) : unit =
@@ -18620,7 +18620,7 @@ let console (m : Machine.t) (save : bool) : unit =
   m.say <- (fun s -> flush stdout; prerr_string s)
 @
 
-<<function [[MicroMachine.attach]]>>=
+<<function [[MicroMachineUnix.attach]]>>=
 (* The disk: the file's sectors, a new file of 2 MiB if there is none;
  * each sector written goes to the file at once. *)
 let attach (m : Machine.t) (file : string) : unit =
@@ -18635,7 +18635,7 @@ let attach (m : Machine.t) (file : string) : unit =
       flush o)
 @
 
-<<function [[MicroMachine.image_of]]>>=
+<<function [[MicroMachineUnix.image_of]]>>=
 let image_of (file : string) : string =
   let s = read_file file in
   if Filename.check_suffix file ".s" then
@@ -18647,7 +18647,7 @@ let image_of (file : string) : string =
   else s
 @
 
-<<function [[MicroMachine.wav]]>>=
+<<function [[MicroMachineUnix.wav]]>>=
 (* The speaker's samples, signed bytes at 8,000 a second, as a WAV
  * file: 8 bits unsigned, one channel. *)
 let wav (samples : string) : string =
@@ -18660,7 +18660,7 @@ let wav (samples : string) : string =
   ^ String.map (fun c -> Char.chr ((Char.code c + 128) land 0xff)) samples
 @
 
-<<function [[MicroMachine.run_jit]]>>=
+<<function [[MicroMachineUnix.run_jit]]>>=
 (* -jit's run: by the machine's JIT, if this build has one; what it did,
  * said on stderr if count *)
 let run_jit (m : Machine.t) (check : bool) (count : bool) : int =
@@ -18682,7 +18682,7 @@ let run_jit (m : Machine.t) (check : bool) (count : bool) : int =
 
 The first tests of the machine were written by hand, before the compiler existed. This small assembler reads them:
 
-<<function [[MicroMachine.assemble]]>>=
+<<function [[MicroMachineUnix.assemble]]>>=
 (* For the machine's own tests (micro/machine/tests/), which must say
  * each instruction; u-IX has no assembler, since micro-ml writes images.
  * The text's lines, each a label, an instruction or a word, to the
@@ -18710,7 +18710,7 @@ let assemble (lines : string list) : int list =
   :: code
 @
 
-<<function [[MicroMachine.code]]>>=
+<<function [[MicroMachineUnix.code]]>>=
 (* [code labels at line]: the line's words in the image, at the address
  * at. *)
 let code (labels : (string, int) Hashtbl.t) (at : int) (line : string) :
@@ -18730,13 +18730,13 @@ let code (labels : (string, int) Hashtbl.t) (at : int) (line : string) :
   | _ -> failwith ("micro-machine: cannot read " ^ line)
 @
 
-<<function [[MicroMachine.opcode]]>>=
+<<function [[MicroMachineUnix.opcode]]>>=
 let opcode (op : string) : int =
   try Opcode.code (Opcode.of_name op)
   with Not_found -> failwith ("micro-machine: no instruction " ^ op)
 @
 
-<<function [[MicroMachine.value]]>>=
+<<function [[MicroMachineUnix.value]]>>=
 let value (labels : (string, int) Hashtbl.t) (x : string) : int =
   match number x with
   | Some n -> n
@@ -18745,7 +18745,7 @@ let value (labels : (string, int) Hashtbl.t) (x : string) : int =
       with Not_found -> failwith ("micro-machine: no label " ^ x))
 @
 
-<<function [[MicroMachine.size]]>>=
+<<function [[MicroMachineUnix.size]]>>=
 (* The bytes of a line's words: 0 for a label. *)
 let size (ws : string list) : int =
   match ws with
@@ -18756,12 +18756,12 @@ let size (ws : string list) : int =
   | _ -> 4
 @
 
-<<function [[MicroMachine.relative]]>>=
+<<function [[MicroMachineUnix.relative]]>>=
 let relative (op : string) (x : string) : bool =
   number x = None && List.mem op [ "JUMP"; "JUMPZ"; "JUMPNZ" ]
 @
 
-<<function [[MicroMachine.fits]]>>=
+<<function [[MicroMachineUnix.fits]]>>=
 (* An instruction is a word, with an EXT's before when its operand is a
  * label or does not fit in 23 bits, as micro-ml's (Compile.fits); a
  * jump to a label takes one, its distance in words (relative). *)
@@ -18771,7 +18771,7 @@ let fits (x : string) : bool =
   | None -> false
 @
 
-<<function [[MicroMachine.number]]>>=
+<<function [[MicroMachineUnix.number]]>>=
 (* A number, or $n, the int n. *)
 let number (x : string) : int option =
   match int_of_string_opt x with
@@ -18781,7 +18781,7 @@ let number (x : string) : int option =
   | None -> None
 @
 
-<<function [[MicroMachine.words_of]]>>=
+<<function [[MicroMachineUnix.words_of]]>>=
 let words_of (line : string) : string list =
   let line =
     match String.index_opt line '#' with
@@ -18794,7 +18794,7 @@ let words_of (line : string) : string list =
 
 \section{The profiler}
 
-<<function [[MicroMachine.profiled]]>>=
+<<function [[MicroMachineUnix.profiled]]>>=
 (* [profiled m]: run, and the instructions it ran counted by address, a word's
  * counter each. A loop of its own, as Machine.counted. *)
 let profiled (m : Machine.t) : int * int array =
@@ -18810,7 +18810,7 @@ let profiled (m : Machine.t) : int * int array =
   (status, n)
 @
 
-<<function [[MicroMachine.report]]>>=
+<<function [[MicroMachineUnix.report]]>>=
 (* The counts by function, said on stderr, the most first: an address's
  * function is the last one whose code starts at it or before. *)
 let report (m : Machine.t) (map : string) (n : int array) : unit =
@@ -18839,7 +18839,7 @@ let report (m : Machine.t) (map : string) (n : int array) : unit =
           (100. *. float k /. float !total) name)
 @
 
-<<function [[MicroMachine.names]]>>=
+<<function [[MicroMachineUnix.names]]>>=
 (* The functions' names by address, sorted: the image's from map (the
  * lines of micro-ml -map, "" for none), the modules' from the loader's
  * table in memory (Mem.names(), kernel/image/Load.ml). *)
@@ -18853,7 +18853,7 @@ let names (m : Machine.t) (map : string) : (int * string) array =
   a
 @
 
-<<function [[MicroMachine.loaded]]>>=
+<<function [[MicroMachineUnix.loaded]]>>=
 (* [loaded m r acc]: the names of the loader's table from its row at r,
  * after acc's. *)
 let rec loaded (m : Machine.t) (r : int) (acc : (int * string) list)
@@ -18864,7 +18864,7 @@ let rec loaded (m : Machine.t) (r : int) (acc : (int * string) list)
     loaded m (Word.load m.mem r) ((Word.load m.mem (r + 4), s) :: acc)
 @
 
-<<function [[MicroMachine.of_line]]>>=
+<<function [[MicroMachineUnix.of_line]]>>=
 (* A line of micro-ml -map: an address, a name. *)
 let of_line (l : string) : (int * string) option =
   match String.index_opt l ' ' with
@@ -18874,7 +18874,7 @@ let of_line (l : string) : (int * string) option =
   | None -> None
 @
 
-<<function [[MicroMachine.find]]>>=
+<<function [[MicroMachineUnix.find]]>>=
 (* [find ns a lo hi]: the last index under hi whose address is a or
  * below, lo's at least. *)
 let rec find (ns : (int * string) array) (a : int) (lo : int) (hi : int)
@@ -18885,7 +18885,7 @@ let rec find (ns : (int * string) array) (a : int) (lo : int) (hi : int)
     if fst ns.(mid) <= a then find ns a mid hi else find ns a lo mid
 @
 
-<<function [[MicroMachine.write_addresses]]>>=
+<<function [[MicroMachineUnix.write_addresses]]>>=
 (* -addresses': a line "address count" for each instruction run, and the
  * memory (micro/tests/registers.py). *)
 let write_addresses (m : Machine.t) (file : string) (n : int array) : unit =
@@ -18895,7 +18895,7 @@ let write_addresses (m : Machine.t) (file : string) (n : int array) : unit =
   write_file (file ^ ".mem") (Word.sub m.mem 0 (Word.size m.mem))
 @
 
-<<function [[MicroMachine.report_counts]]>>=
+<<function [[MicroMachineUnix.report_counts]]>>=
 (* -count's: the instructions run, then each opcode's, the most first. *)
 let report_counts (n : int array) : unit =
   let total = Array.fold_left ( + ) 0 n in

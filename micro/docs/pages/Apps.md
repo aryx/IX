@@ -10,6 +10,15 @@ program.
 `Wolfenstein.view`
 A story in place of a picture, its commands phrases to click:
 `Cave.view`
+Two demos, of cells and of numbers:
+`Life.view`
+`Mandelbrot.view`
+Four examples of a few lines, to change and load again (Edit.load):
+`Hello.view`
+`Counter.view`
+`Ball.view`
+`Echo.view`
+`Edit.view "micro/examples/Hello.ml"`
 A spreadsheet, its cells kept in a file of their own, a line each:
 `Sheet.view "micro/system/budget.sheet"`
 Its first five rows as a chart, which follows the sheet's file:

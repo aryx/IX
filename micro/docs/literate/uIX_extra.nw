@@ -4573,6 +4573,99 @@ module Word = MachineWord
 @
 
 %******************************************************************************
+\section{[[micro/examples/]]}
+%******************************************************************************
+
+\subsection*{[[micro/examples/Hello.ml]]}
+
+<<micro/examples/Hello.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The first of the examples: the smallest thing that u-IX can show in a
+ * pane. It is drawn, and does nothing with the events.
+ *
+ *     Hello.view
+ *
+ * To try a change: Edit.view "micro/examples/Hello.ml", edit the text,
+ * click Edit.load, and then Hello.view again.
+ *)
+
+<<function [[Hello.draw]]>>
+
+<<functions [[Hello]] element and view>>
+@
+
+\subsection*{[[micro/examples/Counter.ml]]}
+
+<<micro/examples/Counter.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The second example: a button that counts its clicks, the first task
+ * of 7GUIs (https://eugenkiss.github.io/7guis/). After Hello, it has a
+ * state, and an update that changes it.
+ *
+ *     Counter.view
+ *)
+
+<<function [[Counter.button]]>>
+
+<<function [[Counter.draw]]>>
+
+<<function [[Counter.update]]>>
+
+<<functions [[Counter]] element and view>>
+@
+
+\subsection*{[[micro/examples/Ball.ml]]}
+
+<<micro/examples/Ball.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The third example: a ball that bounces, and that the space stops.
+ * After Counter, it moves by itself, a little at each tick (20 a
+ * second), as the games do: there is no loop and no thread here.
+ *
+ *     Ball.view
+ *)
+
+<<constants [[Ball]]>>
+
+<<type [[Ball.t]]>>
+
+<<function [[Ball.move]]>>
+
+<<function [[Ball.draw]]>>
+
+<<function [[Ball.update]]>>
+
+<<functions [[Ball]] element and view>>
+@
+
+\subsection*{[[micro/examples/Echo.ml]]}
+
+<<micro/examples/Echo.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The fourth example: a pane that answers what is typed in it. It draws
+ * nothing: its body is a text, as a page's or a file's, and Return gives
+ * its last line to a function, whose result is put after it. The Shell
+ * and the text adventure (Cave) are made this way.
+ *
+ *     Echo.view
+ *)
+
+<<constant [[Echo.prompt]]>>
+
+<<function [[Echo.answer]]>>
+
+<<function [[Echo.view]]>>
+@
+
+%******************************************************************************
 \section{[[micro/compiler/hosts/unix/]]}
 %******************************************************************************
 

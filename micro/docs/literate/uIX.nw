@@ -276,8 +276,8 @@ Part~\ref{part:ui} first and accept that the rest works.
 
 Before going through the source of \uix, I will present in this chapter the
 system as its user sees it, then its language, then how its
-parts fit together. At the end, we will follow one click of the mouse
-through all of them.
+parts fit together. We will then follow one click of the mouse
+through all of them, and write a few small programs.
 
 \section{\uix, seen from the outside}
 
@@ -493,10 +493,10 @@ modules from the disk:
 \end{vdiagram}
 
 The main function of the image reads a file called [[init]] that lists
-52 modules, and loads them one after the other. Loading a module means
+63 modules, and loads them one after the other. Loading a module means
 compiling it and running its toplevel definitions. The last module is
 [[Desktop]], whose toplevel code opens the first panes and then waits for the
-keyboard and the mouse, forever. The whole start takes 660 million instructions,
+keyboard and the mouse, forever. The whole start takes 830 million instructions,
 most of them spent in the compiler.
 
 You may have noticed that [[lib/]] and [[kernel/]] are on both sides of the figure. The modules
@@ -600,6 +600,221 @@ All of this takes less than two million instructions, so a
 fraction of a second even on an emulated machine. And you now know the main
 modules of \uix.
 
+\section{Four small programs}
+\label{sec:overview-examples}
+
+You have now seen \uix from the outside and from the inside. The last point of view is
+the one of the programmer: what must one write to have a program on this
+screen? This section presents four programs, which are in the directory
+[[micro/examples/]]. They are shown completely, and
+Figure~\ref{fig:examples} shows them running. Do not worry if some
+details are not clear yet. The functions they call are explained in
+Part~\ref{part:ui}, and the applications of
+Part~\ref{part:applications} are only bigger versions of these four.
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=0.72\textwidth]{../../tests/screen/examples/screen.png}
+\caption{The four examples, each in its pane.}
+\label{fig:examples}
+\end{figure}
+
+\subsection{Drawing: [[Hello]]}
+
+The first program shows a text. In \uix, something that draws is a function that receives a
+bitmap, a font, and the rectangle of the bitmap where it must draw:
+
+<<function [[Hello.draw]]>>=
+let draw (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect) : unit =
+  Graphics.draw b r (Color Graphics.paper) (Box r);
+  Graphics.draw b r (Color Graphics.black)
+    (Text (font, r.left + 20, r.top + 20, "Hello, world!"))
+@
+
+The function [<Graphics.draw()>] takes a color and a shape, and there are only a few
+shapes: a box, a frame, a line, a text, a polygon. The program first paints its whole rectangle, since the bitmap still
+contains what was there before.
+
+To be on the screen, this function is put in an {element}, a record with three fields
+(the type [<UI.element>]), and the element is given to a new pane:
+
+<<functions [[Hello]] element and view>>=
+(* An element is a size, how to draw it, and what it does with an event,
+ * whose result says whether to draw it again (UI). *)
+let element () : UI.element =
+  { size = (200, 60); paint = draw; update = (fun (_ : UI.event) -> false) }
+
+(* A phrase that is only the name of a function is given a capability:
+ * this is why Hello.view runs it. *)
+let view (_ : Cap.t) : unit =
+  ignore (Panes.open_app "Hello" (element ()) Panes.Left)
+@
+
+This is the complete program. There is no main function, no
+loop that waits for the events, and no connection to a window
+system. A click on [<Hello.view>] calls the function, which returns
+immediately. The pane is then in the list of the desktop, whose loop calls [[draw]] each
+time it is necessary.
+
+\subsection{A state and a button: [[Counter]]}
+
+The second program counts the clicks on a button. It is the first of the 7GUIs, a
+list of seven small problems made to compare the toolkits. Now we need a state, here one
+integer, and we need to know where the button is:
+
+<<function [[Counter.button]]>>=
+(* The button, in the element's box r: draw and update both ask for it,
+ * so a click is on the button just when it is on its picture. *)
+let button (r : Graphics.rect) : Graphics.rect =
+  { left = r.left + 20; top = r.top + 20; right = r.left + 100;
+    bottom = r.top + 48 }
+@
+
+<<function [[Counter.draw]]>>=
+let draw (count : int ref) (b : Graphics.bitmap) (font : Font.t)
+    (r : Graphics.rect) : unit =
+  let q = button r in
+  let write (x : int) (s : string) : unit =
+    Graphics.draw b r (Color Graphics.black) (Text (font, x, q.top + 6, s))
+  in
+  Graphics.draw b r (Color Graphics.paper) (Box r);
+  Graphics.draw b r (Color Graphics.black) (Frame q);
+  write (q.left + 20) "Count";
+  write (q.right + 20) (string_of_int !count)
+@
+
+There are no buttons in the library of \uix. A button is a frame with a text in it, and a
+click is on the button if it is inside the frame. This is what the function [[update]]
+verifies:
+
+<<function [[Counter.update]]>>=
+let update (count : int ref) (e : UI.event) : bool =
+  match e with
+  | UI.Press (r, x, y) when Graphics.inside (button r) x y -> incr count; true
+  | _ -> false
+@
+
+An element receives all its events with this one function. It modifies the state, and its
+result says if the element must be drawn again. It never draws by itself. You may
+know this structure from the web, where it is called the architecture of Elm: a state, a function from the state to a picture,
+and a function from an event to the next state.
+
+<<functions [[Counter]] element and view>>=
+(* The state is made here, so two counters count apart. *)
+let element () : UI.element =
+  let count = ref 0 in
+  { size = (200, 70); paint = draw count; update = update count }
+
+let view (_ : Cap.t) : unit =
+  ignore (Panes.open_app "Counter" (element ()) Panes.Left)
+@
+
+The state is hidden in the two closures, [[draw count]] and [[update count]]. The desktop does not know that it exists.
+
+\subsection{Moving with the time: [[Ball]]}
+
+In the third program, a ball bounces on the four sides of a box, and the space bar stops it.
+
+<<constants [[Ball]]>>=
+let width : int = 400
+let height : int = 140
+let side : int = 16  (* the ball's: u-IX has no circle *)
+@
+
+<<type [[Ball.t]]>>=
+type t = {
+  mutable x : int;
+  mutable y : int;
+  mutable dx : int;  (* the pixels it moves by at each tick *)
+  mutable dy : int;
+  mutable stopped : bool;
+}
+@
+
+<<function [[Ball.move]]>>=
+(* A side of the box is touched when the next step would cross it. *)
+let move (t : t) : unit =
+  if t.x + t.dx < 0 || t.x + t.dx > width - side then t.dx <- - t.dx;
+  if t.y + t.dy < 0 || t.y + t.dy > height - side then t.dy <- - t.dy;
+  t.x <- t.x + t.dx;
+  t.y <- t.y + t.dy
+@
+
+<<function [[Ball.draw]]>>=
+let draw (t : t) (b : Graphics.bitmap) (_ : Font.t) (r : Graphics.rect)
+    : unit =
+  let box (x : int) (y : int) (w : int) (h : int) : Graphics.shape =
+    Box { left = r.left + x; top = r.top + y; right = r.left + x + w;
+          bottom = r.top + y + h }
+  in
+  Graphics.draw b r (Color Graphics.black) (box 0 0 width height);
+  Graphics.draw b r (Color Graphics.yellow) (box t.x t.y side side)
+@
+
+What makes it move? A program for \unix would have a loop that sleeps between two
+pictures. Here the time is one more event, [[UI.Tick]], which arrives 20 times per second:
+
+<<function [[Ball.update]]>>=
+let update (t : t) (e : UI.event) : bool =
+  match e with
+  | UI.Tick when not t.stopped -> move t; true
+  | UI.Key ' ' -> t.stopped <- not t.stopped; false
+  | _ -> false
+@
+
+<<functions [[Ball]] element and view>>=
+let element () : UI.element =
+  let t = { x = 40; y = 60; dx = 7; dy = 5; stopped = false } in
+  { size = (width, height); paint = draw t; update = update t }
+
+let view (_ : Cap.t) : unit =
+  ignore (Panes.open_app "Ball" (element ()) Panes.Left)
+@
+
+So the ball moves while you type in another pane, and there is still only one thread. The
+desktop calls each element in turn, and each one returns quickly. All the
+games of Chapter~\ref{chap:games} work like this.
+
+\subsection{Reading a line: [[Echo]]}
+
+The last program does not draw anything. The user types a line, and it answers with the same line
+backwards. The body of its pane is a text, as for a file that one edits, so the
+caret, the selection, and the scrolling are already there. It is enough to say what follows a
+line when the user types Return:
+
+<<constant [[Echo.prompt]]>>=
+let prompt : string = "> "
+@
+
+<<function [[Echo.answer]]>>=
+(* The line comes with the prompt before it, and the answer ends with
+ * the next one. *)
+let answer (line : string) : string =
+  let n = String.length line and from = String.length prompt in
+  "\nBackwards: "
+  ^ String.init (max 0 (n - from)) (fun (i : int) -> line.[n - 1 - i])
+  ^ "\n" ^ prompt
+@
+
+<<function [[Echo.view]]>>=
+let view (_ : Cap.t) : unit =
+  ignore (Panes.open_shell "Echo" (Texts.create prompt) answer)
+@
+
+Replace [[answer]] by a function that calls the compiler, and you have a toplevel. Replace it by one that first
+translates the line, and you have the shell of Chapter~\ref{chap:shell}.
+
+\subsection{Changing them}
+
+The sources of the four programs are on the disk of \uix. To modify the first one, click on this
+phrase in any text:
+\begin{vdiagram}
+  Edit.view "micro/examples/Hello.ml"
+\end{vdiagram}
+Change the message, then click on [<Edit.load>]. The module is
+compiled, and takes the place of the previous one. The next click on [<Hello.view>] opens a pane with the
+new message. You did not leave the system, save a file, or start a compiler, and
+this is maybe the best summary of what \uix is.
+
 \section{Code organization}
 
 Table~\ref{tab:code-orga} lists the source files of \uix with the chapter
@@ -614,6 +829,7 @@ lines does not include the comment at the top of each file.
 {\bf Function} & {\bf Ch.} & {\bf Files} & {\bf LOC} \\
 \otoprule
 the machine & \ref{chap:machine} & [[machine/]] [[Opcode]] [[Machine]] & 579 \\
+examples & \ref{chap:overview} & [[examples/]] [[Hello]] [[Counter]] [[Ball]] [[Echo]] & 138 \\
 core library & \ref{chap:library} & [[lib/]] [[Stdlib]] [[Char]] [[List]] [[String]] [[Bytes]] [[Array]] [[Buffer]] [[Hashtbl]] & 667 \\
 \midrule
 syntax trees & \ref{chap:ast} & [[compiler/]] [[Tree]] & 63 \\
@@ -648,7 +864,7 @@ small applications & \ref{chap:calc} & [[apps/]] [[Calc]] [[Time]] [[Music]] & 3
 office & \ref{chap:office} & [[office/]] [[Sheet]] [[Chart]] [[Paint]] [[Word]] [[Slides]] [[Office]] & 846 \\
 games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] & 655 \\
 \otoprule
-Total & & & 10609 \\
+Total & & & 10747 \\
 \bottomrule
 \end{tabular}
 }
@@ -10355,7 +10571,7 @@ stack. If an exception is raised during the start, there is no user interface ye
 
 \section{What is missing}
 
-The start takes 660 million instructions, almost all of them in the compiler, that is several seconds with a simple interpreter. This is the price of having only sources on the disk. It can be avoided by saving
+The start takes 830 million instructions, almost all of them in the compiler, that is several seconds with a simple interpreter. This is the price of having only sources on the disk. It can be avoided by saving
 the memory of a machine already started, and continuing from there. We will do it in Chapter~\ref{chap:advanced}.
 
 The kernel is finished. We have files, threads, and commands, but nothing to see yet. The next part will put them on the screen.
@@ -17689,7 +17905,7 @@ Compare the two. Everything that depends on the system is in these small files, 
 
 \section{Saving a machine}
 
-\uix needs 660 million instructions to start, almost all for compiling its modules. But the result is always the same memory. Why not save it? With a real machine it would be difficult, because the state is also in the devices and in
+\uix needs 830 million instructions to start, almost all for compiling its modules. But the result is always the same memory. Why not save it? With a real machine it would be difficult, because the state is also in the devices and in
 the caches. Here the machine is a program, and its state is a few integers and an array:
 
 <<functions [[Machine]] state and resume>>=

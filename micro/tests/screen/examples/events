@@ -1,0 +1,21 @@
+m 700 330 1
+m 700 330 0
+k \nHello.view\nCounter.view\nBall.view\nEcho.view
+m 700 288 2
+m 700 288 0
+m 700 304 2
+m 700 304 0
+m 700 320 2
+m 700 320 0
+m 700 336 2
+m 700 336 0
+m 300 228 1
+m 300 228 0
+k hello world\n
+m 60 442 1
+m 60 442 0
+m 60 442 1
+m 60 442 0
+m 60 442 1
+m 60 442 0
+t 30

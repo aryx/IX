@@ -604,9 +604,12 @@ APART = [
     # put apart again alone)
     # (the author, 2026-12-24, the same day again: "ok let's not count
     # games in make loc (same for tiny and mini)": m-ix's games/, t-ix's
-    # TinyGames/ with tiny-kernel's glue for them, u-ix's micro/games/)
-    ("games", "the games of the three systems: games/, tiny/TinyGames/ with tiny-kernel's user/tetris.ml and square.ml, micro/games/",
-     lambda dirs, path: path.startswith(("games/", "tiny/TinyGames/", "micro/games/"))
+    # TinyGames/ with tiny-kernel's glue for them, u-ix's micro/games/,
+    # and since 2026-12-28 its demos/ and examples/, which are no part of
+    # the system either)
+    ("games", "the games of the three systems: games/, tiny/TinyGames/ with tiny-kernel's user/tetris.ml and square.ml, micro/games/, demos/ and examples/",
+     lambda dirs, path: path.startswith(("games/", "tiny/TinyGames/", "micro/games/",
+                                              "micro/demos/", "micro/examples/"))
      or path in ("tiny/user/tetris.ml", "tiny/user/square.ml")),
     ("examples/, lib_gui/examples/", "the small programs to try on mini-9pi, in C and ML; the playground's examples: the 7GUIs, two worlds (plan_gui.md)",
      lambda dirs, path: path.startswith(("examples/", "lib_gui/examples/"))),
@@ -975,9 +978,10 @@ def main():
             s["comment"] += comment
             s["blank"] += blank
             s["lines"] += code + comment + blank
-            # u-ix's games apart, for -u (the games row has the three
-            # systems' together)
-            if path.startswith("micro/games/"):
+            # u-ix's games, demos and examples apart, for -u (the games
+            # row has the three systems' together)
+            if path.startswith(("micro/games/", "micro/demos/",
+                                "micro/examples/")):
                 extra["micro's games"]["lines"] += code + comment + blank
             starred.add((group, sub))
             continue
@@ -1084,7 +1088,8 @@ def main():
         # counted")
         games = extra.get("micro's games")
         if games:
-            print(f"{games['lines']:>7,}  its games (games/), not counted")
+            print(f"{games['lines']:>7,}  its games, demos and examples (games/, "
+                  "demos/, examples/), not counted")
         return
     order = [g for g, _ in GROUPS] + ["tests", "other"]
     first = True

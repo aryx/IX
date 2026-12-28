@@ -23,7 +23,9 @@
 # flat is wolfenstein's walk, its walls without their pictures. guards
 # waits to be shot by two guards, starts again, and shoots one.
 # cave plays the text adventure to its good end, by words typed and
-# phrases clicked.
+# phrases clicked; demos has Life and Mandelbrot at work, each in a pane.
+# examples has the four of examples/ in panes, a word typed to Echo and
+# Counter's button clicked three times.
 # stop clicks Utils.forever () with no limit (Trap.slice := 0), then
 # types ^C, twice: the second, too late, does nothing.
 #   micro/tests/screen.sh [scenario...]
@@ -32,7 +34,7 @@ work
 LAUNCHER=micro/tests/screen/Launcher.txt
 boot_image $W/boot.img || exit 1
 status=0
-for x in ${*:-hello system apps doc web paint sheet chart music slides breakout platformer wolfenstein flat guards cave release word raise forever stop}; do
+for x in ${*:-hello system apps doc web paint sheet chart music slides breakout platformer wolfenstein flat guards cave demos examples release word raise forever stop}; do
   T=micro/tests/screen/$x
   boot_input "$(base) $(cat $T/modules)" micro/fonts/plan9.hex \
     $(cat $T/files 2> /dev/null) > $W/input

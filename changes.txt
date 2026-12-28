@@ -20,7 +20,8 @@
   lines by Bresenham, polygons, box, arrow, text), Word, Slides,
   Chart (a sheet's cells as bars); games/: Snake, Breakout,
   Platformer, Wolfenstein (a ray caster in fixed point), Cave (a text
-  adventure whose commands are phrases)
+  adventure whose commands are phrases); demos/: Life, Mandelbrot;
+  examples/: Hello, Counter, Ball, Echo, a few lines each
 - the fundamentals (plan_micro_fundamentals.md): Edit.load, a module
   written in a viewer compiled and run; the value restriction; a
   string or an array too long refused; Cap.boot() once, checked at

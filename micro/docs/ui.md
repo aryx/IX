@@ -37,6 +37,8 @@ comment beside the types:
 | `apps/` | the applications, each a pane or an element (Calc, Shell, Web, Music) |
 | `office/` | the office: a document beside its commands for styles and lists, a sheet, a picture, a deck of slides (Word, Sheet, Paint, Slides) |
 | `games/` | the games, apart from the applications so that `make loc` leaves them out (Snake, Breakout, Platformer, Wolfenstein, Cave) |
+| `demos/` | two pictures that move, to look at (Life, Mandelbrot) |
+| `examples/` | four programs of a few lines, to start one's own from: Hello draws, Counter has a state and a button, Ball moves with the ticks, Echo answers what is typed |
 | `system/Desktop` | the loop: the events, given to the panes, then the screen drawn |
 | `system/Console` | the other loop, without a screen: a shell on the console |
 

@@ -7,6 +7,7 @@ program.
 `Snake.view`
 `Breakout.view`
 `Platformer.view`
+`Wolfenstein.view`
 A spreadsheet, its cells kept in a file of their own, a line each:
 `Sheet.view "micro/system/budget.sheet"`
 Its first five rows as a chart, which follows the sheet's file:

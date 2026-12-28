@@ -18,7 +18,7 @@
 - office/: Sheet (formulas, its cells in a file), Paint (pencil,
   lines by Bresenham, polygons, box, arrow, text), Word, Slides,
   Chart (a sheet's cells as bars); games/: Snake, Breakout,
-  Platformer
+  Platformer, Wolfenstein (a ray caster in fixed point)
 - the fundamentals (plan_micro_fundamentals.md): Edit.load, a module
   written in a viewer compiled and run; the value restriction; a
   string or an array too long refused; Cap.boot() once, checked at

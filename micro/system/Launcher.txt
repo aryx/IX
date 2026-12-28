@@ -8,7 +8,7 @@ Snake.view   | Breakout.view
 Paint.view   | Platformer.view
 Edit.view "micro/system/Help.md"
 Shell.view   | Office.view
-Web.wp "OCaml"
+Web.wp "OCaml" | Wolfenstein.view
 Web.www "example.com"
 Edit.view "micro/system/Desktop.ml"
 Sheet.view "micro/system/budget.sheet"

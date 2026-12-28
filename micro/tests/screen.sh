@@ -11,6 +11,10 @@
 # writes them all to an empty disk, with the font, and loads them; the
 # last module draws, given the events. RECORD=1 records md5, and
 # screen.png then shows the screen; KEEP=dir keeps it in dir/x.ppm.
+# The Launcher that the scenarios click in is screen/Launcher.txt, not
+# the system's, so that a change of the system's moves no click and no
+# recorded screen; pages.sh checks the system's. A new phrase to click
+# goes at the end of screen/Launcher.txt, and the screens are recorded.
 # The network's pages are tests/net/www's (micro-machine -net): web
 # opens one, follows its link in its pane, goes back (Web.back), then
 # opens a second pane of the page (Web.copy). forever clicks the
@@ -21,6 +25,7 @@
 #   micro/tests/screen.sh [scenario...]
 . "$(dirname "$0")/../host.sh"
 work
+LAUNCHER=micro/tests/screen/Launcher.txt
 boot_image $W/boot.img || exit 1
 status=0
 for x in ${*:-hello system apps doc web paint sheet chart music slides breakout platformer wolfenstein release word raise forever stop}; do

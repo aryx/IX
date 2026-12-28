@@ -13,6 +13,7 @@
 
 . "$(dirname "$0")/../host.sh"
 work
+LAUNCHER=micro/tests/screen/Launcher.txt
 C=$ROOT/micro/tests/corpus
 
 echo "lines: machine $(cat micro/machine/Machine.ml | wc -l | tr -d ' ')," \

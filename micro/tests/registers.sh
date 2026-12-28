@@ -11,6 +11,7 @@
 
 . "$(dirname "$0")/../host.sh"
 work
+LAUNCHER=micro/tests/screen/Launcher.txt
 boot_image $W/boot.img || exit 1
 system_input Desktop > $W/input
 : > $W/none

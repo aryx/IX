@@ -15,13 +15,15 @@
 # window is hard to tell from a busy machine; a count is not. The
 # speed of the host's machine itself (its instructions per second) is
 # not counted: the 30-bit words cost it 1.6 times in the dev profile.
-# A change of what the session does (the system's modules, Help.md,
-# Launcher.txt) moves the counts too: look at why, then record.
+# A change of what the session does (the system's modules, Help.md)
+# moves the counts too: look at why, then record.
+# The Launcher is the tests' own, screen/Launcher.txt.
 # It reads a build: micro-ml and micro-machine.
 #   [RECORD=1] micro/tests/speed.sh
 
 . "$(dirname "$0")/../host.sh"
 work
+LAUNCHER=micro/tests/screen/Launcher.txt
 T=$ROOT/micro/tests/speed
 
 boot_image $W/boot.img || exit 1

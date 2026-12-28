@@ -26,6 +26,11 @@
 #   SYSTEM_FILES    the other files the system's disk has: the font, the
 #                   Launcher, the help and its pages, the Launcher's hello.ml
 #                   and its tune
+#   LAUNCHER        the file whose lines are the disk's Launcher.txt: the
+#                   system's own, unless a script gives another. The
+#                   tests that click in the Launcher at fixed places
+#                   take tests/screen/Launcher.txt, which stays as it is
+#                   when the system's changes
 #   files f...      the console's input that writes the files f to the
 #                   disk: each one as its name, its number of lines and
 #                   its lines (Sources)
@@ -102,8 +107,15 @@ SYSTEM_FILES="micro/fonts/plan9.hex micro/system/Launcher.txt
   micro/system/Help.md micro/system/tune.score micro/system/budget.sheet
   $(ls micro/docs/pages/*.md) micro/tests/corpus/hello.ml"
 
+LAUNCHER=micro/system/Launcher.txt
+
 files() {
-  for f in "$@"; do echo $f; echo $(wc -l < $f); cat $f; done
+  local f from
+  for f in "$@"; do
+    from=$f
+    if [ $f = micro/system/Launcher.txt ]; then from=$LAUNCHER; fi
+    echo $f; echo $(wc -l < $from); cat $from
+  done
 }
 
 list() {

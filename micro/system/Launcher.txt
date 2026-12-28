@@ -5,10 +5,10 @@ List.length Files.list
 Files.exists "notes"   | Utils.deep 0
 Calc.view    | Time.view
 Snake.view   | Breakout.view
-Paint.view   | Platformer.view
+Platformer.view | Wolfenstein.view
 Edit.view "micro/system/Help.md"
-Shell.view   | Office.view
-Web.wp "OCaml" | Wolfenstein.view
+Shell.view   | Office.view | Paint.view
+Web.wp "OCaml"
 Web.www "example.com"
 Edit.view "micro/system/Desktop.ml"
 Sheet.view "micro/system/budget.sheet"

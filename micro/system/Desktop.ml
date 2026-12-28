@@ -468,6 +468,12 @@ let ticked () : unit =
 let period : int = 50
 (*e: constant [[Desktop.period]] *)
 
+(*s: constant [[Desktop.rest]] *)
+(* The time that a machine too slow for the ticks keeps for the events
+ * between two of them, in ms (next). *)
+let rest : int = 10
+(*e: constant [[Desktop.rest]] *)
+
 (*s: function [[Desktop.loop]] *)
 (* [loop before due]: the events handled from now on, before the
  * mouse's buttons, and the next tick wanted when Clock.millis() is due.
@@ -501,13 +507,17 @@ let rec loop (before : int) (due : int) : unit =
  * both. The next tick is counted from when this one was due, so that
  * the games are not slowed by the drawing, by a tick late behind a key,
  * nor by a wait that ends late (in a page, at a frame's start only); a
- * tick missed by more than a period is not made up for. *)
+ * tick missed by more than a period is not made up for.
+ * When a tick and its drawing take more than a period, the next tick
+ * comes after a rest, so that the events that came meanwhile are taken
+ * before it. *)
 and next (before : int) (due : int) : unit =
   let now = Clock.millis caps.clock in
   let late = now >= due in
   if late then ticked ();
   redraw ();
-  loop before (if late then max now (due + period) else due)
+  let rested = Clock.millis caps.clock + rest in
+  loop before (if late then max rested (due + period) else due)
 (*e: function [[Desktop.next]] *)
 
 (*s: function [[Desktop.()]] *)

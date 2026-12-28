@@ -2864,6 +2864,8 @@ let () = init ()
 
 <<constant [[Desktop.period]]>>
 
+<<constant [[Desktop.rest]]>>
+
 <<function [[Desktop.loop]]>>
 
 <<function [[Desktop.next]]>>

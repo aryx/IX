@@ -12348,13 +12348,17 @@ let rec loop (before : int) (due : int) : unit =
  * both. The next tick is counted from when this one was due, so that
  * the games are not slowed by the drawing, by a tick late behind a key,
  * nor by a wait that ends late (in a page, at a frame's start only); a
- * tick missed by more than a period is not made up for. *)
+ * tick missed by more than a period is not made up for.
+ * When a tick and its drawing take more than a period, the next tick
+ * comes after a rest, so that the events that came meanwhile are taken
+ * before it. *)
 and next (before : int) (due : int) : unit =
   let now = Clock.millis caps.clock in
   let late = now >= due in
   if late then ticked ();
   redraw ();
-  loop before (if late then max now (due + period) else due)
+  let rested = Clock.millis caps.clock + rest in
+  loop before (if late then max rested (due + period) else due)
 @
 
 The parameter [[before]] contains the buttons that were pressed at the previous event. The mouse only says which buttons are down now, and one must compare to know if a button
@@ -12368,6 +12372,14 @@ If no pane wants ticks and there is no other thread, the loop waits without limi
 <<constant [[Desktop.period]]>>=
 (* The time between two ticks, in ms: 20 frames a second for a game. *)
 let period : int = 50
+@
+
+A machine can be too slow for that. If a game takes a quarter of a second to draw, a tick is always due, and each event would get a tick and a drawing of its own. But a key that is held comes again about 30 times per second. The game would then still be drawing old keys long after the user released the key. The constant [[rest]] prevents this: after a slow tick, the loop has a short time for the events only.
+
+<<constant [[Desktop.rest]]>>=
+(* The time that a machine too slow for the ticks keeps for the events
+ * between two of them, in ms (next). *)
+let rest : int = 10
 @
 
 <<function [[Desktop.ticked]]>>=

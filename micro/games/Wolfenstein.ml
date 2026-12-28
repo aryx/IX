@@ -8,10 +8,10 @@
  *
  *     Wolfenstein.view env
  *
- * Left and right turn, up and down walk, m shows the map, and r starts
- * again. An arrow counts for as long as it is held. Under t-IX, whose
- * machine does not say when a key is let go, each arrow typed is one
- * step.
+ * Left and right turn, up and down walk, m shows the map, t takes the
+ * pictures off the walls or puts them back, and r starts again. An
+ * arrow counts for as long as it is held. Under t-IX, whose machine does
+ * not say when a key is let go, each arrow typed is one step.
  *
  * Nothing here is in three dimensions. The world is a grid seen from
  * above, its walls all have the same height, and the eye is always
@@ -30,8 +30,8 @@
  * and Wolfenstein 3D also computed in fixed point.
  *
  * dropped:
- * t-IX has no such game. Against the original: the textures on the
- * walls, the doors, the guards and the guns.
+ * t-IX has no such game. Against the original: the doors, the guards and
+ * the guns.
  *)
 
 (*****************************************************************************)
@@ -109,6 +109,7 @@ type t = {
   mutable walking : int;
   mutable releases : bool;  (* whether a key was ever let go (key()) *)
   mutable shows_map : bool;
+  mutable textured : bool;  (* the walls have pictures, or one colour *)
   mutable ticked : int;  (* when the last tick came, by Clock.millis *)
   mutable frames : int;  (* those drawn since fps was computed *)
   mutable elapsed : int;  (* the milliseconds that they took *)
@@ -201,6 +202,7 @@ type hit = {
   distance : int;
   wall : char;
   side : bool;  (* met on its left or right side, not on the others *)
+  at : int;  (* where along that side, from 0 to one *)
 }
 
 (* How far to go along a ray to move by n on one axis, when the ray
@@ -237,7 +239,9 @@ let cast (x : int) (y : int) (dx : int) (dy : int) : hit =
     let row = if side then row else row + step_y in
     let wall = map.(row).[col] in
     if solid wall then
-      { distance = max 1 (min next_x next_y); wall = wall; side = side }
+      let far = max 1 (min next_x next_y) in
+      let met = if side then y + (dy * far / one) else x + (dx * far / one) in
+      { distance = far; wall = wall; side = side; at = met land (one - 1) }
     else if side then go col row (next_x + every_x) next_y
     else go col row next_x (next_y + every_y)
   in
@@ -255,8 +259,9 @@ let ray (t : t) (i : int) : int * int =
 (* Its pane *)
 (*****************************************************************************)
 
-(* The sides are darker, so that the corners are seen. *)
-let color (h : hit) : int =
+(* The red, green and blue of a wall. The sides are darker, so that the
+ * corners are seen. *)
+let paint (h : hit) : int * int * int =
   let (r, g, b) =
     match h.wall with
     | 'R' -> (224, 64, 64)
@@ -264,8 +269,11 @@ let color (h : hit) : int =
     | 'B' -> (64, 96, 255)
     | _ -> (192, 192, 128)
   in
-  if h.side then Graphics.rgb (r * 2 / 3) (g * 2 / 3) (b * 2 / 3)
-  else Graphics.rgb r g b
+  if h.side then (r * 2 / 3, g * 2 / 3, b * 2 / 3) else (r, g, b)
+
+let color (h : hit) : int =
+  let (r, g, b) = paint h in
+  Graphics.rgb r g b
 
 let ceiling : int = Graphics.rgb 64 64 64
 let ground : int = Graphics.rgb 96 96 64
@@ -338,6 +346,80 @@ let draw_walls (box : box) (hits : hit array) : unit =
     end
   done
 
+(* The pictures on the walls, 16 by 16 for the side of a cell. A digit is
+ * the light of a point, in quarters of the wall's own colour: so one
+ * picture serves for walls of several colours. *)
+let bricks : string array =
+  [
+    "4444444244444442";
+    "4333333243333332";
+    "4333333243333332";
+    "2222222222222222";
+    "4442444444424444";
+    "3332433333324333";
+    "3332433333324333";
+    "2222222222222222";
+    "4444444244444442";
+    "4333333243333332";
+    "4333333243333332";
+    "2222222222222222";
+    "4442444444424444";
+    "3332433333324333";
+    "3332433333324333";
+    "2222222222222222";
+  ] |> Array.of_list
+
+let stones : string array =
+  [
+    "4444444444244444";
+    "4333333333243333";
+    "4333333433243333";
+    "4334333333243343";
+    "4333333333243333";
+    "4333333333243333";
+    "3333333333233333";
+    "2222222222222222";
+    "4444244444444444";
+    "3333243333333333";
+    "3333243334333333";
+    "3433243333333433";
+    "3333243333333333";
+    "3333243333333333";
+    "3333233333333333";
+    "2222222222222222";
+  ] |> Array.of_list
+
+let texture (wall : char) : string array =
+  if wall = 'R' || wall = 'G' then bricks else stones
+
+let lit (h : hit) (light : char) : int =
+  let n = Char.code light - Char.code '0' in
+  let (r, g, b) = paint h in
+  Graphics.rgb (r * n / 4) (g * n / 4) (b * n / 4)
+
+(* The walls again, with their pictures: a column of the screen shows the
+ * column of the picture where its ray hit, as high as the wall. The
+ * points of one light that touch are one box. *)
+let draw_textured (box : box) (hits : hit array) : unit =
+  box 0 0 width (height / 2) ceiling;
+  box 0 (height / 2) width (height / 2) ground;
+  for i = 0 to columns - 1 do
+    let hit = hits.(i) in
+    let h = scale * one / hit.distance in
+    let top = (height - h) / 2 in
+    let picture = texture hit.wall and at = hit.at * 16 / one in
+    let from = ref 0 in
+    for row = 0 to 15 do
+      let light = picture.(row).[at] in
+      if row = 15 || picture.(row + 1).[at] <> light then begin
+        let y = top + (h * !from / 16) in
+        box (i * column) y column (top + (h * (row + 1) / 16) - y)
+          (lit hit light);
+        from := row + 1
+      end
+    done
+  done
+
 (* The treasure at x y, as a flat picture that always faces the eye, half
  * as high as a wall and standing on the ground. It is drawn a column at
  * a time, and only where no wall is nearer. *)
@@ -406,7 +488,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
         let (dx, dy) = ray t i in
         cast t.x t.y dx dy)
   in
-  draw_walls box hits;
+  (if t.textured then draw_textured else draw_walls) box hits;
   (* the nearest last, over the others *)
   let distance ((x, y) : int * int) : int =
     let dx = x - t.x and dy = y - t.y in
@@ -418,7 +500,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   if t.shows_map then draw_map t box hits;
   let says =
     if t.treasures = [] then "   all the treasures! r to play again"
-    else if t.found = 0 then "   arrows: walk and turn, m: the map"
+    else if t.found = 0 then "  arrows, m: map, t: textures"
     else ""
   in
   Graphics.draw b r (Color Graphics.white)
@@ -447,6 +529,7 @@ let key (t : t) (k : char) : unit =
   | Some Input.Down -> hold 0 (-1)
   | None ->
       if k = 'm' then t.shows_map <- not t.shows_map
+      else if k = 't' then t.textured <- not t.textured
       else if k = 'r' then start t
 
 let release (t : t) (k : char) : unit =
@@ -477,8 +560,8 @@ let element (env : Cap.t) () : UI.element =
   let t =
     { audio = env.audio; clock = env.clock; x = 0; y = 0; angle = 0;
       treasures = []; found = 0; turning = 0; walking = 0; releases = false;
-      shows_map = false; ticked = Clock.millis env.clock; frames = 0;
-      elapsed = 0; fps = 0 }
+      shows_map = false; textured = true; ticked = Clock.millis env.clock;
+      frames = 0; elapsed = 0; fps = 0 }
   in
   start t;
   { size = (16 + width, 36 + height); paint = draw t; update = update t }

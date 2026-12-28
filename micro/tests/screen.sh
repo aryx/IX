@@ -20,6 +20,7 @@
 # opens a second pane of the page (Web.copy). forever clicks the
 # Launcher's Utils.forever () and Utils.deep 0, which the machine's traps
 # end (Trap), and a phrase after each, to see that u-IX still answers.
+# flat is wolfenstein's walk, its walls without their pictures.
 # stop clicks Utils.forever () with no limit (Trap.slice := 0), then
 # types ^C, twice: the second, too late, does nothing.
 #   micro/tests/screen.sh [scenario...]
@@ -28,7 +29,7 @@ work
 LAUNCHER=micro/tests/screen/Launcher.txt
 boot_image $W/boot.img || exit 1
 status=0
-for x in ${*:-hello system apps doc web paint sheet chart music slides breakout platformer wolfenstein release word raise forever stop}; do
+for x in ${*:-hello system apps doc web paint sheet chart music slides breakout platformer wolfenstein flat release word raise forever stop}; do
   T=micro/tests/screen/$x
   boot_input "$(base) $(cat $T/modules)" micro/fonts/plan9.hex \
     $(cat $T/files 2> /dev/null) > $W/input

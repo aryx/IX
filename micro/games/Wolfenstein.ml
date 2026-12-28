@@ -1,17 +1,18 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * A walk through a maze seen from inside, looking for its treasures, as
- * in id Software's Wolfenstein 3D (1992,
+ * A walk through a maze seen from inside, looking for its treasures,
+ * which guards defend, as in id Software's Wolfenstein 3D (1992,
  * https://en.wikipedia.org/wiki/Wolfenstein_3D). It is m-IX's
  * games/fps/TinyWolfenstein.ml, with whole numbers only.
  *
  *     Wolfenstein.view env
  *
- * Left and right turn, up and down walk, m shows the map, t takes the
- * pictures off the walls or puts them back, and r starts again. An
- * arrow counts for as long as it is held. Under t-IX, whose machine does
- * not say when a key is let go, each arrow typed is one step.
+ * Left and right turn, up and down walk, the space shoots, m shows the
+ * map, t takes the pictures off the walls or puts them back, and r
+ * starts again. An arrow counts for as long as it is held. Under t-IX,
+ * whose machine does not say when a key is let go, each arrow typed is
+ * one step.
  *
  * Nothing here is in three dimensions. The world is a grid seen from
  * above, its walls all have the same height, and the eye is always
@@ -30,21 +31,22 @@
  * and Wolfenstein 3D also computed in fixed point.
  *
  * dropped:
- * t-IX has no such game. Against the original: the doors, the guards and
- * the guns.
+ * t-IX has no such game. Against the original: the doors, the floors to
+ * climb, the other weapons, and the guards' backs and sides, since they
+ * are always seen from the front here.
  *)
 
 (*****************************************************************************)
 (* The map *)
 (*****************************************************************************)
 
-(* The walls are # R G B, one letter for each colour; $ is a treasure
- * and @ is where the walk starts. The walls all around matter: they
- * are what stops every ray. *)
+(* The walls are # R G B, one letter for each colour; $ is a treasure,
+ * g a guard and @ is where the walk starts. The walls all around
+ * matter: they are what stops every ray. *)
 let map : string array =
   [
     "################";
-    "#......#.......#";
+    "#g.....#.....g.#";
     "#.$....#...$...#";
     "#......R.......#";
     "#..GG.....BB...#";
@@ -53,11 +55,11 @@ let map : string array =
     "#.....RRR......#";
     "#..$...........#";
     "###.####.#######";
-    "#......#.......#";
+    "#......#..g....#";
     "#.$....#...$...#";
-    "#......#.......#";
+    "#....g.#.......#";
     "#..........B...#";
-    "#......$.......#";
+    "#......$.....g.#";
     "################";
   ] |> Array.of_list
 
@@ -97,6 +99,14 @@ let cos (angle : int) : int = sin (angle + (turn / 4))
 (* The game *)
 (*****************************************************************************)
 
+type guard = {
+  mutable place : int * int;
+  mutable goal : int * int;  (* where it last saw the eye *)
+  mutable wounds : int;  (* it dies of the third *)
+  mutable wait : int;  (* the ticks before it shoots *)
+  mutable clip : int;  (* the bullets to take from its body *)
+}
+
 type t = {
   audio : Cap.audio;
   clock : Cap.clock;
@@ -105,9 +115,15 @@ type t = {
   mutable angle : int;  (* 0 looks right, a quarter of a turn down *)
   mutable treasures : (int * int) list;  (* the middles of those left *)
   mutable found : int;
+  mutable guards : guard list;  (* the dead ones too *)
+  mutable health : int;  (* out of 100 *)
+  mutable bullets : int;
+  mutable flash : int;  (* the ticks that the gun's fire is still seen *)
+  mutable hurt : int;  (* and those that a wound is *)
   mutable turning : int;  (* what the arrows held do: -1, 0 or 1 *)
   mutable walking : int;
   mutable releases : bool;  (* whether a key was ever let go (key()) *)
+  mutable stepped : bool;  (* by an arrow typed, since the last tick *)
   mutable shows_map : bool;
   mutable textured : bool;  (* the walls have pictures, or one colour *)
   mutable ticked : int;  (* when the last tick came, by Clock.millis *)
@@ -125,51 +141,77 @@ let start (t : t) : unit =
   t.y <- y;
   t.angle <- 3 * turn / 4;
   t.treasures <- List.map middle (find '$');
-  t.found <- 0
+  t.found <- 0;
+  t.guards <-
+    find 'g'
+    |> List.map (fun (cell : int * int) ->
+           let place = middle cell in
+           { place = place; goal = place; wounds = 0; wait = 0; clip = 4 });
+  t.health <- 100;
+  t.bullets <- 8;
+  t.flash <- 0;
+  t.hurt <- 0
 
-(* The eye moves by dx, then by dy, each only if there is no wall there:
- * so who walks into a wall at an angle slides along it. The eye stays
- * a fifth of a cell away from a wall, which would else fill the
- * screen. *)
-let walk (t : t) (dx : int) (dy : int) : unit =
+(* Where who is at x y gets by moving by dx, then by dy, each only if
+ * there is no wall there: so who walks into a wall at an angle slides
+ * along it. The eye stays a fifth of a cell away from a wall, which
+ * would else fill the screen. *)
+let slide ((x, y) : int * int) (dx : int) (dy : int) : int * int =
   let free (x : int) (y : int) : bool =
     not (solid map.(y / one).[x / one])
   in
   let margin (d : int) : int = if d > 0 then one / 5 else - (one / 5) in
-  if free (t.x + dx + margin dx) t.y then t.x <- t.x + dx;
-  if free t.x (t.y + dy + margin dy) then t.y <- t.y + dy
+  let x = if free (x + dx + margin dx) y then x + dx else x in
+  let y = if free x (y + dy + margin dy) then y + dy else y in
+  (x, y)
 
-(* The treasures less than half a cell away are taken. *)
+(* The square of the distance from the eye. *)
+let far (t : t) ((x, y) : int * int) : int =
+  let dx = x - t.x and dy = y - t.y in
+  (dx * dx) + (dy * dy)
+
+let near (t : t) (place : int * int) : bool = far t place <= one * one / 4
+
+(* The treasures less than half a cell away are taken, and the bullets of
+ * the dead guards. *)
 let take (t : t) : unit =
-  let far ((x, y) : int * int) : bool =
-    let dx = x - t.x and dy = y - t.y in
-    (dx * dx) + (dy * dy) > one * one / 4
-  in
-  let left = List.filter far t.treasures in
+  let left = List.filter (fun p -> not (near t p)) t.treasures in
   let taken = List.length t.treasures - List.length left in
   if taken > 0 then begin
     t.treasures <- left;
     t.found <- t.found + taken;
     (if left = [] then [ 523; 659; 784; 1047 ] else [ 880; 1320 ])
     |> List.iter (fun (hz : int) -> Speaker.tone t.audio hz 80)
-  end
+  end;
+  t.guards
+  |> List.iter (fun (g : guard) ->
+         if g.wounds >= 3 && g.clip > 0 && near t g.place then begin
+           t.bullets <- t.bullets + g.clip;
+           g.clip <- 0;
+           Speaker.tone t.audio 660 80
+         end)
 
 (* A twentieth of a second of turning and walking, each -1, 0 or 1. *)
 let step (t : t) (turning : int) (walking : int) : unit =
-  t.angle <- (t.angle + (turning * 8)) land (turn - 1);
-  if walking <> 0 then begin
+  if t.health > 0 then t.angle <- (t.angle + (turning * 8)) land (turn - 1);
+  if t.health > 0 && walking <> 0 then begin
     let speed = walking * one / 8 in
-    walk t (cos t.angle * speed / one) (sin t.angle * speed / one);
+    let (x, y) =
+      slide (t.x, t.y) (cos t.angle * speed / one)
+        (sin t.angle * speed / one)
+    in
+    t.x <- x;
+    t.y <- y;
     take t
   end
 
 (* The frames per second, computed again after each second of them. Only
- * the ticks that move the eye count, since the others draw nothing. It
+ * the ticks that change the view count, since the others draw nothing. It
  * is 20 at most, the ticks' own rate (Desktop.period), and less when
  * the machine is too slow to draw a frame between two ticks. *)
-let measure (t : t) (moves : bool) : unit =
+let measure (t : t) (changes : bool) : unit =
   let now = Clock.millis t.clock in
-  if moves then begin
+  if changes then begin
     t.frames <- t.frames + 1;
     t.elapsed <- t.elapsed + now - t.ticked;
     if t.elapsed >= 1000 then begin
@@ -255,6 +297,81 @@ let ray (t : t) (i : int) : int * int =
   let across = ((2 * i) + 1 - columns) * plane / columns in
   (dx - (dy * across / one), dy + (dx * across / one))
 
+(* A place as the eye sees it: how far ahead, and how far to the right. *)
+let seen_from (t : t) ((x, y) : int * int) : int * int =
+  let dx = cos t.angle and dy = sin t.angle in
+  ( (((x - t.x) * dx) + ((y - t.y) * dy)) / one,
+    (((y - t.y) * dx) - ((x - t.x) * dy)) / one )
+
+(*****************************************************************************)
+(* The guards *)
+(*****************************************************************************)
+
+let reload : int = 30  (* the ticks between two shots of a guard *)
+
+(* The rays serve again: one goes from the guard to the eye, and the
+ * guard sees the eye if the first wall is not before it. The direction
+ * is the whole way to the eye, so the eye is at a distance of one. *)
+let sees (t : t) (g : guard) : bool =
+  let (x, y) = g.place in
+  (cast x y (t.x - x) (t.y - y)).distance >= one
+
+(* A tick of a living guard. It goes to where it last saw the eye, and
+ * so follows it past a corner, but stops two cells before an eye that
+ * it sees, and shoots. A shot never misses, but hurts less from afar.
+ * The result is whether there is something to draw. *)
+let act (t : t) (g : guard) : bool =
+  let seen = sees t g in
+  if seen then g.goal <- (t.x, t.y);
+  (* who comes in has 15 ticks to shoot first *)
+  g.wait <- (if seen then g.wait - 1 else reload / 2);
+  let (x, y) = g.place in
+  let (goal_x, goal_y) = g.goal in
+  let dx = goal_x - x and dy = goal_y - y in
+  let away = max (abs dx) (abs dy) in
+  if g.wait <= 0 then begin
+    g.wait <- reload;
+    t.health <- max 0 (t.health - max 2 (12 - (away / one)));
+    t.hurt <- 3;
+    Speaker.tone t.audio 90 40
+  end;
+  if away > (if seen then 2 * one else one / 4) then
+    g.place <- slide g.place (dx * one / 16 / away) (dy * one / 16 / away);
+  seen || g.place <> (x, y)
+
+(* The ticks of all of them, and of what the shots show. *)
+let fight (t : t) : bool =
+  let shows = t.flash > 0 || t.hurt > 0 in
+  t.flash <- max 0 (t.flash - 1);
+  t.hurt <- max 0 (t.hurt - 1);
+  t.guards
+  |> List.fold_left (fun (acts : bool) (g : guard) ->
+         (g.wounds < 3 && t.health > 0 && act t g) || acts)
+       shows
+
+(* The space: the bullet goes straight ahead, to the nearest guard there
+ * if no wall is before it. A guard hit takes time to shoot again. *)
+let fire (t : t) : unit =
+  if t.health > 0 && t.bullets > 0 && t.flash = 0 then begin
+    t.bullets <- t.bullets - 1;
+    t.flash <- 3;
+    Speaker.tone t.audio 140 40;
+    let wall = (cast t.x t.y (cos t.angle) (sin t.angle)).distance in
+    let aimed (g : guard) : bool =
+      let (ahead, across) = seen_from t g.place in
+      g.wounds < 3 && ahead > 0 && ahead < wall && abs across < one / 4
+    in
+    let nearer (g : guard) (h : guard) : int =
+      compare (far t g.place) (far t h.place)
+    in
+    match List.sort nearer (List.filter aimed t.guards) with
+    | [] -> ()
+    | g :: _ ->
+        g.wounds <- g.wounds + 1;
+        g.wait <- max g.wait (reload / 2);
+        if g.wounds = 3 then Speaker.tone t.audio 220 80
+  end
+
 (*****************************************************************************)
 (* Its pane *)
 (*****************************************************************************)
@@ -277,23 +394,27 @@ let color (h : hit) : int =
 
 let ceiling : int = Graphics.rgb 64 64 64
 let ground : int = Graphics.rgb 96 96 64
-let gold : int = Graphics.rgb 255 192 0
-
-(* The picture of a treasure, 8 by 8. *)
-let cup : string array =
-  [
-    "########";
-    "#.yyyy.#";
-    "#.yyyy.#";
-    ".#yyyy#.";
-    "...yy...";
-    "...##...";
-    "..####..";
-    ".######.";
-  ] |> Array.of_list
 
 (* Draws a box of the view: its x, y, width, height and colour. *)
 type box = int -> int -> int -> int -> int -> unit
+
+(* The column [at] of a picture, h pixels high from top, in the column i
+ * of the screen. The points of one letter that touch are one box. *)
+let draw_strip (box : box) (i : int) (top : int) (h : int)
+    (picture : string array) (at : int) (color : char -> int option) : unit =
+  let rows = Array.length picture in
+  let from = ref 0 in
+  for row = 0 to rows - 1 do
+    let point = picture.(row).[at] in
+    if row = rows - 1 || picture.(row + 1).[at] <> point then begin
+      let y = top + (h * !from / rows) in
+      (match color point with
+       | Some c ->
+           box (i * column) y column (top + (h * (row + 1) / rows) - y) c
+       | None -> ());
+      from := row + 1
+    end
+  done
 
 (* The columns from first to last, all of one colour c, whose walls go up
  * and down from the middle of the view by the lengths of halves; the
@@ -346,107 +467,82 @@ let draw_walls (box : box) (hits : hit array) : unit =
     end
   done
 
-(* The pictures on the walls, 16 by 16 for the side of a cell. A digit is
- * the light of a point, in quarters of the wall's own colour: so one
- * picture serves for walls of several colours. *)
-let bricks : string array =
-  [
-    "4444444244444442";
-    "4333333243333332";
-    "4333333243333332";
-    "2222222222222222";
-    "4442444444424444";
-    "3332433333324333";
-    "3332433333324333";
-    "2222222222222222";
-    "4444444244444442";
-    "4333333243333332";
-    "4333333243333332";
-    "2222222222222222";
-    "4442444444424444";
-    "3332433333324333";
-    "3332433333324333";
-    "2222222222222222";
-  ] |> Array.of_list
-
-let stones : string array =
-  [
-    "4444444444244444";
-    "4333333333243333";
-    "4333333433243333";
-    "4334333333243343";
-    "4333333333243333";
-    "4333333333243333";
-    "3333333333233333";
-    "2222222222222222";
-    "4444244444444444";
-    "3333243333333333";
-    "3333243334333333";
-    "3433243333333433";
-    "3333243333333333";
-    "3333243333333333";
-    "3333233333333333";
-    "2222222222222222";
-  ] |> Array.of_list
-
 let texture (wall : char) : string array =
-  if wall = 'R' || wall = 'G' then bricks else stones
+  if wall = 'R' || wall = 'G' then WolfensteinArt.bricks
+  else WolfensteinArt.stones
 
-let lit (h : hit) (light : char) : int =
+let lit (h : hit) (light : char) : int option =
   let n = Char.code light - Char.code '0' in
   let (r, g, b) = paint h in
-  Graphics.rgb (r * n / 4) (g * n / 4) (b * n / 4)
+  Some (Graphics.rgb (r * n / 4) (g * n / 4) (b * n / 4))
 
 (* The walls again, with their pictures: a column of the screen shows the
- * column of the picture where its ray hit, as high as the wall. The
- * points of one light that touch are one box. *)
+ * column of the picture where its ray hit, as high as the wall. *)
 let draw_textured (box : box) (hits : hit array) : unit =
   box 0 0 width (height / 2) ceiling;
   box 0 (height / 2) width (height / 2) ground;
   for i = 0 to columns - 1 do
     let hit = hits.(i) in
     let h = scale * one / hit.distance in
-    let top = (height - h) / 2 in
-    let picture = texture hit.wall and at = hit.at * 16 / one in
-    let from = ref 0 in
-    for row = 0 to 15 do
-      let light = picture.(row).[at] in
-      if row = 15 || picture.(row + 1).[at] <> light then begin
-        let y = top + (h * !from / 16) in
-        box (i * column) y column (top + (h * (row + 1) / 16) - y)
-          (lit hit light);
-        from := row + 1
-      end
-    done
+    draw_strip box i ((height - h) / 2) h (texture hit.wall)
+      (hit.at * 16 / one) (lit hit)
   done
 
-(* The treasure at x y, as a flat picture that always faces the eye, half
- * as high as a wall and standing on the ground. It is drawn a column at
- * a time, and only where no wall is nearer. *)
-let draw_treasure (t : t) (box : box) (hits : hit array)
-    ((x, y) : int * int) : unit =
-  let dx = cos t.angle and dy = sin t.angle in
-  let ahead = (((x - t.x) * dx) + ((y - t.y) * dy)) / one in
-  let across = (((y - t.y) * dx) - ((x - t.x) * dy)) / one in
+(* A picture w pixels wide, its bottom left at left and bottom, in the
+ * columns of the screen where it is shown. *)
+let draw_picture (box : box) (picture : string array) (left : int)
+    (bottom : int) (w : int) (shown : int -> bool) : unit =
+  let points = String.length picture.(0) in
+  let h = w * Array.length picture / points in
+  let last = min (columns - 1) ((left + w - 1) / column) in
+  for i = max 0 (left / column) to last do
+    if shown i then begin
+      (* the picture's column that the middle of this one shows *)
+      let at = ((i * column) + (column / 2) - left) * points / w in
+      let at = max 0 (min (points - 1) at) in
+      draw_strip box i (bottom - h) h picture at WolfensteinArt.palette
+    end
+  done
+
+(* What stands on the ground of the maze, as a flat picture that always
+ * faces the eye. It is drawn only in the columns where no wall is
+ * nearer. *)
+let draw_standing (t : t) (box : box) (hits : hit array)
+    ((place, picture) : (int * int) * string array) : unit =
+  let (ahead, across) = seen_from t place in
   if ahead > one / 8 then begin
-    let size = scale * one / ahead / 2 in
-    let left = (width / 2) + (across * scale / ahead) - (size / 2) in
-    let last = min (columns - 1) ((left + size - 1) / column) in
-    for i = max 0 (left / column) to last do
-      if ahead < hits.(i).distance then begin
-        (* the picture's column that the middle of this one shows *)
-        let at = ((i * column) + (column / 2) - left) * 8 / size in
-        let at = max 0 (min 7 at) in
-        for row = 0 to 7 do
-          let top = (height / 2) + (size * row / 8) in
-          let h = (height / 2) + (size * (row + 1) / 8) - top in
-          match cup.(row).[at] with
-          | '#' -> box (i * column) top column h gold
-          | 'y' -> box (i * column) top column h Graphics.yellow
-          | _ -> ()
-        done
-      end
-    done
+    let wall = scale * one / ahead in
+    let w = wall * String.length picture.(0) / 16 in
+    let left = (width / 2) + (across * scale / ahead) - (w / 2) in
+    draw_picture box picture left ((height / 2) + (wall / 2)) w
+      (fun (i : int) -> ahead < hits.(i).distance)
+  end
+
+let standing (t : t) : ((int * int) * string array) list =
+  List.map (fun (place : int * int) -> (place, WolfensteinArt.cup)) t.treasures
+  @ (t.guards
+     |> List.map (fun (g : guard) ->
+            let picture =
+              if g.wounds >= 3 then WolfensteinArt.body
+              else if g.wait > reload - 3 then
+                WolfensteinArt.firing WolfensteinArt.guard
+              else WolfensteinArt.guard
+            in
+            (g.place, picture)))
+
+(* The gun, held in the middle, and red all around for a wound. *)
+let draw_fight (t : t) (box : box) : unit =
+  let w = 96 in
+  let gun = WolfensteinArt.gun in
+  let picture = if t.flash > 0 then WolfensteinArt.firing gun else gun in
+  if t.health > 0 then
+    draw_picture box picture ((width - w) / 2) height w (fun (_ : int) -> true);
+  if t.hurt > 0 || t.health = 0 then begin
+    let edge = 8 and c = Graphics.red in
+    box 0 0 width edge c;
+    box 0 (height - edge) width edge c;
+    box 0 0 edge height c;
+    box (width - edge) 0 edge height c
   end
 
 (* The map from above, 6 pixels a cell, with the end of each ray: the
@@ -468,7 +564,11 @@ let draw_map (t : t) (box : box) (hits : hit array) : unit =
     let far = hits.(i).distance in
     dot (t.x + (dx * far / one)) (t.y + (dy * far / one)) 1 Graphics.yellow
   done;
-  t.treasures |> List.iter (fun ((x, y) : int * int) -> dot x y 2 gold);
+  t.treasures |> List.iter (fun ((x, y) : int * int) ->
+      dot x y 2 WolfensteinArt.gold);
+  t.guards |> List.iter (fun (g : guard) ->
+      let (x, y) = g.place in
+      if g.wounds < 3 then dot x y 2 Graphics.green);
   dot t.x t.y 2 Graphics.red
 
 let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
@@ -490,18 +590,19 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   in
   (if t.textured then draw_textured else draw_walls) box hits;
   (* the nearest last, over the others *)
-  let distance ((x, y) : int * int) : int =
-    let dx = x - t.x and dy = y - t.y in
-    (dx * dx) + (dy * dy)
-  in
-  t.treasures
-  |> List.sort (fun (p : int * int) q -> compare (distance q) (distance p))
-  |> List.iter (draw_treasure t box hits);
+  standing t
+  |> List.sort (fun ((p, _) : (int * int) * string array) (q, _) ->
+         compare (far t q) (far t p))
+  |> List.iter (draw_standing t box hits);
+  draw_fight t box;
   if t.shows_map then draw_map t box hits;
   let says =
     if t.treasures = [] then "   all the treasures! r to play again"
-    else if t.found = 0 then "  arrows, m: map, t: textures"
-    else ""
+    else if t.health = 0 then "   you were shot! r to play again"
+    else
+      ", health " ^ string_of_int t.health
+      ^ ", bullets " ^ string_of_int t.bullets
+      ^ (if t.found = 0 then " (space, m, t, r)" else "")
   in
   Graphics.draw b r (Color Graphics.white)
     (Text (font, x0, r.top + 6,
@@ -515,22 +616,29 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
 
 (* An arrow held is noted, and the ticks do the rest. But under t-IX no
  * key is ever let go, and the walk would not stop: until a first
- * Release, each arrow typed is a step instead. *)
-let key (t : t) (k : char) : unit =
+ * Release, each arrow typed is a step instead. The result is whether to
+ * draw now: an arrow or a shot is drawn by the next tick, since a key
+ * held comes again faster than a slow machine draws. *)
+let key (t : t) (k : char) : bool =
   let hold (turning : int) (walking : int) : unit =
-    if not t.releases then step t turning walking
+    if not t.releases then begin
+      step t turning walking;
+      t.stepped <- true
+    end
     else if turning <> 0 then t.turning <- turning
     else t.walking <- walking
   in
   match Input.arrow k with
-  | Some Input.Left -> hold (-1) 0
-  | Some Input.Right -> hold 1 0
-  | Some Input.Up -> hold 0 1
-  | Some Input.Down -> hold 0 (-1)
+  | Some Input.Left -> hold (-1) 0; false
+  | Some Input.Right -> hold 1 0; false
+  | Some Input.Up -> hold 0 1; false
+  | Some Input.Down -> hold 0 (-1); false
   | None ->
-      if k = 'm' then t.shows_map <- not t.shows_map
+      if k = ' ' then fire t
+      else if k = 'm' then t.shows_map <- not t.shows_map
       else if k = 't' then t.textured <- not t.textured
-      else if k = 'r' then start t
+      else if k = 'r' then start t;
+      k = 'm' || k = 't' || k = 'r'
 
 let release (t : t) (k : char) : unit =
   t.releases <- true;
@@ -541,16 +649,19 @@ let release (t : t) (k : char) : unit =
   | Some Input.Down when t.walking < 0 -> t.walking <- 0
   | _ -> ()
 
-(* A tick draws the view again only when the eye moves. *)
+(* A tick draws the view again only when the eye moves, or when a guard
+ * acts. *)
 let update (t : t) (e : UI.event) : bool =
   match e with
-  | UI.Key k -> key t k; true
+  | UI.Key k -> key t k
   | UI.Release k -> release t k; false
   | UI.Tick ->
       let moves = t.turning <> 0 || t.walking <> 0 in
-      measure t moves;
       if moves then step t t.turning t.walking;
-      moves
+      let changes = fight t || moves || t.stepped in
+      t.stepped <- false;
+      measure t changes;
+      changes
   | UI.Press _ | UI.Drag _ -> false
 
 (* The game in a page is Edit.insert "Wolfenstein.element ()"; click it,
@@ -559,7 +670,9 @@ let update (t : t) (e : UI.event) : bool =
 let element (env : Cap.t) () : UI.element =
   let t =
     { audio = env.audio; clock = env.clock; x = 0; y = 0; angle = 0;
-      treasures = []; found = 0; turning = 0; walking = 0; releases = false;
+      treasures = []; found = 0; guards = []; health = 0; bullets = 0;
+      flash = 0; hurt = 0; turning = 0; walking = 0; releases = false;
+      stepped = false;
       shows_map = false; textured = true; ticked = Clock.millis env.clock;
       frames = 0; elapsed = 0; fps = 0 }
   in

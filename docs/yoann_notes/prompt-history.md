@@ -93051,3 +93051,19 @@ It kept the raspberry/ subfolder name so another board, such as a RISC-V one, co
 Claude proposed moving apps/office/ to office/ to match TinyOffice and micro/office, keeping mini-pim in apps/.
 It flagged about 118 outside files to update, and said to commit the pending mkfile change first.
 Claude also listed host-folder, compat, test and README inconsistencies, deferring them until after the two moves.
+
+------------------------------------------------------------------------
+
+## 2026-12-29 08:52
+
+**Yoann:**
+
+> we recently fixed CI but CI is still green in github apparently
+
+**Claude (summary):**
+
+Claude checked the GitHub runs and found the fix's build (5.5.1) failing with `Sheet_view.7: not an object`.
+Claude traced it to `lib_gui/examples` and `apps/office` compiling the same `Sheet_view.7` concurrently, 0.09 s apart.
+Claude found the top mkfile makes both wait for `games` but never orders them against each other, a race in the parallel build.
+Claude did a from-nothing build in a private copy: `make test` passed with 235 jobs, 0 failures, 1 skipped.
+Claude's manual `mini-mk` runs failed without `MKSHELL=mini-rc`, and the Makefile's `MINI=mini-` export resolved the rest.

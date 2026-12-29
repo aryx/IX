@@ -65,12 +65,16 @@ programs:V: ${DIRS:%=%.dir} examples
 # What a directory waits for: a program for the libraries (the
 # assembler's and the linker's among them, each with its program); and
 # seven for another directory's objects (mini-emacs: mini-ml's parser).
+# lib_gui/examples also waits for apps/office: both make Formula, Undo,
+# Sheet and Sheet_view in lib_playground's directories, and built at the
+# same time, one could read an object the other was still writing.
 # old: the assembler after the libraries, every program after it, and
 # mini-ar and mini-dotnet after the linker, for its objects
 ${DIRS:%=%.dir}:V: libs
 editors/emacs/hosts/tty.dir editors/emacs/hosts/draw.dir:V: languages/ml.dir
 utilities/calc/bc.dir:V: utilities/calc/dc.dir
 editors/drscheme.dir lib_gui/examples.dir apps/office.dir:V: games.dir
+lib_gui/examples.dir:V: apps/office.dir
 languages/smalltalk/hosts/draw.dir:V: languages/smalltalk.dir
 
 # (tiny-machine-jit, on the card for t-IX under m-IX: tiny/'s units. A

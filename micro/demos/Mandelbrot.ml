@@ -1,3 +1,4 @@
+(*s: micro/demos/Mandelbrot.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -19,6 +20,7 @@
 (* The set *)
 (*****************************************************************************)
 
+(*s: constants [[Mandelbrot]] fixed point *)
 (* u-ML has no floats: a number is an int that counts 8192ths. It is the
  * most that 30 bits allow: z is kept within 2 on each axis, and the
  * square of 2, 16384 * 16384, is 2 to the 28. *)
@@ -26,7 +28,9 @@ let bits : int = 13
 let one : int = 1 lsl bits
 
 let turns : int = 64  (* who stays for so many is said to be in the set *)
+(*e: constants [[Mandelbrot]] fixed point *)
 
+(*s: function [[Mandelbrot.escape]] *)
 (* [escape cx cy x y n]: the turns that z = x + iy makes in all before it
  * is farther than 2, n of them being done. *)
 let rec escape (cx : int) (cy : int) (x : int) (y : int) (n : int) : int =
@@ -37,38 +41,52 @@ let rec escape (cx : int) (cy : int) (x : int) (y : int) (n : int) : int =
     else
       escape cx cy (x2 - y2 + cx) ((((x * y) asr bits) * 2) + cy) (n + 1)
   end
+(*e: function [[Mandelbrot.escape]] *)
 
+(*s: constant [[Mandelbrot.colors]] *)
 (* The colours go around three times faster in blue than in red. *)
 let colors : int array =
   let wave (n : int) : int = 255 - (abs ((n mod 32) - 16) * 15) in
   Array.init (turns + 1) (fun (n : int) ->
       if n = turns then Graphics.black
       else Graphics.rgb (wave n) (wave (n * 2)) (wave (n * 3)))
+(*e: constant [[Mandelbrot.colors]] *)
 
 (*****************************************************************************)
 (* The picture *)
 (*****************************************************************************)
 
+(*s: constants [[Mandelbrot]] view *)
 let width : int = 512
 let height : int = 336
 let far : int = 48  (* the first view's step *)
+(*e: constants [[Mandelbrot]] view *)
 
+(*s: type [[Mandelbrot.t]] *)
 type t = {
   picture : Graphics.bitmap;
-  mutable x : int;  (* the point in the middle *)
+  mutable x : int;  (* the point in the middle, in 8192ths *)
   mutable y : int;
   mutable step : int;  (* from a pixel to the next; 1 is the closest *)
+  (*s: [[Mandelbrot.t]] fields, progress *)
   mutable square : int;  (* the squares being drawn, 0 when all is done *)
   mutable at : int;  (* the next one of them, by rows *)
+  (*e: [[Mandelbrot.t]] fields, progress *)
 }
+(*e: type [[Mandelbrot.t]] *)
 
+(*s: function [[Mandelbrot.restart]] *)
 let restart (t : t) (x : int) (y : int) (step : int) : unit =
+  (*s: [[Mandelbrot.restart()]] progress *)
+  t.square <- 16;
+  t.at <- 0;
+  (*e: [[Mandelbrot.restart()]] progress *)
   t.x <- x;
   t.y <- y;
-  t.step <- step;
-  t.square <- 16;
-  t.at <- 0
+  t.step <- step
+(*e: function [[Mandelbrot.restart]] *)
 
+(*s: function [[Mandelbrot.work]] *)
 (* The squares drawn until the turns made are enough for a tick. A square
  * whose corner is that of a larger one has its colour already. *)
 let work (t : t) : unit =
@@ -98,11 +116,13 @@ let work (t : t) : unit =
       t.square <- t.square / 2
     end
   done
+(*e: function [[Mandelbrot.work]] *)
 
 (*****************************************************************************)
 (* Its pane *)
 (*****************************************************************************)
 
+(*s: function [[Mandelbrot.update]] *)
 let update (t : t) (e : UI.event) : bool =
   match e with
   | UI.Press (r, x, y) ->
@@ -119,12 +139,16 @@ let update (t : t) (e : UI.event) : bool =
       if busy then work t;
       busy
   | UI.Key _ | UI.Release _ | UI.Drag _ -> false
+(*e: function [[Mandelbrot.update]] *)
 
+(*s: function [[Mandelbrot.draw]] *)
 let draw (t : t) (b : Graphics.bitmap) (_ : Font.t) (r : Graphics.rect)
     : unit =
   Graphics.draw b r (Color Graphics.black) (Box r);
   Graphics.copy t.picture b r
+(*e: function [[Mandelbrot.draw]] *)
 
+(*s: functions [[Mandelbrot]] element and view *)
 (* The picture in a page is Edit.insert "Mandelbrot.element ()". *)
 let element () : UI.element =
   let t =
@@ -137,3 +161,5 @@ let element () : UI.element =
 (* [view env] opens its pane. *)
 let view (_ : Cap.t) : unit =
   ignore (Panes.open_app "Mandelbrot" (element ()) Panes.Left)
+(*e: functions [[Mandelbrot]] element and view *)
+(*e: micro/demos/Mandelbrot.ml *)

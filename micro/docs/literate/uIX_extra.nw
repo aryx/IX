@@ -4867,6 +4867,157 @@ module Word = MachineWord
 <<functions [[Wolfenstein]] element and view>>
 @
 
+\subsection*{[[micro/games/Cave.ml]]}
+
+<<micro/games/Cave.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * A text adventure, after Colossal Cave Adventure (William Crowther,
+ * 1976, https://en.wikipedia.org/wiki/Colossal_Cave_Adventure). Its cave
+ * is the machine that it runs on: the player is a block of the heap
+ * that nothing points to, and must be reached from the stack before the
+ * collector comes (Heap).
+ *
+ *     Cave.view
+ *
+ * What the player does is a phrase, as everything in u-IX: Cave.north,
+ * Cave.take "lamp". The story shows the phrases that are of use where
+ * the player is, to click with the middle button, and a new command is
+ * a new function here. The same can be typed as in 1976, north or take
+ * lamp, then Return: the line is made the phrase (enter). So the game
+ * has no parser and no drawing of its own but its map's: the toplevel
+ * runs its commands and the pane of a shell shows its text.
+ *
+ * dropped:
+ * t-IX has no such game. Against the original: the score, the dwarves
+ * and the pirate, and its 140 rooms: here are 6.
+ *)
+
+(*****************************************************************************)
+(* The cave *)
+(*****************************************************************************)
+
+<<type [[Cave.room]]>>
+
+<<constants [[Cave]] special rooms>>
+
+<<constant [[Cave.rooms]]>>
+
+<<constant [[Cave.things]]>>
+
+(*****************************************************************************)
+(* The game *)
+(*****************************************************************************)
+
+<<type [[Cave.t]]>>
+
+<<constant [[Cave.game_]]>>
+
+<<constant [[Cave.prompt]]>>
+
+<<function [[Cave.say]]>>
+
+<<function [[Cave.phrase]]>>
+
+<<function [[Cave.ways]]>>
+
+<<function [[Cave.describe]]>>
+
+<<function [[Cave.moved]]>>
+
+<<function [[Cave.playing]]>>
+
+(*****************************************************************************)
+(* The phrases *)
+(*****************************************************************************)
+
+<<function [[Cave.go]]>>
+
+<<functions [[Cave]] directions>>
+
+<<function [[Cave.look]]>>
+
+<<function [[Cave.take]]>>
+
+<<function [[Cave.bag]]>>
+
+<<function [[Cave.hook]]>>
+
+(*****************************************************************************)
+(* The map *)
+(*****************************************************************************)
+
+<<constants [[Cave]] map>>
+
+<<function [[Cave.draw_map]]>>
+
+<<function [[Cave.map]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<function [[Cave.start]]>>
+
+<<function [[Cave.enter]]>>
+
+<<function [[Cave.view]]>>
+@
+
+\subsection*{[[micro/demos/Mandelbrot.ml]]}
+
+<<micro/demos/Mandelbrot.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The Mandelbrot set (Benoit Mandelbrot, 1980,
+ * https://en.wikipedia.org/wiki/Mandelbrot_set): the points c of the
+ * plane from which z = z * z + c, starting at 0, never goes far. They
+ * are black; the colour of another is how many turns it took to leave.
+ *
+ *     Mandelbrot.view
+ *
+ * A click looks twice closer there, z twice farther, and r starts again.
+ *
+ * The picture comes as squares of 16 pixels, then of 8, 4, 2 and 1, a
+ * part at each tick: it is there at once, and gets sharper, and the
+ * rest of the system goes on meanwhile.
+ *)
+
+(*****************************************************************************)
+(* The set *)
+(*****************************************************************************)
+
+<<constants [[Mandelbrot]] fixed point>>
+
+<<function [[Mandelbrot.escape]]>>
+
+<<constant [[Mandelbrot.colors]]>>
+
+(*****************************************************************************)
+(* The picture *)
+(*****************************************************************************)
+
+<<constants [[Mandelbrot]] view>>
+
+<<type [[Mandelbrot.t]]>>
+
+<<function [[Mandelbrot.restart]]>>
+
+<<function [[Mandelbrot.work]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<function [[Mandelbrot.update]]>>
+
+<<function [[Mandelbrot.draw]]>>
+
+<<functions [[Mandelbrot]] element and view>>
+@
+
 %******************************************************************************
 \section{[[micro/examples/]]}
 %******************************************************************************

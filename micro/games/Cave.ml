@@ -1,3 +1,4 @@
+(*s: micro/games/Cave.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -26,6 +27,7 @@
 (* The cave *)
 (*****************************************************************************)
 
+(*s: type [[Cave.room]] *)
 type room = {
   name : string;
   short : string;  (* on the map *)
@@ -34,11 +36,15 @@ type room = {
   text : string;
   exits : (string * int) list;  (* a direction, and the room there *)
 }
+(*e: type [[Cave.room]] *)
 
+(*s: constants [[Cave]] special rooms *)
 let hall : int = 1
 let disk : int = 4
 let stack : int = 5
+(*e: constants [[Cave]] special rooms *)
 
+(*s: constant [[Cave.rooms]] *)
 let rooms : room array =
   [
     { name = "The free plain"; short = "plain"; at = (1, 2);
@@ -83,17 +89,21 @@ let rooms : room array =
         ^ "what the stack points to will live.";
       exits = [ ("up", 1) ] };
   ] |> Array.of_list
+(*e: constant [[Cave.rooms]] *)
 
+(*s: constant [[Cave.things]] *)
 (* The things: where each lies at the start, and what it is. *)
 let things : (string * int * string) list =
   [ ("lamp", 3, "a lamp, made of a few lit pixels");
     ("key", 2, "a key, a capability that a dead block still held");
     ("pointer", 4, "a pointer, a long thread with a hook at its end") ]
+(*e: constant [[Cave.things]] *)
 
 (*****************************************************************************)
 (* The game *)
 (*****************************************************************************)
 
+(*s: type [[Cave.t]] *)
 type t = {
   pane : Panes.pane;
   mutable room : int;
@@ -101,12 +111,18 @@ type t = {
   mutable bag : string list;
   mutable moves : int;  (* those left before the collector; 0: it came *)
 }
+(*e: type [[Cave.t]] *)
 
+(*s: constant [[Cave.game_]] *)
 (* The game last opened, which the phrases play. *)
 let game_ : t option ref = ref None
+(*e: constant [[Cave.game_]] *)
 
+(*s: constant [[Cave.prompt]] *)
 let prompt : string = "> "
+(*e: constant [[Cave.prompt]] *)
 
+(*s: function [[Cave.say]] *)
 (* [say t s]: s, with Markdown's marks for its styles, at the story's
  * end, then a new prompt. The marks give the colours: a heading is
  * blue, a phrase green, a warning red (TextView.ink). *)
@@ -122,15 +138,21 @@ let say (t : t) (s : string) : unit =
   t.pane.body.caret <- Texts.length text;
   TextView.reveal t.pane.body (Texts.length text);
   Panes.repaint ()
+(*e: function [[Cave.say]] *)
 
+(*s: function [[Cave.phrase]] *)
 let phrase (s : string) : string = "`Cave." ^ s ^ "`"
+(*e: function [[Cave.phrase]] *)
 
+(*s: function [[Cave.ways]] *)
 let ways (t : t) : string =
   let exits = rooms.(t.room).exits in
   "\nYou can go "
   ^ String.concat " "
       (List.map (fun ((way, _) : string * int) -> phrase way) exits)
+(*e: function [[Cave.ways]] *)
 
+(*s: function [[Cave.describe]] *)
 (* The room, with a phrase for each thing and each way. *)
 let describe (t : t) : string =
   let r = rooms.(t.room) in
@@ -145,7 +167,9 @@ let describe (t : t) : string =
        "\nYou hold the pointer: " ^ phrase "hook"
      else "")
   ^ ways t
+(*e: function [[Cave.describe]] *)
 
+(*s: function [[Cave.moved]] *)
 (* A move made, and what happened said, unless the collector comes. *)
 let moved (t : t) (audio : Cap.audio) (s : string) : unit =
   t.moves <- t.moves - 1;
@@ -164,7 +188,9 @@ let moved (t : t) (audio : Cap.audio) (s : string) : unit =
       ^ string_of_int t.moves ^ " moves before the collector.*")
   end
   else say t s
+(*e: function [[Cave.moved]] *)
 
+(*s: function [[Cave.playing]] *)
 (* The game, for a phrase that plays: none does once it is over. *)
 let playing () : t =
   match !game_ with
@@ -172,14 +198,15 @@ let playing () : t =
   | Some t ->
       if t.moves <= 0 then failwith "Cave: the game is over, Cave.start";
       t
+(*e: function [[Cave.playing]] *)
 
 (*****************************************************************************)
 (* The phrases *)
 (*****************************************************************************)
 
+(*s: function [[Cave.go]] *)
 (* They take env as the views do, so that the toplevel gives it, and the
  * phrase is only the name: Cave.north. *)
-
 let go (env : Cap.t) (way : string) : unit =
   let t = playing () in
   match List.assoc_opt way rooms.(t.room).exits with
@@ -194,16 +221,22 @@ let go (env : Cap.t) (way : string) : unit =
       t.room <- r;
       if not (List.mem r t.been) then t.been <- r :: t.been;
       moved t env.audio (describe t)
+(*e: function [[Cave.go]] *)
 
+(*s: functions [[Cave]] directions *)
 let north (env : Cap.t) : unit = go env "north"
 let south (env : Cap.t) : unit = go env "south"
 let east (env : Cap.t) : unit = go env "east"
 let west (env : Cap.t) : unit = go env "west"
 let up (env : Cap.t) : unit = go env "up"
 let down (env : Cap.t) : unit = go env "down"
+(*e: functions [[Cave]] directions *)
 
+(*s: function [[Cave.look]] *)
 let look (_ : Cap.t) : unit = let t = playing () in say t (describe t)
+(*e: function [[Cave.look]] *)
 
+(*s: function [[Cave.take]] *)
 let take (env : Cap.t) (thing : string) : unit =
   let t = playing () in
   let here ((name, at, _) : string * int * string) : bool =
@@ -215,13 +248,17 @@ let take (env : Cap.t) (thing : string) : unit =
     moved t env.audio ("You take the **" ^ thing ^ "**." ^ ways t)
   end
   else say t "There is no such thing here."
+(*e: function [[Cave.take]] *)
 
+(*s: function [[Cave.bag]] *)
 let bag (_ : Cap.t) : unit =
   let t = playing () in
   say t
     (if t.bag = [] then "You have nothing."
      else "You have: **" ^ String.concat "**, **" t.bag ^ "**.")
+(*e: function [[Cave.bag]] *)
 
+(*s: function [[Cave.hook]] *)
 (* The end that one wants. *)
 let hook (env : Cap.t) : unit =
   let t = playing () in
@@ -238,14 +275,18 @@ let hook (env : Cap.t) : unit =
       ^ "copies you to the other half, and writes your new address on the "
       ^ "hook.\n\n**You are alive!** " ^ phrase "start" ^ " to play again")
   end
+(*e: function [[Cave.hook]] *)
 
 (*****************************************************************************)
 (* The map *)
 (*****************************************************************************)
 
+(*s: constants [[Cave]] map *)
 let cell_w : int = 88
 let cell_h : int = 44
+(*e: constants [[Cave]] map *)
 
+(*s: function [[Cave.draw_map]] *)
 (* The rooms seen, each in its colour, the player's framed in red, and
  * the ways that leave them. *)
 let draw_map (t : t) (b : Graphics.bitmap) (font : Font.t)
@@ -282,7 +323,9 @@ let draw_map (t : t) (b : Graphics.bitmap) (font : Font.t)
       fill Graphics.black
         (Text (font, x + ((w - Graphics.text_width room.short) / 2),
                y + ((h - Font.height) / 2), room.short)))
+(*e: function [[Cave.draw_map]] *)
 
+(*s: function [[Cave.map]] *)
 (* The map is an element in the story, and always shows the game as it
  * is now, even when it is far up in the text. *)
 let map (_ : Cap.t) : unit =
@@ -295,11 +338,13 @@ let map (_ : Cap.t) : unit =
   Texts.insert text (Texts.length text) "\n";
   Texts.insert_element text (Texts.length text) "Cave.map" element;
   say t ""
+(*e: function [[Cave.map]] *)
 
 (*****************************************************************************)
 (* Its pane *)
 (*****************************************************************************)
 
+(*s: function [[Cave.start]] *)
 let start (_ : Cap.t) : unit =
   match !game_ with
   | None -> failwith "Cave: no game, Cave.view opens one"
@@ -315,7 +360,9 @@ let start (_ : Cap.t) : unit =
         ^ "Click a green phrase with the middle button, or type it: north, "
         ^ "take lamp.\nAnywhere: " ^ phrase "look" ^ " " ^ phrase "bag" ^ " "
         ^ phrase "map" ^ "\n\n" ^ describe t)
+(*e: function [[Cave.start]] *)
 
+(*s: function [[Cave.enter]] *)
 (* A line typed: its first word the phrase's function, the others its
  * argument. The phrase writes the story itself, so there is no answer
  * for the pane to add, but for a line that is no phrase. *)
@@ -345,8 +392,12 @@ let enter (line : string) : string =
         if String.starts_with "- :" result then ""
         else "\n" ^ result ^ "\n" ^ prompt
       end
+(*e: function [[Cave.enter]] *)
 
+(*s: function [[Cave.view]] *)
 let view (env : Cap.t) : unit =
   let pane = Panes.open_shell "Cave" (Texts.create "") enter in
   game_ := Some { pane; room = 0; been = []; bag = []; moves = 0 };
   start env
+(*e: function [[Cave.view]] *)
+(*e: micro/games/Cave.ml *)

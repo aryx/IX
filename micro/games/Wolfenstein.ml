@@ -517,57 +517,14 @@ let draw_background (box : box) : unit =
   box 0 (height / 2) width (height / 2) ground
 (*e: function [[Wolfenstein.draw_background]] *)
 
-(*s: function [[Wolfenstein.draw_face]] *)
-(* The columns from first to last, all of one colour c, whose walls go up
- * and down from the middle of the view by the lengths of halves; the
- * part up to drawn is there already. What all these columns have is
- * drawn as two wide boxes, one above the middle and one below, then
- * the same is done on each side of the lowest column:
- *
- *            ____
- *        ___|    |      two columns on the left of the lowest, and
- *     __|   |    |__    one on its right, are higher than it
- *     __|___|____|__|_  <- drawn
- *)
-let rec draw_face (box : box) (halves : int array) (c : int) (first : int)
-    (last : int) (drawn : int) : unit =
-  if first <= last then begin
-    let lowest = ref first in
-    for i = first + 1 to last do
-      if halves.(i) < halves.(!lowest) then lowest := i
-    done;
-    let half = halves.(!lowest) in
-    if half > drawn then begin
-      let x = first * column and w = (last + 1 - first) * column in
-      box x ((height / 2) - half) w (half - drawn) c;
-      box x ((height / 2) + drawn) w (half - drawn) c
-    end;
-    draw_face box halves c first (!lowest - 1) half;
-    draw_face box halves c (!lowest + 1) last half
-  end
-(*e: function [[Wolfenstein.draw_face]] *)
-
 (*s: function [[Wolfenstein.draw_walls]] *)
-(* The walls, each column as high as it is near.
- *
- * opti: the columns of one colour that touch are drawn together
- * (draw_face), since a box costs by its rows much more than by its
- * width (Stdlib.fill_bytes_).
- * A frame of a turn runs 73% fewer instructions.
- * old: a box for each column *)
+(* The walls, each column as high as it is near, half of it above the
+ * middle of the view and half below. *)
 let draw_walls (box : box) (hits : hit array) : unit =
   draw_background box;
-  let halves =
-    Array.init columns (fun (i : int) ->
-        min (height / 2) (scale * one / 2 / hits.(i).distance))
-  in
-  let first = ref 0 in
   for i = 0 to columns - 1 do
-    let c = color hits.(i) in
-    if i = columns - 1 || color hits.(i + 1) <> c then begin
-      draw_face box halves c !first i 0;
-      first := i + 1
-    end
+    let half = min (height / 2) (scale * one / 2 / hits.(i).distance) in
+    box (i * column) ((height / 2) - half) column (2 * half) (color hits.(i))
   done
 (*e: function [[Wolfenstein.draw_walls]] *)
 

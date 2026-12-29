@@ -4836,8 +4836,6 @@ module Word = MachineWord
 
 <<function [[Wolfenstein.draw_background]]>>
 
-<<function [[Wolfenstein.draw_face]]>>
-
 <<function [[Wolfenstein.draw_walls]]>>
 
 <<function [[Wolfenstein.texture]]>>

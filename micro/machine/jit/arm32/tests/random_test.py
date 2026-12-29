@@ -13,7 +13,7 @@ compiled code never has: shifts by any number, the stack's words read
 and written by their addresses, addresses that are not a word's or are
 out of the memory (the fault said, and its pc, must be the same), and
 writes into the body itself, by STORE, STOREB and the copier (devices 8
-and 9), which copies and fills any bytes too. Half of the programs run
+to 10), which copies and fills any bytes too. Half of the programs run
 under the timer's trap, set again by its handler for 8 to 2000
 instructions: it hashes the pc and the sp it finds, written at the end,
 so that the JIT must stop at the very instruction the interpreter does;
@@ -75,7 +75,7 @@ def body(r):
         if faults and r.random() < 0.3:
             n = r.choice([-1, -4, 0x100000, 0x3fffffff])
         at = lambda k: ["CONST data", f"ADD {k}"] if k else ["CONST data"]
-        how = r.randrange(5)
+        how = r.randrange(6)
         depth += 1
         if how == 0:
             out.extend(device(9, n, [f"LOCAL {r.randrange(LOCALS)}"], at(a)))
@@ -86,6 +86,11 @@ def body(r):
             out.extend(device(8, 4 * r.randrange(LOCALS + 1),
                               ["FP", f"SUB {4 * LOCALS}"],
                               at(4 * r.randrange(4))))
+        elif how == 3:
+            # a box of a few rows, or one of a wrong size
+            box = n if n < 0 or n > 60 else r.randrange(5) << 12 | n % 13
+            out.extend(device(10, box, [f"CONST {r.randrange(13 << 8)}"],
+                              at(a)))
         else:
             d = number() or (0 if faults else 1)
             out.extend([f"LOCAL {r.randrange(LOCALS)}", f"CONST {d}",

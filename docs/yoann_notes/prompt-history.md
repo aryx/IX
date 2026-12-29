@@ -93152,3 +93152,18 @@ Claude's reply was a short acknowledgement, with no status on the run yet.
 **Yoann:**
 
 > ok let's do 1. let's do 3. and 5.
+
+------------------------------------------------------------------------
+
+## 2026-12-29 10:18
+
+**Yoann:**
+
+> still not done?
+
+**Claude (summary):**
+
+Claude reported that the build job passed on OCaml 5.5.1 (the one the race broke last time).
+Claude reported that the build job also passed on OCaml 4.14.2.
+Claude said the test-all job was still running, with recent failing runs taking up to about 40 minutes.
+Claude said that if test-all passes, CI is green, and it would keep watching and report back.

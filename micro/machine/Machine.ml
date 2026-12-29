@@ -327,6 +327,15 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
         fail Address "bad address";
       if dev = 8 then Word.blit m.mem a b n else Word.fill m.mem b n a;
       0
+  (* a box: its width and its rows, the byte and the way to the next row *)
+  | 10, op ->
+      let n = op land 0xfff and rows = op lsr 12 and stride = a asr 8 in
+      let left = Word.size m.mem - b - n in
+      if op < 0 || stride < n || b < 0 || left < 0
+         || rows - 1 > left / max 1 stride then
+        fail Address "bad address";
+      for y = 0 to rows - 1 do Word.fill m.mem (b + (y * stride)) n a done;
+      0
   (*e: [[Machine.io()]] cases, copier *)
   | _ -> fail Other ("no device " ^ string_of_int dev ^ ", " ^ string_of_int op)
 (*e: function [[Machine.io]] *)

@@ -839,9 +839,9 @@ lines does not include the comment at the top of each file.
 \toprule
 {\bf Function} & {\bf Ch.} & {\bf Files} & {\bf LOC} \\
 \otoprule
-the machine & \ref{chap:machine} & [[machine/]] [[Opcode]] [[Machine]] & 579 \\
+the machine & \ref{chap:machine} & [[machine/]] [[Opcode]] [[Machine]] & 588 \\
 examples & \ref{chap:overview} & [[examples/]] [[Hello]] [[Counter]] [[Ball]] [[Echo]] & 95 \\
-core library & \ref{chap:library} & [[lib/]] [[Stdlib]] [[Char]] [[List]] [[String]] [[Bytes]] [[Array]] [[Buffer]] [[Hashtbl]] & 667 \\
+core library & \ref{chap:library} & [[lib/]] [[Stdlib]] [[Char]] [[List]] [[String]] [[Bytes]] [[Array]] [[Buffer]] [[Hashtbl]] & 682 \\
 \midrule
 syntax trees & \ref{chap:ast} & [[compiler/]] [[Tree]] & 63 \\
 lexer & \ref{chap:lexing} & [[compiler/]] [[Lexer]] & 215 \\
@@ -858,7 +858,7 @@ loader & \ref{chap:loader} & [[compiler/]] [[Sources]] [[kernel/image/]] [[Load]
 running a phrase & \ref{chap:toplevel} & [[kernel/image/]] [[Toplevel]] [[kernel/]] [[Command]] & 210 \\
 boot & \ref{chap:boot} & [[kernel/image/]] [[Boot]] & 49 \\
 \midrule
-drawing, font & \ref{chap:graphics} & [[graphics/]] [[Font]] [[Graphics]] & 289 \\
+drawing, font & \ref{chap:graphics} & [[graphics/]] [[Font]] [[Graphics]] & 291 \\
 texts, their formats & \ref{chap:documents} & [[ui/]] [[Texts]] [[Markdown]] [[Syntax]] & 386 \\
 a text on the screen & \ref{chap:textview} & [[ui/]] [[TextView]] & 350 \\
 panes, editing & \ref{chap:panes} & [[ui/]] [[UI]] [[Panes]] [[Edit]] & 297 \\
@@ -873,12 +873,12 @@ shell, commands & \ref{chap:shell} & [[apps/]] [[Shell]] [[Utils]] [[system/]] [
 version control & \ref{chap:vcs} & [[apps/]] [[Vcs]] & 108 \\
 small applications & \ref{chap:calc} & [[apps/]] [[Calc]] [[Time]] [[Music]] & 355 \\
 office & \ref{chap:office} & [[office/]] [[Sheet]] [[Chart]] [[Paint]] [[Word]] [[Slides]] [[Office]] & 846 \\
-games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wolfenstein]] [[WolfensteinArt]] [[Cave]] & 1778 \\
+games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wolfenstein]] [[WolfensteinArt]] [[Cave]] & 1737 \\
 a demo & \ref{chap:games} & [[demos/]] [[Mandelbrot]] & 123 \\
 \midrule
 profiling & \ref{chap:profiling} & [[kernel/]] [[Usage]] [[apps/]] [[Memory]] & 227 \\
 \otoprule
-Total & & & 12197 \\
+Total & & & 12182 \\
 \bottomrule
 \end{tabular}
 }
@@ -1423,7 +1423,7 @@ of the exceptions, the collector, and the threads needs them:
 
 \section{The devices}
 
-A processor alone is of no use, since it cannot say what it computed. The machine has ten small
+A processor alone is of no use, since it cannot say what it computed. The machine has eleven small
 {devices}:
 \begin{center}
 {\small
@@ -1441,6 +1441,7 @@ A processor alone is of no use, since it cannot say what it computed. The machin
 7 & speaker & play samples \\
 8 & copier & copy bytes from one place of the memory to another \\
 9 & copier & fill a place of the memory with a byte \\
+10 & copier & fill a box, that is the same part of several rows \\
 \bottomrule
 \end{tabular}
 }
@@ -1755,7 +1756,7 @@ plays music must always be a little in advance, and this number tells it by how 
 
 Finally, the copier moves many bytes at once. In a real machine this is the job
 of a {DMA} (direct memory access) controller. A loop in u-ML takes several
-instructions for each byte, and a screen has 786~432 of them:
+instructions for each byte, and a screen has 786~432 of them. The last operation fills a box in a picture. It needs five numbers and a message has only three, so two of them contain two numbers:
 
 <<[[Machine.io()]] cases, copier>>=
 (* (the copier's operation is the number of bytes) *)
@@ -1764,6 +1765,15 @@ instructions for each byte, and a screen has 786~432 of them:
     if b < 0 || from < 0 || n < 0 || n > Word.size m.mem - max b from then
       fail Address "bad address";
     if dev = 8 then Word.blit m.mem a b n else Word.fill m.mem b n a;
+    0
+(* a box: its width and its rows, the byte and the way to the next row *)
+| 10, op ->
+    let n = op land 0xfff and rows = op lsr 12 and stride = a asr 8 in
+    let left = Word.size m.mem - b - n in
+    if op < 0 || stride < n || b < 0 || left < 0
+       || rows - 1 > left / max 1 stride then
+      fail Address "bad address";
+    for y = 0 to rows - 1 do Word.fill m.mem (b + (y * stride)) n a done;
     0
 @
 
@@ -2946,6 +2956,8 @@ let fill (b : bytes) (at : int) (n : int) (c : char) : unit =
   if at < 0 || n < 0 || at + n > length b then
     invalid_arg "Bytes.fill"
   else fill_bytes_ (magic_ b) at n (magic_ c)
+
+<<function [[Bytes.fill_rows]]>>
 
 (* The n bytes of a from i copied to b from j; a may be b. *)
 let blit (a : bytes) (i : int) (b : bytes) (j : int) (n : int) : unit =
@@ -10714,12 +10726,13 @@ The main function is almost the pipeline of the figure, in one line:
 <<function [[Graphics.draw]]>>=
 (* The shape s painted with p onto b, within r.
  *
- * opti: a box of one colour is clipped once, not at each row, and its
- * rows are then filled; a frame is four such boxes. Through the stages,
- * each row of a box called two closures and made others, which was two
- * thirds of the instructions of a game's frame, and most of what it
- * allocated. A frame of Breakout, Snake or Platformer now runs 72% to
- * 80% fewer instructions.
+ * opti: a box of one colour is clipped once, not at each row; a frame is
+ * four such boxes. Through the stages, each row of a box called two
+ * closures and made others, which was two thirds of the instructions of
+ * a game's frame, and most of what it allocated. A frame of Breakout,
+ * Snake or Platformer ran 72% to 80% fewer instructions. Then the
+ * machine fills the rows, all in one message (Bytes.fill_rows): a frame
+ * of Wolfenstein runs 64% fewer again.
  * old: spans s (clip r (paint b p)), for every shape *)
 let rec draw (b : bitmap) (r : rect) (p : paint) (s : shape) : unit =
   let r =
@@ -10730,10 +10743,11 @@ let rec draw (b : bitmap) (r : rect) (p : paint) (s : shape) : unit =
   | Box q, Color c ->
       let left = max r.left q.left in
       let n = min r.right q.right - left in
-      if n > 0 then
-        for y = max r.top q.top to min r.bottom q.bottom - 1 do
-          Bytes.fill b.pixels ((y * b.width) + left) n (Char.chr c)
-        done
+      let top = max r.top q.top in
+      let rows = min r.bottom q.bottom - top in
+      if n > 0 && rows > 0 then
+        Bytes.fill_rows b.pixels ((top * b.width) + left) n rows b.width
+          (Char.chr c)
   | Frame q, Color _ ->
       draw b r p (Box { q with bottom = q.top + 1 });
       draw b r p (Box { q with top = q.bottom - 1 });
@@ -10747,6 +10761,28 @@ a function of the same type, and [[spans s]] calls the result. No list of spans 
 
 You can see that the boxes and the frames do not use it. This is an optimization. A box is by far the most frequent shape, for the backgrounds and in the games, and its
 rows all have the same ends, so it is clipped once. The simple version is in the comment.
+
+The rows are filled by the machine, with one message for the whole box:
+
+<<function [[Bytes.fill_rows]]>>=
+(* u-IX's own, not in OCaml's Bytes: n bytes become c in each of the rows,
+ * the first from at, each stride bytes after the one before; n is at
+ * most 4095. *)
+let fill_rows (b : bytes) (at : int) (n : int) (rows : int) (stride : int)
+    (c : char) : unit =
+  if at < 0 || n < 0 || n > 0xfff || rows < 1 || stride < n
+     || at + ((rows - 1) * stride) + n > length b then
+    invalid_arg "Bytes.fill_rows"
+  else
+    let _ =
+      io_ 10 ((rows lsl 12) lor n) ((stride lsl 8) lor magic_ c)
+        (addr_ b + 4 + at)
+    in
+    ()
+@
+
+The graphics cards of the 1980s had the same operation, in a circuit called a {blitter}, and for the same reason. The expensive part is not to write the pixels, it is to ask. Before, [<Graphics.draw()>] had a loop with a call to [<Bytes.fill()>] for each row. The images of the game of
+Section~\ref{sec:wolfenstein}, where the boxes are 4 pixels wide, needed 2.8 times more instructions.
 
 \subsection{Painting}
 
@@ -18460,72 +18496,21 @@ let draw_background (box : box) : unit =
   box 0 (height / 2) width (height / 2) ground
 @
 
-The upper half is the ceiling, and the lower half the ground. The walls hide a part of both. The simplest code draws a box for each column:
-\begin{vdiagram}
-  for i = 0 to columns - 1 do
-    let h = min height (scale * one / hits.(i).distance) in
-    box (i * column) ((height - h) / 2) column h (color hits.(i))
-  done
-\end{vdiagram}
-
-This was the first version of the function, and it works. The final version draws the same image but it is longer, because it is faster:
+The upper half is the ceiling, and the lower half the ground. The walls hide a part of both, with a box for each column:
 
 <<function [[Wolfenstein.draw_walls]]>>=
-(* The walls, each column as high as it is near.
- *
- * opti: the columns of one colour that touch are drawn together
- * (draw_face), since a box costs by its rows much more than by its
- * width (Stdlib.fill_bytes_).
- * A frame of a turn runs 73% fewer instructions.
- * old: a box for each column *)
+(* The walls, each column as high as it is near, half of it above the
+ * middle of the view and half below. *)
 let draw_walls (box : box) (hits : hit array) : unit =
   draw_background box;
-  let halves =
-    Array.init columns (fun (i : int) ->
-        min (height / 2) (scale * one / 2 / hits.(i).distance))
-  in
-  let first = ref 0 in
   for i = 0 to columns - 1 do
-    let c = color hits.(i) in
-    if i = columns - 1 || color hits.(i + 1) <> c then begin
-      draw_face box halves c !first i 0;
-      first := i + 1
-    end
+    let half = min (height / 2) (scale * one / 2 / hits.(i).distance) in
+    box (i * column) ((height / 2) - half) column (2 * half) (color hits.(i))
   done
 @
 
-To fill a box, [[Graphics]] goes from one row to the next, and each row has a cost even if it is very short. With columns of 4 pixels, a large part of the time is spent there. So it is better to draw a few wide boxes than many narrow ones. The columns that see
-the same wall have the same color and almost the same height, and [[draw_face]] draws first the rectangle that they have in common. The rest is on the two sides of the lowest column, and is smaller, so the function calls itself for each side:
-
-<<function [[Wolfenstein.draw_face]]>>=
-(* The columns from first to last, all of one colour c, whose walls go up
- * and down from the middle of the view by the lengths of halves; the
- * part up to drawn is there already. What all these columns have is
- * drawn as two wide boxes, one above the middle and one below, then
- * the same is done on each side of the lowest column:
- *
- *            ____
- *        ___|    |      two columns on the left of the lowest, and
- *     __|   |    |__    one on its right, are higher than it
- *     __|___|____|__|_  <- drawn
- *)
-let rec draw_face (box : box) (halves : int array) (c : int) (first : int)
-    (last : int) (drawn : int) : unit =
-  if first <= last then begin
-    let lowest = ref first in
-    for i = first + 1 to last do
-      if halves.(i) < halves.(!lowest) then lowest := i
-    done;
-    let half = halves.(!lowest) in
-    if half > drawn then begin
-      let x = first * column and w = (last + 1 - first) * column in
-      box x ((height / 2) - half) w (half - drawn) c;
-      box x ((height / 2) + drawn) w (half - drawn) c
-    end;
-    draw_face box halves c first (!lowest - 1) half;
-    draw_face box halves c (!lowest + 1) last half
-  end
-@
+An image contains 128 of these boxes, and only a few instructions are necessary for each, because the machine fills their rows (see [<Bytes.fill_rows()>]). It was not always so. When [[Graphics]] filled a box one row after the other, this function had a second version, much longer, that looked for
+the columns with the same color, and drew them together with a few wide boxes. Once the general cause was fixed, the simple version executed fewer instructions than the long one.
 
 The function [[draw]] puts everything together. It casts all the rays, then draws from the farthest to the nearest: the background, the walls, and what comes later in this section:
 
@@ -18867,7 +18852,7 @@ let draw_strip (box : box) (i : int) (top : int) (h : int)
   done
 @
 
-The points of the picture that have the same letter and touch make a single box, for the same reason as in [[draw_face]]. Each border is computed from the top, by [[top + (h * row / rows)]], and not by adding the height of a point many times. So the errors of the divisions do not accumulate, and there is no hole between two boxes.
+The points of the picture that have the same letter and touch make a single box, since each box is a message to the machine. Each border is computed from the top, by [[top + (h * row / rows)]], and not by adding the height of a point many times. So the errors of the divisions do not accumulate, and there is no hole between two boxes.
 
 A whole picture is a series of strips. The argument [[shown]] says in which columns of the screen it is visible:
 
@@ -19074,7 +19059,7 @@ let draw_textured (box : box) (hits : hit array) : unit =
   done
 @
 
-When a wall is very near, the strip is much higher than the view, and the clipping of [[Graphics]] cuts it. This version is slower than the flat one, because the wide boxes of [[draw_face]] are not possible anymore. Each column has its own colors.
+When a wall is very near, the strip is much higher than the view, and the clipping of [[Graphics]] cuts it. This version is slower than the flat one, because a column is not one box anymore, but many small ones.
 
 \subsection{The guards}
 
@@ -20668,7 +20653,7 @@ Here is the beginning of the profile of the start of \uix:
     23417009   2.8% List.mem
 \end{vdiagram}
 
-The start is the compilation of 63 modules, and a compiler spends its time looking for names in tables. This is what you see here: strings are hashed and compared. There is no function to optimize that would change everything. Now a game, [[games/Wolfenstein.ml]], while the player turns for two seconds in the labyrinth:
+The start is the compilation of 63 modules, and a compiler spends its time looking for names in tables. This is what you see here: strings are hashed and compared. There is no function to optimize that would change everything. Now a game, [[games/Wolfenstein.ml]], while the player turns for two seconds in the labyrinth, before the machine could fill a box (see [<Bytes.fill_rows()>]):
 \begin{vdiagram}
   micro-machine: 264320194 instructions, by function (3683 names)
     97684415  37.0% Stdlib.fill_bytes_
@@ -20678,7 +20663,7 @@ The start is the compilation of 63 modules, and a compiler spends its time looki
     11651360   4.4% Wolfenstein.draw_strip
 \end{vdiagram}
 
-This profile is very different. The game itself, with its rays and its tables of sines, is small. Two thirds of the instructions fill rows of pixels, for the boxes with which the walls are made. So nothing can be gained in the game, except by drawing fewer boxes. Most of the comments that start with [[opti:]] in this book come from such a reading.
+This profile is very different. The game itself, with its rays and its tables of sines, is small. Two thirds of the instructions fill rows of pixels, for the boxes with which the walls are made. So nothing can be gained in the game, except by drawing fewer boxes. But each of these rows was a message to the copier, or a loop. This profile is the reason why the copier now fills a whole box with one message, and the same two seconds take 93 million instructions. Most of the comments that start with [[opti:]] in this book come from such a reading.
 
 \section{The heap, seen from inside}
 

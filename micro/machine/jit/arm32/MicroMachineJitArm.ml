@@ -215,20 +215,26 @@ let rec native (j : jit) (m : Machine.t) : unit =
  * on the first it steps as well; but a device's call is made once, and
  * its outcome copied: the registers, its answer, at the message's
  * address + 12, and the memory it may have written (a disk's sector, a
- * packet, at one of its two arguments). *)
+ * packet, at one of its two arguments; the copier's box, all its rows,
+ * from the second). *)
 exception Posted of int
 
 let step_twin (twin : Machine.t) (m : Machine.t) : unit =
   try Machine.step twin
   with Posted a ->
     let args = [ Word.load twin.mem a; Word.load twin.mem (a + 4) ] in
+    let op = Word.load twin.mem (a + 8) and dev = Word.load twin.mem (a + 12) in
     twin.pc <- m.pc; twin.sp <- m.sp; twin.fp <- m.fp;
     twin.floor <- m.floor; twin.vector <- m.vector;
     twin.refuge <- m.refuge; twin.timer <- m.timer;
     Word.store twin.mem (a + 12) (Word.load m.mem (a + 12));
-    List.iter (fun a ->
-      if a >= 0 && a + 2048 <= m.limit then
-        Word.of_string (Word.sub m.mem a 2048) 0 twin.mem a 2048) args
+    let copy (a : int) (n : int) : unit =
+      if a >= 0 && a + n <= m.limit then
+        Word.of_string (Word.sub m.mem a n) 0 twin.mem a n in
+    List.iter (fun a -> copy a 2048) args;
+    if dev = 10 && op > 0 then
+      copy (List.nth args 0)
+        ((((op lsr 12) - 1) * (List.nth args 1 asr 8)) + (op land 0xfff))
 
 let rec list (j : jit) (pc : int) (last : int) : unit =
   match T.decode j.mem j.limit pc with

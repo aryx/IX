@@ -154,6 +154,41 @@ overview". So the next chapters follow it:
 12. A session that edits a marked file leaves the marks alone and runs
     `sync`. `micro/README.md` says so.
 
+## Step 5: the author's review
+
+The author reads the book and writes `%yoann:` lines in it, each one next
+to the text it is about. Claude answers them one at a time. This can stop
+and start again anywhere, in any session and on any machine, because the
+file itself says where it is. To resume it, the author says "continue the
+review of uIX.nw, Step 5 of plan_uix_nw.md".
+
+For each note:
+
+1. Take the first `%yoann:` of the file. `grep -n "%yoann" uIX.nw` gives
+   those that remain.
+2. Read the text around it, and check the facts that the answer needs
+   (the code, a reference, a date) before writing them.
+3. Change the text with the Edit tool, so that the author sees the
+   change. Two notes about the same few lines can be done together.
+4. Rename the tag to `%ydone:`, and keep the note as it was written and
+   where it was: it is the trace of the review, and is not treated again.
+   A request made in the chat gets a line too, `%ydone: (asked in the
+   chat) ...`. What the reader does not need, such as how a number was
+   counted, goes in a `%` comment under it.
+5. Report in the chat: quote the new text, say what could not be
+   verified, then say what the next note is and how it will be treated.
+6. Wait. "good, next" accepts the change. Anything else is a correction to
+   make first.
+
+`tests/literate.sh micro uIX` runs after a change near the code, and the
+PDF is built every few notes. The author's own lines (`%`, `\l`, `\t`,
+`\n`, `%pad:`) and small edits of the text are kept. A commit is made only
+when the author asks.
+
+The first review (2026-12-29) has 30 notes, on the Introduction, the
+Overview and the start of Part I. The `%yoann:` lines left in `uIX.nw`
+are what remains of it.
+
 ## Still open
 
 - How much of the hosts' code goes in the book is for the author to

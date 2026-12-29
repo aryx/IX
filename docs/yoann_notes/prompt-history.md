@@ -93254,3 +93254,19 @@ Claude reported both passed in that Ubuntu container, so the package dependencie
 **Yoann:**
 
 > sure, if you think those thing can find interesting regressions
+
+------------------------------------------------------------------------
+
+## 2026-12-29 15:44
+
+**Yoann:**
+
+> what's next?
+
+**Claude (summary):**
+
+Claude said the window check was nearly done, with the final mini-9pi runs in `make test-long` and a commit to follow once they and `make test` pass.
+Claude then listed follow-ups in order, recommending first that `drscheme-win` lose keys under mini-qemu, to be rerun alone to locate the fault in mini-qemu's USB keyboard or mini-9pi.
+Claude also suggested comparing `tetris-win`'s slow 400-frame run (about 100 s) against an older build, since it may share that cause.
+The other items were four stale recordings to rerun and a split of `vs-qemu` so CI can test mini-qemu.
+Claude closed by asking whether to start on items 1 and 2 and report the cause before changing code.

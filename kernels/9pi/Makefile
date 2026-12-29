@@ -777,7 +777,8 @@ check-ix: ix
 #                        as long as the longest
 #   make check-draw, check-menu, check-rio, check-colors, check-tetris
 #                        run a part of them
-#   make check-quick     runs five of them under QEMU only, in a minute
+#   make check-quick     runs seven of them under QEMU only, in about a
+#                        minute; make test-long runs it
 #   make expected-windows   records their screens again, side by side
 #                        (under QEMU, in seven minutes); expected-NAME
 #                        records one of them
@@ -917,11 +918,15 @@ check-turbopascal: ix-usb card
 	$(MAKE) --no-print-directory -j2 run-turbopascal-bare-qemu run-turbopascal-win-qemu; $(MAKE) --no-print-directory -k cmpq-turbopascal-bare cmpq-turbopascal-win
 check-office: ix-usb card
 	$(MAKE) --no-print-directory run-office-bare-qemu; $(MAKE) --no-print-directory cmpq-office-bare
-# A few of them, under QEMU only, in a minute: what one runs while
-# changing something (the menu, a window of mini-rio's, the keys held,
-# a game by the draw device, mini-drscheme on the bare screen). The
-# whole set is check-windows and check-drscheme, with mini-qemu too.
-GQUICK = menu win-new kbd-bare draw-wolf drscheme-bare
+# A few of them, under QEMU only, in about a minute: what one runs while
+# changing something (the menu, a window of mini-rio's, windows moved,
+# hidden and resized, the desktop's icons and panel, the keys held, a
+# game by the draw device, mini-drscheme on the bare screen). make
+# test-long runs them too, two at once for CI's four cores, so that a
+# screen that changes is seen at the push that changes it. If the change
+# is wanted: make expected-NAME, and look at the screens. The whole set
+# is check-windows and check-drscheme, with mini-qemu too.
+GQUICK = menu win-new win-ops win-desk kbd-bare draw-wolf drscheme-bare
 check-quick: ix-usb card
 	$(MAKE) --no-print-directory -j$(GJOBS) $(GQUICK:%=run-%-qemu); $(MAKE) --no-print-directory -k $(GQUICK:%=cmpq-%)
 cmpq-%:

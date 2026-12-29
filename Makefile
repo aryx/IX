@@ -101,8 +101,10 @@ TINY_W = /tmp/ix-tiny
 # instructions (docs/plans/done/plan_tests.md), u-IX on t-IX at length
 # (micro-ml run there, u-IX resumed, its window: micro/tests/
 # tiny_long.sh, some 4 minutes), t-IX in m-IX (tiny-machine booting
-# tiny-kernel on mini-9pi's card under QEMU, some 2 minutes), and make
-# check. It also runs eight short checks that no suite ran until
+# tiny-kernel on mini-9pi's card under QEMU, some 2 minutes), seven
+# sessions of mini-9pi's windows and programs, their screens as recorded
+# (some 3 minutes), and make check. It also runs eight short checks that
+# no suite ran until
 # 2026-12-29 (under a minute together): the kernel's USB mice and its
 # two file systems, on the host; mini-qemu's sound; tiny-utils against
 # m-IX's utilities; the playground's path finding by mini-ml;
@@ -142,6 +144,7 @@ LONG = \
 	'$(MAKE) -C micro test-long' \
 	'$(MAKE) -C kernels/9pi check-card-tiny' \
 	'$(MAKE) -C kernels/9pi check-card-tiny-window' \
+	'$(MAKE) -C kernels/9pi GJOBS=2 check-quick' \
 	'$(MAKE) -C kernels/9pi check-card-nested' \
 	'$(MAKE) check'
 test-long: host

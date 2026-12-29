@@ -93246,3 +93246,11 @@ Claude made the edits and ran all eight tests, leaving out the three micro/ chan
 Claude planned to run fat.sh and export.sh in a plain Ubuntu 24.04 container, matching CI's image.
 Claude chose that check because both scripts depend on newly added packages, so they could regress.
 Claude reported both passed in that Ubuntu container, so the package dependencies hold for CI's image.
+
+------------------------------------------------------------------------
+
+## 2026-12-29 15:30
+
+**Yoann:**
+
+> sure, if you think those thing can find interesting regressions

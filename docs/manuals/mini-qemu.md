@@ -10,7 +10,7 @@ instruction, device access, USB transfer and network frame. That makes
 it a machine you can look inside, which QEMU is not. This manual covers
 how to run it and how to look inside it. The tutorial
 [notes_pi.md](../tutorials/notes_pi.md) explains how it works, and
-[plan_pi.md](../plans/plan_pi.md) says what it must do and why.
+[plan_pi.md](../plans/done/plan_pi.md) says what it must do and why.
 
 ## 1. The quick way: mini-pi
 

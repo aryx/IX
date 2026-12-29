@@ -1,12 +1,12 @@
 # micro/
 
-This directory will hold u-IX, the third and smallest of ix's systems:
+This directory holds u-IX, the third and smallest of ix's systems:
 
 | system | directory | size | what it is |
 |---|---|---:|---|
 | m-IX | the rest of ix | about 197,000 lines (budget 250,000) | faithful twins of Plan 9's programs, and more |
 | t-IX | `tiny/`, inside ix | about 41,500 lines (budget 50,000) | a free variant of m-IX: each program's idea, without compatibility |
-| u-IX | `micro/`, beside t-IX | about 10,700 lines (budget 10,000) | a free variant of t-IX: whole layers removed |
+| u-IX | `micro/`, beside t-IX | about 11,000 lines (budget 10,000) | a free variant of t-IX: whole layers removed |
 
 u-IX is derived from t-IX but shares none of its code, so it has its
 own directory beside `tiny/`, not inside it. Nor does it follow t-IX's
@@ -111,10 +111,10 @@ t-IX and m-IX do this with OCaml's object types: a function asks for
 `< Cap.open_in; Cap.stdout; .. >`, any object with those methods, so
 one value carries several capabilities. Their `capabilities.dl`
 reports what a function holds but may not need
-(`tiny/tests/checks/caps.txt`). u-IX has six capabilities, so it needs
+(`tiny/tests/checks/caps.txt`). u-IX has seven capabilities, so it needs
 no such types: a function that needs two capabilities takes two
 arguments.
-`Cap.t` is the exception. It holds all six, for the boot and for who
+`Cap.t` is the exception. It holds all seven, for the boot and for who
 hands them on (Desktop, Console). A few clicked commands that use no
 device (`Calc.view`, `Panes.close`) also take it, so that the
 toplevel runs them on a click. Rule 6 does not check `Cap.t`.
@@ -134,32 +134,29 @@ or which one it lives inside.
 
 ## Status
 
-Stages 1 to 3 done (2026-12-08): the language (`docs/language.md`,
-its trial in `docs/notes/notes_language_choice.md`, its corpus in `tests/corpus/`), the machine
-(`machine/`, `docs/machine.md`), and the compiler (`compiler/`, its
-library in `lib/`). The compiler's size, 46% over its budget, was
-accepted. Stage 4 is under way: micro-ml compiles itself on the
-machine (`tests/self.sh`), the collector (`kernel/image/Heap.ml`) frees what
-programs drop, and the loader (`kernel/image/Load.ml`) compiles and runs
-modules one after the other. Stage 5 is under way: the boot makes
-the disk, the files (`kernel/Files.ml`) on it, and loads the modules
-from there (`tests/boot.sh`); micro-ml compiles itself from the
-disk (`tests/self.sh`). Stage 6 is under way: u-IX boots to its
-panes, and a phrase clicked in any text is run by the toplevel, its
-value in the log (`ui/`, `system/`, `tests/screen.sh`,
-`tests/screen/system/screen.png`); only the kernel goes around the
-types (`kernel/analyze.dl`, `tests/analyze.sh`). Stage 7 is under way:
-a calculator and a game in panes (`apps/`, `games/`,
-`tests/screen/apps/screen.png`), the utilities as functions, and the
-document model: every text has styles, a page is stored as Markdown
-(`ui/Markdown`, `system/Help.md`, `tests/screen/doc/screen.png`) and holds
-elements, a calculator in a page; the help has a page per layer with
-its commands to click (`docs/pages/`, `tests/pages.sh`); an OCaml
-file is shown in colours (`ui/Syntax`); the disk's files are kept by
-snapshots (`apps/Vcs`, `tests/boot/Versions.ml`). The plan,
-with the budget per part,
-the stages and the author's decisions, is
-[`docs/plans/done/plan_micro_ix.md`](docs/plans/done/plan_micro_ix.md).
+u-IX is written: the nine stages of its plan were done on 2026-12-24
+([`docs/plans/done/plan_micro_ix.md`](docs/plans/done/plan_micro_ix.md),
+with the budget of each part and the author's decisions). It boots
+from its own disk to its panes, compiles itself, and runs its
+applications, on the host and under t-IX:
+
+- the language (`docs/language.md`), its compiler (`compiler/`) and its
+  library (`lib/`); micro-ml compiles itself on the machine
+  (`tests/self.sh`);
+- the machine (`machine/`, `docs/machine.md`);
+- the kernel (`kernel/`): the collector, the files, and the loader,
+  which compiles the rest of the system from the disk at the boot
+  (`tests/boot.sh`);
+- the panes and the texts (`ui/`, `system/`), where a phrase clicked in
+  any text is run by the toplevel (`tests/screen.sh`). The help has a
+  page for each layer, with its commands to click (`docs/pages/`);
+- the applications: the utilities, a calculator, the versions of the
+  files and a web browser (`apps/`, over `net/`), an office suite whose
+  documents hold each other (`office/`), and games (`games/`).
+
+What is left is in
+[`docs/plans/plan_micro_fundamentals.md`](docs/plans/plan_micro_fundamentals.md):
+the fundamental features that are still missing, and the budget.
 
 u-IX builds itself in three stages, as t-IX and m-IX do. From
 `micro/`, `make stage0` builds the host's micro-ml and micro-machine
@@ -172,7 +169,7 @@ on an arm host), `make test` runs u-IX's tests, `make check` checks its rules
 and its types, and `make loc` counts its lines; the `Makefile` says
 more.
 
-## Reading it, once it is written
+## Reading it
 
 Start with `docs/layers.md`, then the modules layer by layer, each
 explained by the comment at its top:

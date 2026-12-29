@@ -14,14 +14,14 @@ fonts or a compiler's inlining.
 
 | | micro (u-IX) | tiny (t-IX) | mini (m-IX) |
 |---|---|---|---|
-| lines, without the header comments | 10,300 | 41,500 | 197,300 |
+| lines, without the header comments | 11,000 | 41,500 | 197,300 |
 | what it is | the whole system in one program and one language | each program's idea, its formats and interfaces redesigned | faithful twins of Plan 9's programs, and more |
 | what limits it | whole layers are removed, as in Oberon | compatibility is dropped | the original's behaviour is kept, often byte for byte |
 | the machine it runs on | micro-machine, a stack machine | tiny-machine, a RISC machine of our own | a Raspberry Pi, real or emulated |
 | the languages it is written in | u-ML | ML, and some C and assembly | OCaml, and some C and assembly |
 
 The line counts on this page are those of `make loc` and
-`make loc-readme` on 2026-12-26. For one file of u-IX, they are the
+`make loc-readme` on 2026-12-29. For one file of u-IX, they are the
 file's lines without its header comment. A count is given where a
 program has files of its own; "none" means that the system has no such
 program.
@@ -164,7 +164,7 @@ it.
 | ↳ navigation | Links by a click on their number, and back. | An address field, menus, a search, and the pages seen before. | Cookies, a profile, and zoom for each site. |
 | ↳ https | Done by the host. | Done by the host. | Its own TLS 1.3. |
 | **the calculator** | [Calc](../micro/apps/Calc.ml), 100 lines, on integers | [tiny-calculator](../tiny/TinyAppCalculator.ml), 120 lines: an overflow is an error | `hoc`, `dc` and `bc`, on the command line, with floats and numbers of any size |
-| **the games** | [Snake](../micro/games/Snake.ml), [Breakout](../micro/games/Breakout.ml) and [Platformer](../micro/games/Platformer.ml), a world that scrolls, 660 lines, with sounds | [Tetris](../tiny/TinyGames/TinyGameTetris.ml), 330 lines, with sounds and music, and a Solar System | [games](../games/), 22,500 lines: Tetris and arcade games, Doom, Quake and Virtua Racing |
+| **the games** | [Snake](../micro/games/Snake.ml), [Breakout](../micro/games/Breakout.ml), [Platformer](../micro/games/Platformer.ml), a world that scrolls, [Wolfenstein](../micro/games/Wolfenstein.ml), a maze seen from inside, and [Cave](../micro/games/Cave.ml), a text adventure: 1,800 lines, with sounds | [Tetris](../tiny/TinyGames/TinyGameTetris.ml), 330 lines, with sounds and music, and a Solar System | [games](../games/), 22,500 lines: Tetris and arcade games, Doom, Quake and Virtua Racing |
 | ↳ what they are written on | Nothing: the pane's rectangle and a clock. | [tiny-playground](../tiny/TinyLibPlayground.ml), 530 lines: a model, a view as shapes, an update. | [lib_playground](../lib_playground/), 12,500 lines: transforms, sprites, physics, path finding, and play over the network. |
 
 ## Only in m-IX

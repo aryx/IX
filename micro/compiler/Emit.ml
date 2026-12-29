@@ -71,11 +71,13 @@ type state = {
   mutable current : string;
   mutable names : (string * string) list;
   (*e: [[Emit.state]] profiling fields *)
+  (*s: [[Emit.state]] inlining fields *)
   (* opti: the small functions made where they are called (inline()),
    * by qualified name, and the ones being made, so that none is made in
    * itself *)
   mutable inlines : (string, string list * Tree.expr) Hashtbl.t;
   mutable inlining : string list;
+  (*e: [[Emit.state]] inlining fields *)
 }
 (*e: type [[Emit.state]] *)
 
@@ -110,10 +112,17 @@ type env = {
 exception Error of string * string
 
 let create () : state =
-  { modname = ""; file = ""; code = []; funs = []; data = []; globals = [];
+  {
+    modname = ""; file = ""; code = []; funs = []; data = []; globals = [];
     nlabel = 0; values = Hashtbl.create 1024; constrs = Hashtbl.create 1024;
     fields = Hashtbl.create 1024; addrs = Hashtbl.create 1024; exports = [];
-    current = ""; names = []; inlines = Hashtbl.create 256; inlining = [] }
+    (*s: [[Emit.create()]] profiling *)
+    current = ""; names = [];
+    (*e: [[Emit.create()]] profiling *)
+    (*s: [[Emit.create()]] inlining *)
+    inlines = Hashtbl.create 256; inlining = [];
+    (*e: [[Emit.create()]] inlining *)
+  }
 
 let error (st : state) (msg : string) : 'a = raise (Error (st.file, msg))
 (*e: functions [[Emit]] create and error *)

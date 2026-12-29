@@ -64,7 +64,9 @@ type state = {
   kinds : (string, kind) Hashtbl.t;
   cdecls : (string, cdecl) Hashtbl.t;
   fdecls : (string, fdecl) Hashtbl.t;
+  (*s: [[Types.state]] phrases field *)
   mutable phrase : bool;  (* a toplevel's phrase: no signature wanted *)
+  (*e: [[Types.state]] phrases field *)
   (* a phrase, or a module loaded after the boot (Load.again): it may not
    * go around the types as the kernel does (resolve) *)
   mutable guarded : bool;
@@ -491,9 +493,11 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
   | Tree.Apply (f, args) ->
       let tf, f =
         match (f, args) with
+        (*s: [[Types.expr()]] case of a command *)
         | Tree.Var x, a :: _ when st.phrase ->
             (* a capability given already: none added *)
             var st env x (capability st (fst (expr st env a)) = None)
+        (*e: [[Types.expr()]] case of a command *)
         | _ -> expr st env f
       in
       let tr, args =
@@ -588,10 +592,7 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
 (*e: function [[Types.expr]] *)
 
 (*s: function [[Types.var]] *)
-(* The name x: a local, or a global qualified. In a phrase, a global
- * whose first parameter is a capability is given it when give, so that
- * a command is written as Oberon's, Edit.save for Edit.save env.disk,
- * Files.list for Files.list env.read. *)
+(* The name x: a local, or a global qualified. *)
 and var (st : state) (env : (string * ty) list) (x : string) (give : bool)
     : ty * Tree.expr =
   match List.assoc_opt x env with
@@ -600,10 +601,16 @@ and var (st : state) (env : (string * ty) list) (x : string) (give : bool)
       let q, t = resolve st st.values x "value" false in
       let t = instantiate st t in
       match head st t with
+      (*s: [[Types.var()]] case of a command *)
+      (* In a phrase, a global whose first parameter is a capability is
+       * given it when give, so that a command is written as Oberon's,
+       * Edit.save for Edit.save env.disk, Files.list for Files.list
+       * env.read. *)
       | Tcon ("->", [ a; r ]) when give && st.phrase -> (
           match capability st a with
           | Some c -> (r, Tree.Apply (Tree.Var q, [ snd (expr st env c) ]))
           | None -> (t, Tree.Var q))
+      (*e: [[Types.var()]] case of a command *)
       | _ -> (t, Tree.Var q))
 (*e: function [[Types.var]] *)
 
@@ -757,7 +764,11 @@ let item (st : state) (it : Tree.item) : Tree.item =
       st.line <- line;
       List.iter
         (fun (x, e) ->
-          if x <> "_" && not st.phrase && not (signed e) then
+          if x <> "_" && not (signed e)
+             (*s: [[Types.item()]] but not in a phrase *)
+             && not st.phrase
+             (*e: [[Types.item()]] but not in a phrase *)
+          then
             error st
               ("the toplevel " ^ x
                ^ " wants its signature: annotate its parameters"
@@ -789,9 +800,14 @@ let builtin_constrs : (string * cdecl) list =
 let create () : state =
   let cdecls = Hashtbl.create 1024 in
   builtin_constrs |> List.iter (fun (c, d) -> Hashtbl.replace cdecls c d);
-  { modname = ""; file = ""; line = 0; nvar = 0; tyvars = [];
+  {
+    modname = ""; file = ""; line = 0; nvar = 0; tyvars = [];
     values = Hashtbl.create 4096; kinds = Hashtbl.create 1024; cdecls;
-    fdecls = Hashtbl.create 1024; phrase = false; guarded = false }
+    fdecls = Hashtbl.create 1024; guarded = false;
+    (*s: [[Types.create()]] phrases *)
+    phrase = false;
+    (*e: [[Types.create()]] phrases *)
+  }
 (*e: function [[Types.create]] *)
 
 (*s: function [[Types.check_module]] *)

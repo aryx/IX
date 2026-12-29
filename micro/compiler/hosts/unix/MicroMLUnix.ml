@@ -80,7 +80,7 @@ let write_image (file : string) (image : string) : unit =
   close_out oc
 (*e: function [[MicroMLUnix.write_image]] *)
 
-(*s: function [[MicroMLUnix.()]] *)
+(*s: toplevel [[MicroMLUnix._1]] *)
 let () =
   let text = ref false and libs = ref [] in
   let out = ref "a.img" and files = ref [] and map = ref "" in
@@ -130,5 +130,5 @@ let () =
   | Emit.Error (f, m) ->
       prerr_endline (f ^ ": " ^ m);
       exit 1
-(*e: function [[MicroMLUnix.()]] *)
+(*e: toplevel [[MicroMLUnix._1]] *)
 (*e: micro/compiler/hosts/unix/MicroMLUnix.ml *)

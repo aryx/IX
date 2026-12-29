@@ -520,7 +520,7 @@ and next (before : int) (due : int) : unit =
   loop before (if late then max rested (due + period) else due)
 (*e: function [[Desktop.next]] *)
 
-(*s: function [[Desktop.()]] *)
+(*s: toplevel [[Desktop._1]] *)
 let () =
   Trap.start ();
   Panes.init screen.width screen.height;
@@ -528,5 +528,5 @@ let () =
   open_log ();
   redraw ();
   loop 0 (Clock.millis caps.clock + period)
-(*e: function [[Desktop.()]] *)
+(*e: toplevel [[Desktop._1]] *)
 (*e: micro/system/Desktop.ml *)

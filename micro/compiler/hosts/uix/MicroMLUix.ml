@@ -48,7 +48,7 @@ let main () : unit =
       exit 1
 (*e: function [[MicroMLUix.main]] *)
 
-(*s: function [[MicroMLUix.()]] *)
+(*s: toplevel [[MicroMLUix._1]] *)
 let () = main ()
-(*e: function [[MicroMLUix.()]] *)
+(*e: toplevel [[MicroMLUix._1]] *)
 (*e: micro/compiler/hosts/uix/MicroMLUix.ml *)

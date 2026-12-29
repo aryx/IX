@@ -38,9 +38,9 @@ let rec loop () : unit =
       loop ()
 (*e: function [[Console.loop]] *)
 
-(*s: function [[Console.()]] *)
+(*s: toplevel [[Console._1]] *)
 let () =
   Trap.start ();
   loop ()
-(*e: function [[Console.()]] *)
+(*e: toplevel [[Console._1]] *)
 (*e: micro/system/Console.ml *)

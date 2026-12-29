@@ -61,40 +61,53 @@ type t = {
   ops : Opcode.t array;
   trace : bool;
   (*e: [[Machine.t]] execution fields *)
-  (*s: [[Machine.t]] disk *)
-  mutable disk : bytes;  (* its sectors, empty when none *)
-  (*e: [[Machine.t]] disk *)
-  (*s: [[Machine.t]] functions of the host *)
-  (* The host, which the machine reaches only through these, so that
-   * any host can run it (hosts/): *)
+  (*s: [[Machine.t]] console *)
+  (* The host is reached only through functions that it gives, these and
+   * those of the other devices, so that any host can run the machine
+   * (hosts/). *)
   mutable put : char -> unit;  (* a byte to the console *)
   mutable get : unit -> int;  (* the console's next byte, -1 at its end *)
   mutable say : string -> unit;  (* the machine's own messages *)
-  mutable written : int -> unit;  (* the disk's sector at that offset *)
-  mutable show : int -> unit;  (* the screen's pixels, at that address
-                                * (pixels()) until it returns *)
-  mutable wait : int -> event;  (* the next event, in ms at most *)
-  mutable stopped : unit -> bool;  (* ^C typed? asked with no wait, while
-                                    * a command runs; taken if so *)
-  mutable send : string -> unit;  (* a packet to the network *)
-  mutable receive : int -> string;  (* the next one, in ms at most, or "" *)
-  mutable time : unit -> int;  (* the seconds since 2000-01-01 UTC *)
-  mutable hear : string -> unit;  (* samples to the speaker *)
-  mutable millis : unit -> int;  (* the host's clock, in ms *)
-  (*e: [[Machine.t]] functions of the host *)
-  (*s: [[Machine.t]] state of the devices *)
-  mutable due : int;  (* when the speaker ends what it was given, in
-                       * samples of the clock (8 a ms) *)
-  mutable date : int * int;  (* the clock's last read: its days, seconds *)
-  mutable event : event;  (* the last one *)
+  (*e: [[Machine.t]] console *)
+  (*s: [[Machine.t]] words of the kernel *)
   mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
   (*s: [[Machine.t]] profiling field *)
   mutable names : int;  (* the loader's table of names, for a profile *)
   (*e: [[Machine.t]] profiling field *)
-  mutable width : int;  (* the screen's, the host's choice (1024 by 768) *)
+  (*e: [[Machine.t]] words of the kernel *)
+  (*s: [[Machine.t]] disk *)
+  mutable disk : bytes;  (* its sectors, empty when none *)
+  mutable written : int -> unit;  (* the host's: the sector at that offset *)
+  (*e: [[Machine.t]] disk *)
+  (*s: [[Machine.t]] screen *)
+  mutable width : int;  (* the host's choice (1024 by 768) *)
   mutable height : int;
+  mutable show : int -> unit;  (* the host's: the pixels at that address
+                                * (pixels()) until it returns *)
   mutable screen : int;  (* the address last shown, 0 if none *)
-  (*e: [[Machine.t]] state of the devices *)
+  (*e: [[Machine.t]] screen *)
+  (*s: [[Machine.t]] keyboard and mouse *)
+  mutable wait : int -> event;  (* the host's: the next one, in ms at most *)
+  mutable stopped : unit -> bool;  (* the host's: ^C typed? asked with no
+                                    * wait, while a command runs; taken if
+                                    * so *)
+  mutable event : event;  (* the last one *)
+  (*e: [[Machine.t]] keyboard and mouse *)
+  (*s: [[Machine.t]] network *)
+  mutable send : string -> unit;  (* the host's: a packet *)
+  mutable receive : int -> string;  (* the host's: the next one, in ms at
+                                     * most, or "" *)
+  (*e: [[Machine.t]] network *)
+  (*s: [[Machine.t]] clock *)
+  mutable time : unit -> int;  (* the host's: seconds since 2000-01-01 UTC *)
+  mutable millis : unit -> int;  (* the host's: its own clock, in ms *)
+  mutable date : int * int;  (* the last read: its days, seconds *)
+  (*e: [[Machine.t]] clock *)
+  (*s: [[Machine.t]] speaker *)
+  mutable hear : string -> unit;  (* the host's: samples *)
+  mutable due : int;  (* when it ends what it was given, in samples of the
+                       * clock (8 a ms) *)
+  (*e: [[Machine.t]] speaker *)
   (*s: [[Machine.t]] mailbox field *)
   (* What a store in the mailbox does: mail(), but for a machine whose
    * devices are another's, which stops there (tiny-machine's MicroCPU,

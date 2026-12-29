@@ -65,18 +65,45 @@ applications, and even the machine it runs on.
 
 \section{Motivations}
 
-Why a whole system? The books of \principia~\cite{Principia-softwarica} explain one
-program each: a kernel, a shell, a compiler, an editor. This is the right
-way to study programs of 10~000 lines or more, but it leaves a
-question open, which is how all of this fits together. When you
-click on a word and something happens on the screen, what did the
+%ydone: in the ~/principia Principia.nw I get longer to motivate the book; here I feel we assume too much the reader knows Principia, knows Plan 9
+
+We use computers all day, but very few people know how they work under the
+hood. Even for most programmers, the compiler, the kernel, and the window
+system are black boxes. There are many good books about each of them,
+which explain the concepts and the algorithms. But they rarely show all the
+code, and it is the code that says what a program really does.
+
+Why open these boxes? The first reason is curiosity. It is a pleasure to
+understand completely something that one uses every day. The second
+one is that it makes you a better programmer. It is easier to write a fast
+program when you know what the compiler generates for a function call,
+or what the garbage collector has to copy. It is also easier to find
+a bug when you have an idea of everything that is under your program. The last reason is
+that these programs are less complicated than they look. Once you have seen how
+a compiler or a kernel is made, you may dare to modify one, or to imagine
+a better one.
+
+The obstacle is the size. The major operating systems, with
+their compilers, their libraries, and their windows, have tens or hundreds of
+millions of lines of code (LOC). Nobody can read that. A few books have solved this problem by presenting
+all the code of a smaller program: the kernel of MINIX~\cite{minix} or
+of XINU~\cite{xinu}, the C compiler LCC~\cite{lcc}, a web
+browser~\cite{browser-engineering}. The books of
+\principia~\cite{Principia-softwarica} do it for all the essential programs of
+one system, \plan~\cite{plan9}, that the creators of \unix designed
+after it at Bell Labs. There is one book for the kernel, one for the shell, one for the compiler,
+and so on. You do not need to know \plan, or to have read any of these books, to read this one.
+
+One book for each program is the right way to study programs of 10~000 LOC
+or more, but it leaves a question open, which is how all of this fits
+together. When you click on a word and something happens on the screen, what did the
 window system, the shell, the compiler, the kernel, and the machine
 each do? Few people have seen all the answers in the same place,
 because in a usual system each of these programs is already
 too big for one reader.
 
-So we need a system small enough to be read entirely.
-\uix is about 10~000 lines of code. One person can read all of it
+So we need a whole system, and one small enough to be read entirely.
+\uix is about 10~000 LOC. One person can read all of it
 in a week or two, and after that there is nothing left to
 believe: no library below, no runtime written in another language,
 no compiler that came from elsewhere.
@@ -109,19 +136,31 @@ system must have. \uix has none of them, and still does what one expects from a
 small personal computer. It becomes easier to say what a layer brings once you
 have used a system without it.
 
+%ydone: maybe we can add this book is also a good step towards the tix book, and later mix books, and principia books
+
+This book is also a first step towards bigger systems. Once you know how
+\uix works, you can read the book about \tix~\cite{tix}, its bigger brother, which has
+the layers that are missing here, each in its simplest form. After that,
+the books of \principia show the same layers in a system that was
+used every day by its authors, with all that this requires.
+
 \section{The system \uix}
+
+%ydone: probably want to use \furl to link the mix, tix, uix
 
 \uix is the smallest of three systems with the same ancestor, \plan:
 \begin{itemize}
-\item \mix is a set of faithful versions, mostly in \ocaml, of the programs
-of \plan, compatible with the original ones. It has about 200~000 lines.
-\item \tix keeps the architecture of \mix, with a kernel, processes, a C
+\item \mix\furl{https://aryx.github.io/IX/m-ix.html} is a set of faithful versions, mostly in \ocaml, of the programs
+of \plan, compatible with the original ones. It has about 200~000 LOC.
+\item \tix\furl{https://aryx.github.io/IX/t-ix.html} keeps the architecture of \mix, with a kernel, processes, a C
 compiler, a linker, a shell, and a window system, but each
-program is reduced to its idea. It has about 40~000 lines.
-\item \uix has about 10~000 lines. It could not be obtained by making each
+program is reduced to its idea. It has about 40~000 LOC.
+\item \uix\furl{https://aryx.github.io/IX/u-ix.html} has about 10~000 LOC. It could not be obtained by making each
 program of \tix four times smaller, since most were already
 close to their minimum. Instead, whole layers were removed.
 \end{itemize}
+
+The three can be tried in a web browser, at the addresses given in the footnotes.
 
 So the two steps are of a different kind. From \mix to \tix, the programs lost their compatibility and
 many of their features, but the architecture stayed the same. From \tix to \uix, it is the architecture that
@@ -159,7 +198,7 @@ without parameters. In \uix, as in these systems, it is any expression of the la
 arguments, and its value is printed. Their loaders also compiled the source directly.
 
 None of these ideas is new. What is new, as far as I know, is their combination: a statically typed
-language, which compiles itself and its whole system in 10~000 lines, whose types are the only
+language, which compiles itself and its whole system in 10~000 LOC, whose types are the only
 protection of the memory and the devices, and whose toplevel is the shell.
 
 Finally, \uix does not run on an existing processor but on a machine
@@ -171,36 +210,45 @@ devices.
 
 \section{Other systems}
 
+%ydone: for the different items we should try to give the LOC of the system considered, as it can be an argument towards the 10 000 LOC of uIX
+% Counted on 2026-12-29, the lines that are not empty, comments included:
+% Project Oberon 2013 12051; xv6-riscv 5751 for kernel/ and 1463 for user/ without
+% usertests.c and grind.c; TempleOS 113362. From memory, not counted: MINIX,
+% Squeak, Inferno, Singularity.
+
 Here are a few other small systems that I considered, and why this book is
-not about them:
+not about them. The numbers of lines are only orders of magnitude, to
+compare with the 10~000 of \uix:
 \begin{itemize}
 
 \item Oberon~\cite{project-oberon} (Niklaus Wirth and J\"urg Gutknecht)
 is the closest one, and
 its authors wrote a wonderful book that contains
-all its source code. It has about the same size as \uix, and it even
+all its source code. It has about the same size as \uix, 12~000 LOC, and it even
 runs on a processor designed by Wirth. If you like the present book, you
 should read that one. But it has no protection of its files or
 devices, it does not speak the protocols of the Internet, and its language belongs to the family
 of Pascal, without type inference, closures, or pattern matching.
 
 \item xv6\furl{https://pdos.csail.mit.edu/6.828/}, the
-rewrite of \unix~V6 made at MIT to teach operating systems, has about the size of \uix too.
-But it is only a kernel with a few commands. The compiler, the
+rewrite of \unix~V6 made at MIT to teach operating systems, is even smaller, with about 7~000 LOC.
+But it is only a kernel, 6~000 of these LOC, with a few commands. The compiler, the
 linker, and the editor come from another system, and there is no
 network and no graphics.
 And its layers are exactly the ones that \uix removes, which makes the
 two interesting to compare.
 
 \item MINIX~\cite{minix} (Andrew Tanenbaum) is also a complete \unix made
-for a book, but the book covers only the kernel and its servers.
+for a book, but the book covers only the kernel and its servers. They
+already had about 12~000 LOC in the first edition, as many as the whole of Oberon.
 
 \item Squeak\furl{https://squeak.org}, and
 Smalltalk~\cite{smalltalk80} before it, are also systems
 of one language, where the compiler is always there and any text can
 be executed. But the system is kept as an image of the memory, modified by its
 users from one version to the next since the 1970s, and not as files that one can read from the
-beginning to the end. Its types are dynamic, so they cannot
+beginning to the end. The code in the image of Squeak has a few hundred
+thousand LOC. Its types are dynamic, so they cannot
 be used to protect anything.
 
 \item The computer of the book {\em The Elements of Computing Systems}~\cite{tecs}
@@ -212,15 +260,15 @@ that one would use.
 \item TempleOS\furl{https://templeos.org} (Terry Davis) is maybe the closest one in
 its spirit: one address space, a shell that is also the compiler, and documents that contain
 pictures and programs. But its language is a variant of C, so nothing protects
-the memory, and it is about ten times bigger than \uix.
+the memory, and it is about ten times bigger than \uix, with 110~000 LOC.
 
 \item Inferno (Bell Labs) is a successor of \plan. It has one typed language, Limbo, and a virtual
 machine made for it. But it is a complete commercial system, with processes and its own network
-protocol, and so it is much larger.
+protocol, and so it is much larger, with several hundred thousand LOC.
 
 \item Singularity~\cite{singularity} (Microsoft Research) showed that a typed
 language can replace the protection given by the hardware in a serious operating
-system. But it still has processes, and it is far bigger.
+system. But it still has processes, and it is far bigger, also with several hundred thousand LOC.
 
 \end{itemize}
 
@@ -255,12 +303,25 @@ in the running system.
 
 \section{Requirements}
 
-I assume that you can read \ocaml: functions, lists, variants, pattern
+%ydone: actually can assume just Caml, and Leroy excellent book to cite which has been translated to english and is online now
+% No English version found on 2026-12-29 (not in Leroy's CV of November 2026). The
+% book of Conchon and Filliatre is the one whose translation is online.
+%ydone: (asked in the chat) Leroy's book contains the full code of many programs; relate them to those of uIX in a footnote? overlap? different goal?
+
+I assume that you can read Caml, the core of \ocaml: functions, lists, variants, pattern
 matching, records, and references. Nothing more is needed because
 u-ML has nothing more: no functors, no objects, no labels.
-If you know another functional language, a
+To learn this language, the best book is still the one of Pierre Weis and Xavier Leroy~\cite{caml-leroy},
+if you read French.\footnote{This book is also a cousin of the present one. It contains the complete code of several
+programs that have a counterpart in \uix: a simulator for a small processor, with its assembler and a compiler
+from a subset of Pascal; the command {\tt grep}; and, for Caml itself, an evaluator and the inference of
+types. But the goal is different. Their programs are examples, chosen to teach the language and some classic
+algorithms, and each can be read alone. Those of \uix are the parts of one system, and depend on each other.} In English, you can read the one of
+Sylvain Conchon and Jean-Christophe Filli\^atre\furl{https://usr.lmf.cnrs.fr/lpo/}.
+Both are free and online. If you already know another functional language, a
 tutorial\furl{https://ocaml.org/docs} or the first chapters of the
 \ocaml manual~\cite{ocaml-ref-manual} will be enough.
+
 
 You do not need to know much about operating systems, compilers, or
 networks. Each chapter introduces the concepts it needs. The
@@ -340,7 +401,7 @@ composition of two.
 Applications can draw something else than text. Figure~\ref{fig:apps} shows the
 calculator and a game. There are also a spreadsheet, a
 drawing program, a word processor, and a web browser. None of them takes more
-than 500 lines.
+than 500 LOC.
 
 \begin{figure}[!ht]\centering
 \includegraphics[width=0.72\textwidth]{../../tests/screen/apps/screen.png}
@@ -371,21 +432,27 @@ uses a good part of it:
     | Node (l, _, _) -> smallest l
 \end{vdiagram}
 
+%ydone: below maybe can use enumarate since later on we  mention "the second rule"
+
 If you know \ocaml, there is nothing to learn, but there are three rules
 to remember while reading this book:
-\begin{itemize}
+\begin{enumerate}
 \item {The type of each toplevel definition is written}, for its
 parameters and its result. Types are still inferred inside the
 functions. This makes the compiler simpler, since a module can be checked
 one definition at a time, and also the code easier to read.
 
 \item {A name that ends with an underscore is private}. There are no
-interface files in \uix. When a module defines [[panes_]], no other module
+interface files in \uix ([[.mli]]). When a module defines [[panes_]], no other module
 can use this name.
 
+%ydone: maybe add a footnote explaining why only 30 bits; or reference to chapter/section explaining why
 \item {There are no floats}, and an integer has only 30 bits, so from
-$-536870912$ to $536870911$.
-\end{itemize}
+$-536870912$ to $536870911$.\footnote{A word of the machine has 32 bits, but two are lost. The machine
+computes with 31 bits only, because it must also run where the integers of its host have no more
+(Chapter~\ref{chap:machine}). And one bit of each value says if it is an integer or an address, for the garbage
+collector (Section~\ref{sec:values}). \ocaml loses only the second one.}
+\end{enumerate}
 
 u-ML also leaves out what this system can live without: functors, objects, labels, [[open]],
 the formats of [[printf]], and the interfaces. It does not check that a [[match]] covers all the cases. A missing case
@@ -401,8 +468,13 @@ The type [[disk]] has only one value, [[Disk_]], and only the module that
 defines it can write this value. Any other module can receive it, store it, or pass it
 to a function, but it cannot make one. Then it is enough that all the functions
 that write on the disk take an argument of type [<Cap.disk>]. A module that was not given
-this value cannot call them. Such a value is a {capability}, and it
+this value cannot call them. Such a value is a \co{capability}~\cite{capabilities}, and it
 costs nothing at run time (see Chapter~\ref{chap:capabilities}).
+
+%ydone: maybe a cite for the capability concept? Also maybe worth a \co{capability} (for concept)
+The word is from 1966, for lists kept by the kernel of what each process can use. To
+protect a whole system by the values of a programming language is a more recent
+idea~\cite{security-kernel-lambda}.
 
 \section{The architecture}
 
@@ -453,7 +525,8 @@ a runtime and drivers in C & modules in u-ML \\
 \end{tabular}
 \end{center}
 
-How much do these layers cost? \tix has all of them, and each is as small as possible there, so it
+%ydone: maybe a cite for tix ? we are making a book about it
+How much do these layers cost? \tix~\cite{tix} has all of them, and each is as small as possible there, so it
 gives a good idea:
 \begin{center}
 {\small
@@ -484,6 +557,56 @@ everything. And if a command loops forever, nothing else runs in
 the meantime. The user can stop it with [[^C]], and otherwise the kernel stops it when it has executed too many instructions. In both cases an exception is raised in the middle of the command, which is
 the only case where something is taken from a program by force (Chapter~\ref{chap:threads}).
 
+%ydone: should we have another \section here explaining Block, ocaml value, runtime; we explain that later on but maybe can be useful also in overview?
+
+\section{The values in memory}
+\label{sec:overview-values}
+
+What do these modules give to each other, when one calls a function of another? To understand the
+next chapters, it is useful to know what a value of u-ML looks like in the
+memory. It is always one word of 32 bits, and there are only two kinds:
+\begin{itemize}
+\item an integer $n$ is the word $2n+1$. The characters, the booleans, and the
+constructors without argument, such as [[[]]] or [[None]], are also integers;
+
+\item everything else is the address of a \co{block}, some consecutive
+words of the memory. The first word is the {header}. It gives the number of words that follow, the {fields}, and a small
+number, the {tag}, that says what the block is. A pair, a record, a string,
+a constructor with its arguments, and even a function are blocks.
+\end{itemize}
+
+An address is a multiple of 4, so it is always even, and $2n+1$ is
+always odd. One can tell the two apart by looking at one bit. Here is
+a list with one pair:
+\begin{vdiagram}
+  let l : (string * int) list = [("cat", 5)]
+
+  l
+  |      ::                  the pair              the string
+  |   +--------+           +--------+           +----------+
+  |   | 2, 0   |           | 2, 0   |           | 2, 252   |  header:
+  |   +--------+           +--------+           +----------+  fields, tag
+  +-->|   o----|---------->|   o----|---------->|    7     |  2 * 3 + 1
+      +--------+           +--------+           +----------+
+      |   1    |  []       |   11   |  5        | c a t \0 |
+      +--------+           +--------+           +----------+
+\end{vdiagram}
+
+The types are not in the memory. Nothing there says that 11 is the integer 5 and not a character. The
+compiler has verified the types, and the program does not need them anymore.
+
+Somebody must find the room for these blocks, and take it back when they are not used
+anymore. In most languages this is the work of the {runtime}, the code that every
+program needs but that its author did not write. The one of \ocaml is written in C, and
+each program has its own copy. In \uix there is no separate runtime. The compiler generates the few instructions that make a
+block, the {garbage collector} is a module of the kernel, written in u-ML, and
+all the modules share the same blocks. This is why a call from one module to
+another is so cheap: to give a list of files to another module is to give one word, when two programs of \unix must
+write this list in a pipe as a text, and parse it again.
+
+Chapter~\ref{chap:codegen} shows how the compiler makes the blocks, and Chapter~\ref{chap:memory} how the collector finds
+those that are still used.
+
 \section{From the image to the desktop}
 \label{sec:overview-boot}
 
@@ -505,12 +628,17 @@ modules from the disk:
                                   |                   waits for the events
 \end{vdiagram}
 
+
 The main function of the image reads a file called [[init]] that lists
 63 modules, and loads them one after the other. Loading a module means
 compiling it and running its toplevel definitions. The last module is
-[[Desktop]], whose toplevel code opens the first panes and then waits for the
+[[Desktop]], whose toplevel code, [<Desktop._1>], opens the first panes and then waits for the
 keyboard and the mouse, forever. The whole start takes 840 million instructions,
 most of them spent in the compiler.
+%ydone: why no [<Desktop.()>] or something to reference this toplevel code?
+%ydone: (asked in the chat) those toplevel should not be marked as function Desktop.(), it's more a toplevel entity
+% So <<toplevel [[Desktop._1]]>>, as in the other OCaml books. (A syncweb from
+% before 2026-12-29 does not find the link.)
 
 You may have noticed that [[lib/]] and [[kernel/]] are on both sides of the figure. The modules
 of the image are compiled before the disk exists, and the loaded modules
@@ -531,13 +659,13 @@ bottom left.
    the loaded modules                  |  the image
                                        |
  1 Input.wait     a click, at (x, y)   |
-   Desktop.loop                        |
+   Desktop.loop()                      |
      |                                 |
  2 Panes.at       in which pane?       |
-   TextView.locate  on which character?|
-   Desktop.phrase   "Utils.ls"         |
+   TextView.locate() on which char?    |
+   Desktop.phrase() "Utils.ls"         |
      |                                 |
- 3 Command.run ------------------------|-> Toplevel.eval
+ 3 Command.run ()----------------------|-> Toplevel.eval
                                        |     |
                                        | 4 Lexer, Parser     a tree
                                        | 5 Types             ... env.read added
@@ -547,12 +675,12 @@ bottom left.
    Files.list                          |
    Disk.read      the directory        |
      |                                 |
-     +---------------------------------|-> Toplevel.show    the value as a text
+     +---------------------------------|-> Toplevel.show()  the value as a text
                                        |     |
  8 Texts.insert   in the text of the Log <---+
-   Panes.draw, TextView.draw           |
-   Graphics.draw  the pixels           |
-   Screen.show    on the screen        |
+   Panes.draw(), TextView.draw()       |
+   Graphics.draw() the pixels          |
+   Screen.show()  on the screen        |
 \end{vdiagram}
 \caption{Trace of a click on {\tt Utils.ls}.}
 \label{fig:trace}
@@ -562,25 +690,25 @@ Here are the steps in more details:
 \begin{enumerate}
 \item The machine has a device for the keyboard and the mouse. The
 function [<Desktop.loop()>] spends its life waiting for the next event of this device, with
-[<Input.wait()>].
+[<Input.wait()>] (Chapter~\ref{chap:devices}).
 
 \item The event says only that a button was pressed at $(x, y)$. The desktop finds the pane at
 this place, and the view of the text in this pane finds the character. The phrase is the text around this
-character, up to the end of the line or a [[|]].
+character, up to the end of the line or a [[|]] (Chapters~\ref{chap:panes} and \ref{chap:desktop}).
 
 \item The phrase is a string. To run it, one must know all the
 modules that are loaded with the types of their functions, and only
 the image, which compiled them, knows this. [<Command.run()>]
 calls the image. In another system this would be a system call. Here, it
-is a call to a function whose address was left at a known place.
+is a call to a function whose address was left at a known place (Chapter~\ref{chap:toplevel}).
 
+%ydone: I don't understand the newline after Utils.ls in the vdiagram below
 \item The string is put in a small module of its own, as the body of a function:
 \begin{vdiagram}
-  let it = fun (env : Cap.t) -> (Utils.ls
-  )
+  let it = fun (env : Cap.t) -> (Utils.ls)
 \end{vdiagram}
 The lexer cuts this text in {tokens}, and the parser makes a {tree} from
-the tokens.
+the tokens (Chapters~\ref{chap:lexing} and \ref{chap:parsing}).
 
 \item The type checker finds that [<Utils.ls>] has the type
 [[Cap.read -> string list]]. This function wants a capability, the right to
@@ -588,25 +716,26 @@ read files. The user did not give it, but a click of the user is a good
 reason to give it, so the type checker completes the call: [[Utils.ls env.read]].
 This is the only place where a capability appears without being
 passed by hand. It is also where a mistake in the phrase is found and
-reported in the Log.
+reported in the Log (Chapter~\ref{chap:typing}).
 
 \item The tree is translated to instructions of the machine, written in a part of the
 memory reserved for code. There is no file, and nothing to link except
-the addresses of the functions used.
+the addresses of the functions used (Chapters~\ref{chap:codegen} and \ref{chap:loader}).
 
 \item The new code is called with [[env]], the record of all the capabilities,
 and calls [<Utils.ls>]. This function calls [<Files.list()>], which reads the
-directory from the disk with a second device of the machine. It returns
+directory from the disk with a second device of the machine (Chapter~\ref{chap:files}). It returns
 a list of strings. In \unix, [[ls]] would have to
 print the names, and any program that uses its output would have to parse
 it again.
 
 \item The value goes back to the image. With the type, known since step
-5, it can be converted to a text that starts with [[- : string list =]].
+5, it can be converted to a text that starts with [[- : string list =]] (Chapter~\ref{chap:toplevel}).
 The desktop inserts this text at the end of the Log, marks the two panes as
-modified, and draws them again. The text becomes glyphs, then
+modified, and draws them again (Chapter~\ref{chap:textview}). The text becomes glyphs, then
 horizontal spans of pixels in a bitmap, which is given to
-the third device, the screen.
+the third device, the screen (Chapter~\ref{chap:graphics}).
+%ydone: maybe reference the chapter explaining that?
 \end{enumerate}
 
 All of this takes less than two million instructions, so a
@@ -832,9 +961,16 @@ this is maybe the best summary of what \uix is.
 
 Table~\ref{tab:code-orga} lists the source files of \uix with the chapter
 that explains each of them. The files are in the directory [[micro/]]. The number of
-lines does not include the comment at the top of each file. The total is more than the 10~000 lines of the
+lines does not include the comment at the top of each file.\footnote{This
+comment is an explanation of the whole module, sometimes with a figure, for those who read the source without this book. It can have
+one line or fifty, and this says nothing about the size of the program. If it was counted, the easiest way to make \uix smaller would be
+to explain it less. There are about 1~400 lines of them, and they are not in this book, because its
+chapters say the same things. The other comments and the empty lines are counted.}
+%ydone: maybe explain in footnote why we don't code this top comment?
+
+The total is more than the 10~000 LOC of the
 Introduction because the table also counts the games, the demo, and the examples, which the system does not need. Without them,
-there are about 10~200 lines.
+there are about 10~200 LOC.
 
 % The numbers are those of make loc on 2026-12-26, file by file.
 \begin{table}[!ht]\centering
@@ -895,27 +1031,43 @@ Total & & & 12182 \\
 %##############################################################################
 \label{part:foundations}
 
+%ydone: dunno if we want some intro paragraph to the part; I think I did that in some of the ~/principia book, possibly with a special latex macro or style
+% (the \@endpart of docs/latex/Packages.tex keeps it on the page of the title, as in
+% Kernel.nw; each part of this book has one)
+
+This part presents what all the rest stands on: the machine that executes the
+instructions, and the library of functions that every module uses. The first
+is the hardware of \uix, and the second starts just above it, where the
+instructions become the lists, the strings, and the tables of a comfortable language.
+
 %******************************************************************************
 \chapter{The Machine}
 %******************************************************************************
 \label{chap:machine}
 %files: machine/Opcode.ml machine/Machine.ml
 
+%ydone: the "array of bytes" sounds a bit mysterious
 All the programs of this book are executed by one machine. It is
-not a real one: it exists as a program, [[micro-machine]], that
-reads instructions in an array of bytes and does what they say. This chapter
+not a real one: it exists as a program, [[micro-machine]], that you run on your computer.
+A real machine has a memory, and a processor that reads instructions in this
+memory and does what they say. Here the memory is an array of bytes, one of the variables of
+the program, and the processor is a loop that reads the next instruction in this array, and executes it. This chapter
 presents this program almost entirely, so at the end you will know exactly what the
 hardware offers to \uix.
 
 The code of this chapter is a little special. It is not a part of \uix but
 the hardware under it, so it is compiled by \ocaml for the
-machine you have on your desk, and it can use the full language. Only the
+machine you have on your desk. It could use the full language, but it does not need it. The code of this chapter is
+almost u-ML, and only two details are refused by [[micro-ml]]: an alias of module, to choose the
+module [[Word]] of each host, and a constant of 31 bits. What needs the rest of \ocaml, such as opening a window
+or a socket, is in the front ends of the hosts (Appendix~\ref{chap:hosts}). The
 module [[Opcode]], the list of the instructions, is shared with the compiler
-of \uix and written in u-ML.
+of \uix, so it is really written in u-ML.
+%ydone: does this chapter actually use the full OCaml language? it uses adv features not supported by u-ML? below core lib?
 
 An emulator of a real processor has the same loop, with more work to decode
-the instructions. The one of the ARM in \plan has 3~200 lines, and the
-\book{Emulator} explains it. The machine of \tix has about 3~300 lines,
+the instructions. The one of the ARM in \plan has 3~200 LOC, and the
+\book{Emulator} explains it. The machine of \tix has about 3~300 LOC,
 because it has registers, a mode for the kernel, and more complex devices.
 
 \section{A stack machine}
@@ -928,9 +1080,23 @@ registers well is one of the most difficult parts of a compiler.
 The machine of \uix is a {stack machine}. The operands of an instruction
 are the last values pushed on a stack, and its result is pushed in their
 place. There is nothing to choose, and the code follows
-the expression it comes from. Here is what [[micro-ml]] generates for the function
-[[sum]], and the stack after each instruction. The arguments are
-also on the stack, a little higher, and [[LOCAL]] copies one of them to the top:
+the expression it comes from.
+
+The arguments and the variables of a function are also on this stack. The compiler gives them a number, their
+distance from a fixed place that the machine remembers in [[fp]], and [[LOCAL]] copies one of them to the
+top. The arguments were pushed by the caller, before this place, so their numbers are negative. The variables of the
+function come after it, from 0. Here is the stack in a function with three arguments, [[a]], [[b]], and [[c]], and one variable, [[d]]:
+\begin{vdiagram}
+  pushed by the caller      for the call        by the function
+  +------+------+------+------+------+------+------+------+----
+  |  c   |  b   |  a   |      |      |      |  d   |      | ...
+  +------+------+------+------+------+------+------+------+----
+     -6     -5     -4     -3     -2     -1      0      1
+                                        fp            the stack grows -->
+\end{vdiagram}
+The three words between [[a]] and [[d]] belong to the call itself, and Section~\ref{sec:machine-calls} will
+explain them. Here is what [[micro-ml]] generates for the function
+[[sum]], and the stack after each instruction:
 \begin{vdiagram}
   let sum (a : int) (b : int) (c : int) : int = let d = a + b in d + c
 
@@ -951,20 +1117,27 @@ also on the stack, a little higher, and [[LOCAL]] copies one of them to the top:
   RET 3                ... d+c               (a and b are gone)
 \end{vdiagram}
 
+%ydone: those LOCAL -4 and -5 are mysterious; wonder if we should give an ascii diagram of frame layout early on? in Overview chapter? Or maybe here even before this diagram?
+
 The two [[SUB 1]] are not a mistake. In u-ML, the integer $n$ is represented by the word
 $2n+1$, so to add two integers, one of the two extra ones must be
-removed. Chapter~\ref{chap:codegen} will explain why. The machine does not know anything
+removed.\footnote{The sum of the two words is $(2a+1)+(2b+1) = 2(a+b)+2$, but the word of the integer $a+b$ is $2(a+b)+1$. This
+form distinguishes the integers from the addresses (Section~\ref{sec:overview-values}), and Chapter~\ref{chap:codegen} shows how the compiler deals with it.}
+%ydone: maybe footnote to quickly explain?
+
+The machine does not know anything
 about this, since for it there are only words. This is an important point.
 The machine does not know \ocaml, closures, or
 exceptions, and it does not even know how to allocate memory. All of this is done by
 the code that the compiler generates, with instructions that one finds in any processor.
 
 Many real machines computed on a stack, such as the
-Burroughs B5000 in the 1960s, the Transputer in the 1980s, or the Lilith,
+Burroughs B5000~\cite{b5000} in the 1960s, the Transputer~\cite{transputer} in the 1980s, or the Lilith~\cite{lilith},
 the workstation that Wirth designed before Oberon. They were abandoned
 because most of the instructions only move things to the top of the stack.
 This is also the case here, for more than a third of them. For a
 system where the simplicity of the compiler matters more than the speed, it is a good trade.
+%ydone: add some \cite or furl for B5000? and also Lilith? and maybe Oberon again? or maybe not Oberon by now
 
 \section{The instructions}
 
@@ -999,12 +1172,19 @@ a number inside the instruction, such as the $-4$ of [[LOCAL -4]]:
 [[Eq]] ... [[Ge]] & comparisons, which push 1 or 0 \\
 [[Jump]] [[Jumpz]] [[Jumpnz]] [[Jumpi]] & go somewhere, always or under a condition \\
 [[Call]] [[Ret]] [[Enter]] [[Leave]] & call a function, and return from it \\
-[[Sp]] [[Setsp]] [[Fp]] [[Setfp]] & push or pop a register of the machine \\
+[[Sp]] [[Setsp]] [[Fp]] [[Setfp]] & push or pop one of the two registers that locate the stack \\
 [[Ext]] & the prefix of an instruction with a big operand \\
 \bottomrule
 \end{tabular}
 }
 \end{center}
+%ydone: early on we say this machine has no register, but here we see Sp which push a register, so this can be confusing?
+
+A stack machine has no register to compute, but it still needs a few of them to know where it
+is: which instruction is the next one, and where the stack is. The compiler never chooses between them, since each has only one role. Most
+of the code does not even name them, because [[LOCAL]], [[CALL]], and the others use them implicitly. The instructions
+[[SP]], [[SETSP]], [[FP]], and [[SETFP]] are for the code that looks at the stack itself, or replaces
+it: to make a new block, to talk to a device, to raise an exception, or to go from one thread to another.
 
 In memory, an instruction is one word of 32 bits. Its low 8 bits
 contain the number of the operation, its {opcode}, and the others the operand:
@@ -1068,13 +1248,19 @@ write: an instruction is just a function that modifies this record.
 type t = {
   <<[[Machine.t]] memory and registers>>
   <<[[Machine.t]] execution fields>>
+  <<[[Machine.t]] console>>
+  <<[[Machine.t]] words of the kernel>>
   <<[[Machine.t]] disk>>
-  <<[[Machine.t]] functions of the host>>
-  <<[[Machine.t]] state of the devices>>
+  <<[[Machine.t]] screen>>
+  <<[[Machine.t]] keyboard and mouse>>
+  <<[[Machine.t]] network>>
+  <<[[Machine.t]] clock>>
+  <<[[Machine.t]] speaker>>
   <<[[Machine.t]] mailbox field>>
   <<[[Machine.t]] traps>>
 }
 @
+%ydone: good job splitting this big data structure and introducing it gradually!
 
 The first fields are the memory and the registers. The memory is an
 array of bytes, 4~MB by default, whose type depends on the system that executes the machine. There are only
@@ -1104,12 +1290,14 @@ trace : bool;
 \subsection{Words}
 
 A word has 32 bits in memory, but a value on the stack has only 31. The reason is
-that the machine is written in \ocaml, where one bit of an integer is taken by the runtime, and it
-must also work on systems where the integers of the host have only 31 bits.
+that the machine is written in \ocaml, which also marks its integers with one bit, for its own garbage collector (Chapter~\ref{chap:memory} explains the
+one of \uix, which needs this bit for the same reason). On a host with words of 32 bits, an integer has then only 31 bits, and the
+machine must also work there.
 The 32nd bit is a copy of the 31st. This is done by
 [[Word.load]] and [[Word.store]], in a small module that each
 host writes in its own way, [[MachineWord]] (Appendix~\ref{chap:hosts}), which this chapter's code calls [[Word]]. [[Word.word]] reduces the result of a
 computation to 31 bits.
+%ydone: add \ref for chapter discussinng the runtime?
 
 All the accesses to the memory go through two functions that
 check the address. This is the only protection that this machine has:
@@ -1233,8 +1421,10 @@ address may be the one of a device.
 \subsection{Memory}
 
 When the address is computed by the program, it is taken from the stack. The
-operand is added to it. For example, the second field of a block at the address
-[[a]] is read by pushing [[a]] then executing [[LOAD 4]]:
+operand is added to it. This is how the fields of a \co{block} are read, the consecutive words that
+represent a pair or a record (Section~\ref{sec:overview-values}). Its address [[a]] is the one of its first field, so the second
+field is read by pushing [[a]] then executing [[LOAD 4]]:
+%ydone: did we define what a block is before? need a \co{block} somewhere too
 
 <<[[Machine.execute()]] cases, memory>>=
 | Opcode.Load -> push m (get m (pop m + x))
@@ -1329,7 +1519,23 @@ let binary (m : t) (op : Opcode.t) (x : int) : unit =
 There is one subtle case, [[LSR]], the shift that fills with zeros.
 A negative word is represented in \ocaml by a negative integer, whose
 high bits are all ones, on 63 bits. They must be removed before the shift,
-to keep only the 31 bits of the word.
+to keep only the 31 bits of the word. Otherwise the shift would bring these ones
+in the word, where zeros are expected. Here is $-8$ shifted by 2:
+%ydone: ASCII diagram maybe and example?
+\begin{vdiagram}
+                     32 bits of OCaml's     the 31 bits of the word
+                     integer, not in it
+                   +--------------------+---------------------------------+
+  -8               | 1111 .......... 11 | 1111111 ................ 111000 |
+                   +--------------------+---------------------------------+
+
+  lsr alone        | 0011 .......... 11 | 1111111 ................ 111110 |  -2, wrong
+                                     \______^ two ones enter
+
+  the ones removed | 0000 .......... 00 | 1111111 ................ 111000 |
+  then lsr         | 0000 .......... 00 | 0011111 ................ 111110 |  536870910
+\end{vdiagram}
+The wrong result is the one of [[ASR]], the other shift, which keeps the sign: $-8$ divided by 4 is $-2$.
 
 <<function [[Machine.of_bool]]>>=
 (* A comparison's result: the word 1 or 0. *)
@@ -1363,6 +1569,7 @@ let relative (op : t) : bool = op = Jump || op = Jumpz || op = Jumpnz
 @
 
 \subsection{Function calls}
+\label{sec:machine-calls}
 
 There remain the calls. The caller pushes the arguments, the last one first, then
 the closure of the function, a value explained in Chapter~\ref{chap:codegen}. Then
@@ -1415,8 +1622,8 @@ The address of the function is in the operand of [[CALL]] when the compiler know
 called. When it is a parameter, as the [[f]] of [<List.map()>], the address was read in
 the closure and is on the stack. This is again the work of [<Machine.second()>].
 
-The last instructions read and modify the registers. Only the code
-of the exceptions, the collector, and the threads needs them:
+The last instructions read and modify the registers. Only the code that makes a block, talks
+to a device, raises an exception, or changes the current thread needs them:
 
 <<[[Machine.execute()]] cases, registers>>=
 | Opcode.Sp -> push m m.sp
@@ -1427,7 +1634,7 @@ of the exceptions, the collector, and the threads needs them:
 
 \section{The devices}
 
-A processor alone is of no use, since it cannot say what it computed. The machine has eleven small
+A processor alone is of no use, since it cannot say what it computed. The machine has nine small
 {devices}:
 \begin{center}
 {\small
@@ -1443,13 +1650,18 @@ A processor alone is of no use, since it cannot say what it computed. The machin
 5 & network & send a packet, receive a packet \\
 6 & clock & give the date, the time, the milliseconds, and set the timer \\
 7 & speaker & play samples \\
-8 & copier & copy bytes from one place of the memory to another \\
-9 & copier & fill a place of the memory with a byte \\
-10 & copier & fill a box, that is the same part of several rows \\
+8, 9, 10 & copier (DMA) & copy bytes in the memory, fill a place with a byte, fill a box \\
 \bottomrule
 \end{tabular}
 }
 \end{center}
+
+%ydone: why all those copier rows? can't be under a single one? Also maybe useful to reference DMA? copier might be a vague term people are not used to?
+
+The copier is what a real machine calls a {DMA} controller (Direct Memory Access): it moves many bytes in the
+memory while the program does not have to execute a loop. It has three numbers because its
+operations need three arguments, such as two addresses and a number of bytes. A message to a device has only two, as we will see, so the
+third one takes the place of the operation.
 
 Compared to real ones, these devices are very simple. A real disk
 or a real network card needs a driver of thousands of lines, because
@@ -1463,13 +1675,18 @@ instruction for this. As in most real machines, a device is behind an address:
 storing a word at this address is not
 modifying the memory but giving an order. The machine has only one such
 address, called the {mailbox}. It is the last word of the address space, where there
-is never any memory:
+is never any memory. An address of 32 bits goes from [[0x00000000]] to [[0xffffffff]], and a word takes 4 bytes, so the last one is
+at [[0xfffffffc]]. As a number with a sign, this is $-4$:
 
 <<constant [[Opcode.mailbox]]>>=
 (* The last word of the address space, past any memory: a message's
  * address stored there is given to its device (machine.md). *)
 let mailbox : int = -4
 @
+%ydone: this -4 magic number is confusing, need to explain why -4
+
+This place has two advantages. It stays the same whatever the size of the memory, and a number as small as $-4$ fits in the operand of
+an instruction. (It has nothing to do with the $-4$ of [[LOCAL -4]], which counts words from [[fp]].)
 
 The word stored there is the address of a {message} of four words, prepared in
 memory by the program: the device, the operation, and two arguments, whose
@@ -1557,29 +1774,26 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
 The machine cannot do most of these operations by itself, because they depend on
 the system where it is executed. A window is not opened in the same way on
 Linux and in a web page. So the record contains one function for each service that
-the {host} must give. This is the complete list of what \uix needs from the outside:
+the {host} must give, and nothing else in the machine depends on the host. The next sections present each device
+with its fields of the record: these functions, and what the device must remember between two operations.
 
-<<[[Machine.t]] functions of the host>>=
-(* The host, which the machine reaches only through these, so that
- * any host can run it (hosts/): *)
+%ydone: can't we split this big structure and show things %gradually?
+
+%ydone: maybe better to have more \subsection or \section for each of the device?
+
+\subsection{The console}
+
+The first device is the console, the only one needed by a simple program. Its first operation
+does not return, since it stops the machine. The two others write and read a byte:
+
+<<[[Machine.t]] console>>=
+(* The host is reached only through functions that it gives, these and
+ * those of the other devices, so that any host can run the machine
+ * (hosts/). *)
 mutable put : char -> unit;  (* a byte to the console *)
 mutable get : unit -> int;  (* the console's next byte, -1 at its end *)
 mutable say : string -> unit;  (* the machine's own messages *)
-mutable written : int -> unit;  (* the disk's sector at that offset *)
-mutable show : int -> unit;  (* the screen's pixels, at that address
-                              * (pixels()) until it returns *)
-mutable wait : int -> event;  (* the next event, in ms at most *)
-mutable stopped : unit -> bool;  (* ^C typed? asked with no wait, while
-                                  * a command runs; taken if so *)
-mutable send : string -> unit;  (* a packet to the network *)
-mutable receive : int -> string;  (* the next one, in ms at most, or "" *)
-mutable time : unit -> int;  (* the seconds since 2000-01-01 UTC *)
-mutable hear : string -> unit;  (* samples to the speaker *)
-mutable millis : unit -> int;  (* the host's clock, in ms *)
 @
-
-The first device is the console, the only one needed by a simple program. Its first operation
-does not return, since it stops the machine:
 
 <<[[Machine.io()]] cases, console>>=
 | 0, 0 -> raise (Stop a)
@@ -1594,9 +1808,18 @@ does not return, since it stops the machine:
 exception Stop of int
 @
 
+%ydone: again, worth a separate \subsection maybe? same for the one below
+
+\subsection{The memory}
+
 The memory device gives [[limit]] and the size of the memory. It also keeps two words for the kernel,
 which it does not need to run. We will see their use in Chapter~\ref{chap:toplevel} and
 Appendix~\ref{chap:profiling}:
+
+<<[[Machine.t]] words of the kernel>>=
+mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
+<<[[Machine.t]] profiling field>>
+@
 
 <<[[Machine.io()]] cases, limit>>=
 | 1, 2 -> m.limit
@@ -1613,11 +1836,14 @@ Appendix~\ref{chap:profiling}:
     0
 @
 
+\subsection{The disk}
+
 The disk is an array of bytes, divided in {sectors} of 1024 bytes. The machine
 modifies the array and then tells the host, which can write it to a file:
 
 <<[[Machine.t]] disk>>=
 mutable disk : bytes;  (* its sectors, empty when none *)
+mutable written : int -> unit;  (* the host's: the sector at that offset *)
 @
 
 <<[[Machine.io()]] cases, disk>>=
@@ -1644,9 +1870,19 @@ let sector (m : t) (s : int) (a : int) (write : bool) : int =
 let sector_size : int = 1024
 @
 
+\subsection{The screen}
+
 The screen has one byte for each pixel, with 3 bits for the red, 3 for the green, and 2 for the blue. The program draws in its own memory, as we will see
 in Chapter~\ref{chap:graphics}, and then gives the address of the whole image. There is no way to
 modify only one pixel:
+
+<<[[Machine.t]] screen>>=
+mutable width : int;  (* the host's choice (1024 by 768) *)
+mutable height : int;
+mutable show : int -> unit;  (* the host's: the pixels at that address
+                              * (pixels()) until it returns *)
+mutable screen : int;  (* the address last shown, 0 if none *)
+@
 
 <<[[Machine.io()]] cases, screen>>=
 | 3, 0 -> m.width
@@ -1659,10 +1895,20 @@ modify only one pixel:
     0
 @
 
+\subsection{The keyboard and the mouse}
+
 The keyboard and the mouse are one device, because a program must be able to
 wait for both at the same time. An event has several numbers, but an operation has only
 one answer. So the first operation waits for an event and gives its kind, and the
 others give the numbers of this last event:
+
+<<[[Machine.t]] keyboard and mouse>>=
+mutable wait : int -> event;  (* the host's: the next one, in ms at most *)
+mutable stopped : unit -> bool;  (* the host's: ^C typed? asked with no
+                                  * wait, while a command runs; taken if
+                                  * so *)
+mutable event : event;  (* the last one *)
+@
 
 <<[[Machine.io()]] cases, keyboard and mouse>>=
 | 4, 0 ->
@@ -1710,9 +1956,17 @@ let field (e : event) (op : int) : int =
   | _ -> 0
 @
 
+\subsection{The network}
+
 The network device sends and receives whole packets of the protocol IP, without any Ethernet under
 them. If no packet arrives during [[b]] milliseconds, the answer is 0. The
 program at the other end is described in Appendix~\ref{chap:peer}:
+
+<<[[Machine.t]] network>>=
+mutable send : string -> unit;  (* the host's: a packet *)
+mutable receive : int -> string;  (* the host's: the next one, in ms at
+                                   * most, or "" *)
+@
 
 <<[[Machine.io()]] cases, network>>=
 | 5, 0 ->
@@ -1733,9 +1987,17 @@ program at the other end is described in Appendix~\ref{chap:peer}:
 let packet_size : int = 2048
 @
 
+\subsection{The clock}
+
 The clock gives the date as a number of days since the year 2000 and a number of seconds in the day,
 because the number of seconds since 2000 does not fit in an integer of u-ML since 2017. Both
 come from the same reading, or they could disagree around midnight:
+
+<<[[Machine.t]] clock>>=
+mutable time : unit -> int;  (* the host's: seconds since 2000-01-01 UTC *)
+mutable millis : unit -> int;  (* the host's: its own clock, in ms *)
+mutable date : int * int;  (* the last read: its days, seconds *)
+@
 
 <<[[Machine.io()]] cases, clock>>=
 | 6, 0 ->
@@ -1747,8 +2009,16 @@ come from the same reading, or they could disagree around midnight:
 | 6, 2 -> m.millis () land 0x1fffffff
 @
 
+\subsection{The speaker}
+
 The speaker plays 8000 samples of one byte each second. It receives samples and says how many are still waiting to be heard. A program that
 plays music must always be a little in advance, and this number tells it by how much:
+
+<<[[Machine.t]] speaker>>=
+mutable hear : string -> unit;  (* the host's: samples *)
+mutable due : int;  (* when it ends what it was given, in samples of the
+                     * clock (8 a ms) *)
+@
 
 <<[[Machine.io()]] cases, speaker>>=
 | 7, 0 ->
@@ -1759,8 +2029,9 @@ plays music must always be a little in advance, and this number tells it by how 
     max 0 (m.due - now)
 @
 
-Finally, the copier moves many bytes at once. In a real machine this is the job
-of a {DMA} (direct memory access) controller. A loop in u-ML takes several
+\subsection{The copier}
+
+Finally, the copier moves many bytes at once. A loop in u-ML takes several
 instructions for each byte, and a screen has 786~432 of them. The last operation fills a box in a picture.
 
 An operation for boxes may look too special for such a small machine, but the idea is old. In 1975, Dan Ingalls wrote for the Smalltalk of the Xerox Alto an operation on rectangles of pixels, {BitBlt} (bit block transfer), in the microcode of the machine. In Smalltalk-80 it is a primitive of the virtual machine~\cite{smalltalk80}, and the text, the windows, and the menus are all drawn with it. Ten years later, the Amiga had a circuit for this work, its {blitter}, whose name comes from BitBlt. Both can also copy a rectangle and combine it with what is already there. The operation of u-IX can only fill one.
@@ -1785,21 +2056,6 @@ It needs five numbers and a message has only three, so two of them contain two n
       fail Address "bad address";
     for y = 0 to rows - 1 do Word.fill m.mem (b + (y * stride)) n a done;
     0
-@
-
-Here are the fields of the machine that remember something between two
-operations:
-
-<<[[Machine.t]] state of the devices>>=
-mutable due : int;  (* when the speaker ends what it was given, in
-                     * samples of the clock (8 a ms) *)
-mutable date : int * int;  (* the clock's last read: its days, seconds *)
-mutable event : event;  (* the last one *)
-mutable entry : int;  (* the kernel's entry: a word the kernel sets *)
-<<[[Machine.t]] profiling field>>
-mutable width : int;  (* the screen's, the host's choice (1024 by 768) *)
-mutable height : int;
-mutable screen : int;  (* the address last shown, 0 if none *)
 @
 
 \section{The traps}
@@ -2088,7 +2344,7 @@ got a little longer, and the machine shorter.
 Between the machine, which knows only words, and the programs, which use strings,
 lists, and tables, there is the {core library}. It is made of eight modules,
 [[Stdlib]], [[Char]], [[List]], [[String]], [[Bytes]], [[Array]], [[Buffer]], and
-[[Hashtbl]], for a total of fewer than 700 lines.
+[[Hashtbl]], for a total of fewer than 700 LOC.
 
 The names and the types are the ones of \ocaml, so you already know how to use these modules. What is
 interesting is that they are written in u-ML, down to the comparison of two
@@ -3229,6 +3485,12 @@ a program of the book needed it.
 %##############################################################################
 \label{part:compiler}
 
+This part follows a module from its text to the instructions of the machine.
+Each chapter is one step: the text becomes tokens, the tokens a tree, the tree receives its types, and
+then becomes code. The compiler has a bigger role here than in other
+systems, because it is also what loads a program, what runs a command, and, by the
+types, what protects the devices.
+
 %******************************************************************************
 \chapter{Abstract Syntax Tree}
 %******************************************************************************
@@ -3433,7 +3695,7 @@ parser will then be much simpler, because it can ask what the next word is witho
 
 Compilers often use a generator for this, such as [[ocamllex]], which produces a lexer from
 a list of regular expressions. But a generator is one more program, and it must
-itself be compiled. A lexer written by hand has about 200 lines, and it is one of the easiest programs of this book.
+itself be compiled. A lexer written by hand has about 200 LOC, and it is one of the easiest programs of this book.
 
 The \book{CompilerGenerator} explains the other way, with the source of Lex.
 
@@ -4676,7 +4938,7 @@ integers and on a list of strings.
 u-ML makes two simplifications compared to \ocaml. First, each toplevel function must have its type written. So the
 checker compares the definition with what the programmer said. The errors are found closer
 to their cause, and the code is easier to read. Second, only the toplevel definitions are generalized. A local function can
-be used with only one type. In 10~000 lines of code, this was never a problem.
+be used with only one type. In 10~000 LOC, this was never a problem.
 
 The input and the output of the checker are both trees. Here is what changes in the function [[length_from_]] of
 Chapter~\ref{chap:ast}:
@@ -7832,7 +8094,7 @@ of the state, which contains the labels of the modules placed before. This is al
 
 \section{What is missing}
 
-The compiler of this part has about 3000 lines, comments included, and it compiles a real language. The compilers used in the industry are a hundred
+The compiler of this part has about 3000 LOC, comments included, and it compiles a real language. The compilers used in the industry are a hundred
 to a thousand times bigger. Most of the difference is in the optimizations and in the number of processors
 supported. For us, the two main omissions are the registers, which would make the code faster
 on a real machine, and the check that a [[match]] is complete.
@@ -7856,6 +8118,11 @@ We have now a machine, a language, and its compiler. We can start to write the k
 \part{The Kernel}
 %##############################################################################
 \label{part:kernel}
+
+This part presents the services that a program expects from a system: a
+protection of the devices, a memory that is managed automatically, several activities at the same time,
+drivers, files, and a way to load and run code. In \uix they are ordinary modules, called
+like any other. The last chapter uses all of them to start the system.
 
 %******************************************************************************
 \chapter{Capabilities}
@@ -10179,8 +10446,7 @@ can use it.
 There is no interpreter in \uix. How can one execute a phrase? By making a module of it, and giving it to the loader. The phrase [[1 + 2]] becomes:
 \begin{vdiagram}
    (* the module Phrase1 *)
-   let it = fun (env : Cap.t) -> (1 + 2
-   )
+   let it = fun (env : Cap.t) -> (1 + 2)
 \end{vdiagram}
 
 The module is compiled and loaded, then the toplevel calls [[Phrase1.it]] with the capabilities. The type of the result was found by the typechecker,
@@ -10203,7 +10469,7 @@ let create (l : Load.t) (env : Cap.t) : t = { load = l; env; n = 0 }
 let run (t : t) (phrase : string) : 'a * Types.ty =
   t.n <- t.n + 1;
   let m = "Phrase" ^ string_of_int t.n in
-  let text = "let it = fun (env : Cap.t) -> (" ^ phrase ^ "\n)\n" in
+  let text = "let it = fun (env : Cap.t) -> (" ^ phrase ^ ")\n" in
   let ts = t.load.types in
   try
     let ty =
@@ -10601,7 +10867,7 @@ On the next start, the script can send nothing, and the disk already has everyth
 
 \section{The main function}
 
-<<function [[Boot.()]]>>=
+<<toplevel [[Boot._1]]>>=
 let () =
   let caps : Cap.t = Cap.boot () in
   let d = caps.disk in
@@ -10698,6 +10964,12 @@ The kernel is finished. We have files, threads, and commands, but nothing to see
 %##############################################################################
 \label{part:ui}
 
+This part goes from the pixels to the desktop. Each chapter adds one thing to the
+previous one: shapes and letters in a bitmap, texts with styles, the view of a text
+in a rectangle, the panes that divide the screen, and finally the loop that
+gives the keys and the clicks to all of them. At the end, the system is the one that you saw in the
+Introduction.
+
 %******************************************************************************
 \chapter{Graphics}
 %******************************************************************************
@@ -10707,9 +10979,9 @@ The kernel is finished. We have files, threads, and commands, but nothing to see
 The driver of the screen wants a picture, 786432 bytes for 1024 by 768 pixels. In this chapter I will present the functions that prepare this picture: how
 to draw a rectangle, a line, a polygon, and above all some text, which is what a screen shows most of the time.
 
-The \book{Graphics} describes the system of \plan, [[draw]]. It has about 23~000 lines, with its
+The \book{Graphics} describes the system of \plan, [[draw]]. It has about 23~000 LOC, with its
 drivers, and one general operation that combines images with a mask. Here there are fewer than 300
-lines, with a simple function for each shape.
+LOC, with a simple function for each shape.
 
 \section{Overview}
 
@@ -12297,8 +12569,8 @@ The screen must be divided between several texts and applications. Most systems 
 \uix, as in Oberon, the screen is divided like the page of a newspaper, and nothing is hidden. In this chapter I will present the {panes}, then what an application must do to live in one, and
 the commands of the editor.
 
-The window system of \plan, rio, has 8~800 lines, and gives to each program its own virtual screen, keyboard, and
-mouse. The \book{Windows} explains it. The one of \tix does the same in about 800 lines. The panes of this
+The window system of \plan, rio, has 8~800 LOC, and gives to each program its own virtual screen, keyboard, and
+mouse. The \book{Windows} explains it. The one of \tix does the same in about 800 LOC. The panes of this
 chapter, with the editor, have about 300, because there are no other processes to deceive.
 
 \section{Overview}
@@ -13270,7 +13542,7 @@ The menu is a view of a small text, and the item under the mouse is a selection 
 
 \section{Starting}
 
-<<function [[Desktop.()]]>>=
+<<toplevel [[Desktop._1]]>>=
 let () =
   Trap.start ();
   Panes.init screen.width screen.height;
@@ -13304,6 +13576,11 @@ You now know how the system works, from the instruction to the click. The next t
 \part{Networking}
 %##############################################################################
 \label{part:networking}
+
+This part connects \uix to the Internet, from the packets to the pages. The
+protocols are the real ones, so the other end of the connection can be any computer in the world. They
+are functions on strings for the most part, and only one short chapter is about the
+device that sends and receives the packets.
 
 %******************************************************************************
 \chapter{IP, UDP and DNS}
@@ -14450,11 +14727,11 @@ let pings_ : int ref = ref 0
 \label{chap:web}
 %files: net/Http.ml Html.ml apps/Web.ml
 
-A browser is today one of the biggest programs of a computer, with tens of millions of lines. The one of this chapter has less than 500, because it does not try to show a page as its author designed it. It extracts the text, the titles, and the links, and gives
+A browser is today one of the biggest programs of a computer, with tens of millions of LOC. The one of this chapter has less than 500, because it does not try to show a page as its author designed it. It extracts the text, the titles, and the links, and gives
 them to the document model of Chapter~\ref{chap:documents}. For an article of Wikipedia, this is what we want.
 
-Even the browsers known to be small are far bigger: mothra, the one of \plan, has 4~400 lines of C, without the libraries for
-the network and the widgets. The one of \tix has about 2~300 lines, and really places the elements of a page, with its tables and
+Even the browsers known to be small are far bigger: mothra, the one of \plan, has 4~400 LOC of C, without the libraries for
+the network and the widgets. The one of \tix has about 2~300 LOC, and really places the elements of a page, with its tables and
 its pictures.
 
 \section{Overview}
@@ -15138,12 +15415,17 @@ let wp (n : Cap.net) (word : string) : unit =
 \section{What is missing}
 
 There are no pictures, no tables with columns, no forms, and no JavaScript. Many sites show nothing without the last one. The books on browsers usually start with a tree for the page, a second one for the boxes, and rules in CSS to compute their positions.
-\cite{browser-engineering} does this in a thousand lines, and is a good continuation of this chapter.
+\cite{browser-engineering} does this in a thousand LOC, and is a good continuation of this chapter.
 
 %##############################################################################
 \part{Applications}
 %##############################################################################
 \label{part:applications}
+
+This part presents the programs for which one uses a computer: a shell, a version
+control system, small tools, an office suite, and games. They show what the previous
+parts were good for, because most of the work is already done there. This is why these programs are so
+short, and why they can be read in any order.
 
 %******************************************************************************
 \chapter{The Shell}
@@ -15160,8 +15442,8 @@ Any phrase of u-ML can be executed in \uix, so in theory a shell is not necessar
 
 They do the same thing. The first one is exact, and the second one is pleasant to type. In this chapter I will present a {shell} that translates the second form to the first one, and the commands that one uses with it.
 
-rc, the shell of \plan, has about 5~700 lines, and the one of \tix less than 1~000, because
-they are complete languages. The one of this chapter has about 270 lines, with its commands. The \book{Shell} explains how a real shell creates its processes, its pipes, and its redirections, which have no
+rc, the shell of \plan, has about 5~700 LOC, and the one of \tix less than 1~000, because
+they are complete languages. The one of this chapter has about 270 LOC, with its commands. The \book{Shell} explains how a real shell creates its processes, its pipes, and its redirections, which have no
 equivalent here.
 
 \section{Overview}
@@ -15509,7 +15791,7 @@ let rec loop () : unit =
       loop ()
 @
 
-<<function [[Console.()]]>>=
+<<toplevel [[Console._1]]>>=
 let () =
   Trap.start ();
   loop ()
@@ -15544,7 +15826,7 @@ In \uix you can modify the system while it is running, and make a mistake that i
 in less than a hundred lines, without counting the comments.
 
 The tool that everybody uses today is git~\cite{git-book}. Its ideas are simple, and a version of it
-in \ocaml has about 6~200 lines. The one of \tix has less than 1~000, and shows the main one, the objects
+in \ocaml has about 6~200 LOC. The one of \tix has less than 1~000, and shows the main one, the objects
 named by the digest of their contents.
 
 \section{Overview}
@@ -16223,7 +16505,7 @@ But remark what is {\em not} missing. These applications do not contain a loop f
 Many people use a computer mostly for an {office suite}, a word processor, a spreadsheet, and some slides. They are known as very big programs. In this chapter I will present those of \uix, which are small, because the document model, the panes, and the compiler
 already do most of the work.
 
-\tix has the same applications in about 2~500 lines, three times more than here, and still very far from the commercial ones.
+\tix has the same applications in about 2~500 LOC, three times more than here, and still very far from the commercial ones.
 
 \section{Overview}
 
@@ -20041,6 +20323,10 @@ picture, because each of these restrictions allows a computation by column. Doom
 %##############################################################################
 \label{part:beyond}
 
+This last part looks at \uix from the outside: how it compiles itself, how to make it faster,
+and how it runs in other systems and in a web page. Nothing here is necessary to understand
+the system, and the conclusion says what to read after this book.
+
 %******************************************************************************
 \chapter{Advanced Topics}
 %******************************************************************************
@@ -20073,7 +20359,7 @@ After this step, \ocaml is not needed anymore. The image can produce itself, for
 
 The program for the host reads the names of the files on its command line. The body of the main function is the pipeline of Part~\ref{part:compiler}, for each file:
 
-<<function [[MicroMLUnix.()]]>>=
+<<toplevel [[MicroMLUnix._1]]>>=
 let () =
   let text = ref false and libs = ref [] in
   let out = ref "a.img" and files = ref [] and map = ref "" in
@@ -20231,11 +20517,11 @@ let compile_file (ts : Types.state) (st : Emit.state) (f : string) : unit =
   Compile.compile_module st f m (Types.check_module ts f m items)
 @
 
-<<function [[MicroMLUix.()]]>>=
+<<toplevel [[MicroMLUix._1]]>>=
 let () = main ()
 @
 
-Compare the two. Everything that depends on the system is in these small files, and the 3000 lines of the compiler do not know where they are.
+Compare the two. Everything that depends on the system is in these small files, and the 3000 LOC of the compiler do not know where they are.
 
 \section{Saving a machine}
 
@@ -21622,7 +21908,7 @@ let of_bytes (b : bytes) (at : int) (mem : mem) (a : int) (n : int) : unit =
 
 \section{The main program}
 
-<<function [[MicroMachineUnix.()]]>>=
+<<toplevel [[MicroMachineUnix._1]]>>=
 let () =
   let megs = ref 4 and trace = ref false and file = ref "" in
   let disk = ref "" and window = ref false and events = ref "" in

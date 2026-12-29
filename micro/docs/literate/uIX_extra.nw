@@ -1979,7 +1979,7 @@ module Word = MachineWord
 (* The boot *)
 (*****************************************************************************)
 
-<<function [[Boot.()]]>>
+<<toplevel [[Boot._1]]>>
 @
 
 %******************************************************************************
@@ -2910,7 +2910,7 @@ module Word = MachineWord
 
 <<function [[Desktop.next]]>>
 
-<<function [[Desktop.()]]>>
+<<toplevel [[Desktop._1]]>>
 @
 
 \subsection*{[[micro/system/Console.ml]]}
@@ -2943,7 +2943,7 @@ module Word = MachineWord
 
 <<function [[Console.loop]]>>
 
-<<function [[Console.()]]>>
+<<toplevel [[Console._1]]>>
 @
 
 %******************************************************************************
@@ -5140,7 +5140,7 @@ module Word = MachineWord
 
 <<function [[MicroMLUnix.write_image]]>>
 
-<<function [[MicroMLUnix.()]]>>
+<<toplevel [[MicroMLUnix._1]]>>
 @
 
 %******************************************************************************
@@ -5172,7 +5172,7 @@ module Word = MachineWord
 
 <<function [[MicroMLUix.main]]>>
 
-<<function [[MicroMLUix.()]]>>
+<<toplevel [[MicroMLUix._1]]>>
 @
 
 %******************************************************************************
@@ -5394,7 +5394,7 @@ module Word = Machine.Word
 
 <<function [[MicroMachineUnix.wav]]>>
 
-<<function [[MicroMachineUnix.()]]>>
+<<toplevel [[MicroMachineUnix._1]]>>
 @
 
 \subsection*{[[micro/machine/hosts/unix/Display.ml]]}

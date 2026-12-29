@@ -185,9 +185,9 @@ PDF is built every few notes. The author's own lines (`%`, `\l`, `\t`,
 `\n`, `%pad:`) and small edits of the text are kept. A commit is made only
 when the author asks.
 
-The first review (2026-12-29) has 30 notes, on the Introduction, the
-Overview and the start of Part I. The `%yoann:` lines left in `uIX.nw`
-are what remains of it.
+The first review (2026-12-29) had 30 notes, on the Introduction, the
+Overview and Chapter 3, The Machine, up to its devices. All are answered.
+The author reads the rest next, from the traps of Chapter 3.
 
 ## Still open
 

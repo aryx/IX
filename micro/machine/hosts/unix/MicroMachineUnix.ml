@@ -374,7 +374,7 @@ let wav (samples : string) : string =
   ^ String.map (fun c -> Char.chr ((Char.code c + 128) land 0xff)) samples
 (*e: function [[MicroMachineUnix.wav]] *)
 
-(*s: function [[MicroMachineUnix.()]] *)
+(*s: toplevel [[MicroMachineUnix._1]] *)
 let () =
   let megs = ref 4 and trace = ref false and file = ref "" in
   let disk = ref "" and window = ref false and events = ref "" in
@@ -466,5 +466,5 @@ let () =
    | Some d when !screen <> "" -> write_file !screen (Display.last d)
    | _ -> ());
   exit status
-(*e: function [[MicroMachineUnix.()]] *)
+(*e: toplevel [[MicroMachineUnix._1]] *)
 (*e: micro/machine/hosts/unix/MicroMachineUnix.ml *)

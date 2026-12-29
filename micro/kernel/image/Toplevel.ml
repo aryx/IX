@@ -69,7 +69,7 @@ let rec show (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
 let run (t : t) (phrase : string) : 'a * Types.ty =
   t.n <- t.n + 1;
   let m = "Phrase" ^ string_of_int t.n in
-  let text = "let it = fun (env : Cap.t) -> (" ^ phrase ^ "\n)\n" in
+  let text = "let it = fun (env : Cap.t) -> (" ^ phrase ^ ")\n" in
   let ts = t.load.types in
   try
     let ty =

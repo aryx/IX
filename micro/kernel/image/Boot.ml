@@ -51,7 +51,7 @@ let load_file (l : Load.t) (r : Cap.read) (file : string) : unit =
 (* The boot *)
 (*****************************************************************************)
 
-(*s: function [[Boot.()]] *)
+(*s: toplevel [[Boot._1]] *)
 let () =
   let caps : Cap.t = Cap.boot () in
   let d = caps.disk in
@@ -72,5 +72,5 @@ let () =
   | Not_found ->
       print_string "boot: init not on the disk\n";
       exit 1
-(*e: function [[Boot.()]] *)
+(*e: toplevel [[Boot._1]] *)
 (*e: micro/kernel/image/Boot.ml *)

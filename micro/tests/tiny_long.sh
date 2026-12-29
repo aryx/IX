@@ -25,6 +25,7 @@ MLTEXE=$2
 X=$3
 . "$(dirname "$0")/../host.sh"
 work
+LAUNCHER=micro/tests/screen/Launcher.txt
 CAT=$ROOT/_build/default/tiny/tests/KFS_tests/Cat.exe
 M="${TM:-$ROOT/bin/tiny-machine} -date 820540800 -seed 1"
 # (one phrase, from the disk: each takes about 15 s on t-IX)
@@ -40,13 +41,13 @@ cp micro/machine/Opcode.ml $W/root/ix/micro/machine/
 # u-IX booted to its console, saved, with its disk
 boot_image $W/boot.img
 system_input Console > $W/input
-$MM -m 6 -d $W/root/micro/disk -save $W/root/micro/state $W/boot.img \
+$MM -m 7 -d $W/root/micro/disk -save $W/root/micro/state $W/boot.img \
   < $W/input > /dev/null || { echo "FAIL  the native boot"; exit 1; }
 cp $W/root/micro/disk $W/disk.native
 # and to its screen, saved at its first wait for an event
 system_input Desktop > $W/input.window
 : > $W/none
-$MM -m 6 -d $W/disk.window -size 640x480 -events $W/none -save $W/state.window \
+$MM -m 7 -d $W/disk.window -size 640x480 -events $W/none -save $W/state.window \
   $W/boot.img < $W/input.window > /dev/null ||
   { echo "FAIL  the native boot to the screen"; exit 1; }
 echo "$PHRASES" > $W/root/micro/phrases

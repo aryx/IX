@@ -67,8 +67,8 @@ machine/hosts/tix/MicroMachineTix.o: machine/Machine.o machine/peer/Peer.o \
     net/Dns.o
 
 micro-machine.start.o: $STDLIB $MACHINE_UNITS
-# -a 48: the program's heap holds u-IX's memory (-m 6), its disk (2 MB)
-# and, on -resume, the state read (6 MB), twice, since tiny-ml's
+# -a 48: the program's heap holds u-IX's memory (-m 7), its disk (2 MB)
+# and, on -resume, the state read (7 MB), twice, since tiny-ml's
 # collector copies (runtime/ml/ml.c)
 micro-machine.texe: $CRT $MLRT micro-machine.start.o $STDLIB $MACHINE_UNITS $MLEND
 	$LK -map -a 48 -o $target $prereq

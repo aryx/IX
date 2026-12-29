@@ -22,11 +22,11 @@ work
 tix_root $W/root tiny/_make micro/micro-machine.texe
 boot_image $W/boot.img
 system_input Console > $W/input
-$MM -m 6 -d $W/root/micro/disk -save $W/root/micro/state $W/boot.img \
+$MM -m 7 -d $W/root/micro/disk -save $W/root/micro/state $W/boot.img \
   < $W/input > /dev/null
 system_input Desktop > $W/input.window
 : > $W/none
-$MM -m 6 -d $W/root/micro/disk.window -size 640x480 -events $W/none \
+$MM -m 7 -d $W/root/micro/disk.window -size 640x480 -events $W/none \
   -save $W/root/micro/state.window $W/boot.img < $W/input.window > /dev/null
 # (each run on a copy of the disk saved with the state: the state's
 # memory knows the disk as it was then)

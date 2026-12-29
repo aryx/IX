@@ -27,7 +27,8 @@
 #   Not_found is not micro/lib's), each directory u-IX's own. -dead's roots: every value of
 #   the applications and of Edit, Panes.close and Files.exists, the
 #   commands one clicks (a phrase typed may call any other value, but
-#   that is no use of it), and Heap.refill, which micro-machine calls when the heap is full.
+#   that is no use of it), and Heap.refill and Trap.handler, which
+#   micro-machine calls when the heap is full and at a trap.
 # With no out-file, the reports on the standard output; -v: what is
 # read, the directory made and removed.
 # (old: tiny_check.sh and ix_check.sh, one each; before the manifests, a
@@ -83,7 +84,7 @@ case $system in
       micro/kernel/image/Load.ml micro/kernel/image/Toplevel.ml
       micro/kernel/image/Boot.ml"
     if [ $flag = -dead ]; then
-      programs="-root Heap.refill -root Panes.close -root Files.exists $(for f in micro/ui/Edit.ml micro/apps/*.ml micro/office/*.ml micro/games/*.ml; do
+      programs="-root Heap.refill -root Trap.handler -root Panes.close -root Files.exists $(for f in micro/ui/Edit.ml micro/apps/*.ml micro/office/*.ml micro/games/*.ml; do
           m=${f##*/}
           sed -n "s/^let rec /let /; s/^let \([a-z][a-z_A-Z0-9']*\).*/-root ${m%.ml}.\1/p" $f
         done) $programs"

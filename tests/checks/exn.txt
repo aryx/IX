@@ -159,7 +159,7 @@ kernels/9pi/kernel8.img: Main.ml:149: escape: Errors.Error may leave Main:fun at
 kernels/9pi/kernel8.img: Main.ml:98: escape: Errors.Error may leave Main:fun at line 92 here, the kernel's error: the machine stops
 kernels/9pi/kernel8.img: Main.ml: the toplevel may let Errors.Error escape
 kernels/9pi/kernel8.img: Main.ml: the toplevel may let Failure escape, raised in Devarch:fun at line 88, Devcons.kbd_message, Devcons.name_of, Devdraw.close, Devdraw:fun at line 820, Devip.proto, wait, Devproc.name_of, Devroot.init, files, Devsys.name_of, arg, Emmc.bio_, Emmc.bio, Fault.dup, Hid.typed, Ip.parse, Kchan.parent, Kdos.fat_of, Kfs.fs_of, Kfs.failing, find, Memfont.default, go, Proc.with_qlock, Swconsole.putbyte
-kernels/9pi/kernel8.img: Main.ml: the toplevel may let Not_found escape, raised in wait, Devroot:fun at line 71, Fault.make, Fault.own, Fault:fun at line 332, Fault.dup, Kdos:fun at line 128, Kdos:fun at line 89, go, Kfs.failing, bytes, Proc.with_qlock, Tcp.listen
+kernels/9pi/kernel8.img: Main.ml: the toplevel may let Not_found escape, raised in wait, Devroot:fun at line 71, Fault.make, Fault.own, Fault:fun at line 332, Fault.dup, Kdos:fun at line 128, Kdos:fun at line 89, bytes, go, Kfs.failing, Proc.with_qlock, Tcp.listen
 kernels/9pi/kernel8.img: Main.ml: the toplevel may let Queue.Empty escape, raised in wait, Fault.dup, Kfs.failing, Proc.with_qlock
 kernels/9pi/kernel8.img: Syscall.ml:225: escape: Errors.Error may leave Syscall.syscall here, the kernel's error: the machine stops
 kernels/9pi/kernel8.img: Syscall.ml:226: escape: Errors.Error may leave Syscall.syscall here, the kernel's error: the machine stops

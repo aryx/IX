@@ -425,7 +425,7 @@ let ml_from_string (buff : string) (ofs : int) : 'a =
   | exception e -> old_end (); raise e
 
 external c_from_string : string -> int -> 'a = "ml_marshal_from_string"
-  [@@raise Failure]
+  [@@raise Failure] [@@raise Invalid_argument]
 
 let from_string (buff : string) (ofs : int) : 'a =
   if in_c then c_from_string buff ofs else ml_from_string buff ofs

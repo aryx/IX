@@ -5,6 +5,7 @@
 # 2026-12-07: never raised, an exception caught or declared that nothing live raises (17). Read: Sys_error's handlers (ed, dc, bc, Stats) real, mini-ml's runtime never raises it (docs/plans/bugs/ix.md); Parser.Error mini-yacc's parsers declare as menhir's and never raise (Parsing.Parse_error), caught for dune's build
 # 2026-12-09: 3 new, hidden until now behind test-long's earlier failures. Js_eval.t.budget and seconds are set by set_budget and set_seconds, which Browser_script calls at a page's start, the same case as Script_types.t.measure's line; Kphys.set32 lost its users to Kpage.set32 in bc8f0062f (C3), left to the mini-9pi caps work
 # 2026-12-21: 29 new, recorded, to fix later (the author). 25 of micro's Machine.ml and 3 of Opcode.ml: tiny-machine's micro-cpu links them for their instructions only, the rest micro-machine's, dead in tiny-machine alone. TinyMachineUnix.stdout_fd: unused since its move to host/, to remove.
+# 2026-12-29: 1 new, read: Opcode.relative is as of_code and of_name, used by micro-ml and micro-machine's arm JIT, not by tiny-machine's micro-cpu, the only program here that links Opcode.
 _mk/7/database/Parser.ml:122: never built: Parser.token.BYTE, matched in Parser.__number
 _mk/7/database/Parser.ml:122: never built: Parser.token.CONSTRAINT, matched in Parser.__number
 _mk/7/database/Parser.ml:122: never built: Parser.token.CROSS, matched in Parser.__number
@@ -1000,6 +1001,7 @@ machine/process/Elf.ml:35: dead: Elf.symbols, nothing names it
 micro/machine/Opcode.ml:47: dead: Opcode.of_code, nothing names it
 micro/machine/Opcode.ml:51: dead: Opcode.find, in init but no call goes through the pointer
 micro/machine/Opcode.ml:58: dead: Opcode.of_name, nothing names it
+micro/machine/Opcode.ml:79: dead: Opcode.relative, nothing names it
 profilers/misc/Stats.ml:61: never raised: Sys_error, caught in Stats.reader, nothing live raises it
 shell/Env.ml:41: dead: Env.vars, nothing names it
 shell/Process.ml:80: dead: Process.wait_any, nothing names it

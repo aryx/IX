@@ -4670,6 +4670,203 @@ module Word = MachineWord
 <<functions [[Platformer]] element and view>>
 @
 
+\subsection*{[[micro/games/WolfensteinArt.ml]]}
+
+<<micro/games/WolfensteinArt.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The pictures of Wolfenstein, each written as rows of letters. Id
+ * Software's are its own: these are drawn for u-IX.
+ *)
+
+(*****************************************************************************)
+(* What stands in the maze, and the gun *)
+(*****************************************************************************)
+
+<<constant [[WolfensteinArt.gold]]>>
+
+<<function [[WolfensteinArt.palette]]>>
+
+<<constant [[WolfensteinArt.cup]]>>
+
+<<constant [[WolfensteinArt.guard]]>>
+
+<<constant [[WolfensteinArt.body]]>>
+
+<<constant [[WolfensteinArt.gun]]>>
+
+<<function [[WolfensteinArt.firing]]>>
+
+(*****************************************************************************)
+(* The walls *)
+(*****************************************************************************)
+
+<<constant [[WolfensteinArt.bricks]]>>
+
+<<constant [[WolfensteinArt.stones]]>>
+@
+
+\subsection*{[[micro/games/Wolfenstein.ml]]}
+
+<<micro/games/Wolfenstein.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * A walk through a maze seen from inside, looking for its treasures,
+ * which guards defend, as in id Software's Wolfenstein 3D (1992,
+ * https://en.wikipedia.org/wiki/Wolfenstein_3D). It is m-IX's
+ * games/fps/TinyWolfenstein.ml, with whole numbers only.
+ *
+ *     Wolfenstein.view env
+ *
+ * Left and right turn, up and down walk, the space shoots, m shows the
+ * map, t takes the pictures off the walls or puts them back, and r
+ * starts again. An arrow counts for as long as it is held. Under t-IX,
+ * whose machine does not say when a key is let go, each arrow typed is
+ * one step.
+ *
+ * Nothing here is in three dimensions. The world is a grid seen from
+ * above, its walls all have the same height, and the eye is always
+ * halfway up them. So what a column of the screen shows depends on one
+ * number: how far the first wall is, along the ray that leaves the eye
+ * through that column. The wall is drawn there as one box, whose height
+ * is a constant divided by that distance:
+ *
+ *      the map, from above               the screen
+ *       #########                      |   |||   |
+ *       #   \|/ #   one ray for each   |  |||||  |   a near wall is tall
+ *       #    @  #   screen column      | ||||||| |   a far wall is short
+ *
+ * u-ML has no floats, so a length is an int that counts 1024ths of a
+ * cell, and so is a sine. The PCs of 1992 had no fast floats either,
+ * and Wolfenstein 3D also computed in fixed point.
+ *
+ * dropped:
+ * t-IX has no such game. Against the original: the doors, the floors to
+ * climb, the other weapons, and the guards' backs and sides, since they
+ * are always seen from the front here.
+ *)
+
+(*****************************************************************************)
+(* The map *)
+(*****************************************************************************)
+
+<<constant [[Wolfenstein.map]]>>
+
+<<function [[Wolfenstein.solid]]>>
+
+<<function [[Wolfenstein.find]]>>
+
+(*****************************************************************************)
+(* Fixed point *)
+(*****************************************************************************)
+
+<<constants [[Wolfenstein]] fixed point>>
+
+<<function [[Wolfenstein.sin]]>>
+
+<<function [[Wolfenstein.cos]]>>
+
+(*****************************************************************************)
+(* The game *)
+(*****************************************************************************)
+
+<<type [[Wolfenstein.guard]]>>
+
+<<type [[Wolfenstein.t]]>>
+
+<<function [[Wolfenstein.start]]>>
+
+<<function [[Wolfenstein.slide]]>>
+
+<<function [[Wolfenstein.far]]>>
+
+<<function [[Wolfenstein.near]]>>
+
+<<function [[Wolfenstein.take]]>>
+
+<<function [[Wolfenstein.step]]>>
+
+<<function [[Wolfenstein.measure]]>>
+
+(*****************************************************************************)
+(* Casting the rays *)
+(*****************************************************************************)
+
+<<constants [[Wolfenstein]] view>>
+
+<<type [[Wolfenstein.hit]]>>
+
+<<function [[Wolfenstein.along]]>>
+
+<<function [[Wolfenstein.cast]]>>
+
+<<function [[Wolfenstein.ray]]>>
+
+<<function [[Wolfenstein.seen_from]]>>
+
+(*****************************************************************************)
+(* The guards *)
+(*****************************************************************************)
+
+<<constant [[Wolfenstein.reload]]>>
+
+<<function [[Wolfenstein.sees]]>>
+
+<<function [[Wolfenstein.act]]>>
+
+<<function [[Wolfenstein.fight]]>>
+
+<<function [[Wolfenstein.fire]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<function [[Wolfenstein.paint]]>>
+
+<<function [[Wolfenstein.color]]>>
+
+<<constants [[Wolfenstein]] colors>>
+
+<<type [[Wolfenstein.box]]>>
+
+<<function [[Wolfenstein.draw_strip]]>>
+
+<<function [[Wolfenstein.draw_background]]>>
+
+<<function [[Wolfenstein.draw_face]]>>
+
+<<function [[Wolfenstein.draw_walls]]>>
+
+<<function [[Wolfenstein.texture]]>>
+
+<<function [[Wolfenstein.lit]]>>
+
+<<function [[Wolfenstein.draw_textured]]>>
+
+<<function [[Wolfenstein.draw_picture]]>>
+
+<<function [[Wolfenstein.draw_standing]]>>
+
+<<function [[Wolfenstein.standing]]>>
+
+<<function [[Wolfenstein.draw_fight]]>>
+
+<<function [[Wolfenstein.draw_map]]>>
+
+<<function [[Wolfenstein.draw]]>>
+
+<<function [[Wolfenstein.key]]>>
+
+<<function [[Wolfenstein.release]]>>
+
+<<function [[Wolfenstein.update]]>>
+
+<<functions [[Wolfenstein]] element and view>>
+@
+
 %******************************************************************************
 \section{[[micro/examples/]]}
 %******************************************************************************

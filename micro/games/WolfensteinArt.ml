@@ -1,3 +1,4 @@
+(*s: micro/games/WolfensteinArt.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -9,21 +10,28 @@
 (* What stands in the maze, and the gun *)
 (*****************************************************************************)
 
+(*s: constant [[WolfensteinArt.gold]] *)
 let gold : int = Graphics.rgb 255 192 0
+(*e: constant [[WolfensteinArt.gold]] *)
 
+(*s: function [[WolfensteinArt.palette]] *)
 (* The colours of the pictures below, none where one sees through. *)
 let palette (c : char) : int option =
   match c with
   | '#' -> Some gold
   | 'y' -> Some Graphics.yellow
+  (*s: [[WolfensteinArt.palette()]] guards cases *)
   | 'h' -> Some (Graphics.rgb 64 32 0)
   | 's' -> Some (Graphics.rgb 255 192 160)
   | 'u' -> Some (Graphics.rgb 128 64 32)
   | 'r' -> Some Graphics.dark_red
   | 'g' -> Some Graphics.grey
   | 'k' | 'm' -> Some Graphics.black
+  (*e: [[WolfensteinArt.palette()]] guards cases *)
   | _ -> None
+(*e: function [[WolfensteinArt.palette]] *)
 
+(*s: constant [[WolfensteinArt.cup]] *)
 (* The picture of a treasure. In a picture, 16 points are as long as the
  * side of a cell: the cup is half as high as a wall. *)
 let cup : string array =
@@ -37,7 +45,9 @@ let cup : string array =
     "..####..";
     ".######.";
   ] |> Array.of_list
+(*e: constant [[WolfensteinArt.cup]] *)
 
+(*s: constant [[WolfensteinArt.guard]] *)
 let guard : string array =
   [
     "................";
@@ -57,7 +67,9 @@ let guard : string array =
     ".....kk..kk.....";
     "....kkk..kkk....";
   ] |> Array.of_list
+(*e: constant [[WolfensteinArt.guard]] *)
 
+(*s: constant [[WolfensteinArt.body]] *)
 let body : string array =
   [
     "......uuuu......";
@@ -65,7 +77,9 @@ let body : string array =
     "hhssuuuuuuuuukk.";
     "..rrrrrrrrrr....";
   ] |> Array.of_list
+(*e: constant [[WolfensteinArt.body]] *)
 
+(*s: constant [[WolfensteinArt.gun]] *)
 let gun : string array =
   [
     "....ffff....";
@@ -78,18 +92,22 @@ let gun : string array =
     "..sssggsss..";
     "..ssssssss..";
   ] |> Array.of_list
+(*e: constant [[WolfensteinArt.gun]] *)
 
+(*s: function [[WolfensteinArt.firing]] *)
 (* The picture of a gun that shoots: the fire is at the points f, which
  * are else seen through, and at the gun's mouth m. *)
 let firing (picture : string array) : string array =
   Array.init (Array.length picture) (fun (row : int) ->
       picture.(row)
       |> String.map (fun (c : char) -> if c = 'f' || c = 'm' then 'y' else c))
+(*e: function [[WolfensteinArt.firing]] *)
 
 (*****************************************************************************)
 (* The walls *)
 (*****************************************************************************)
 
+(*s: constant [[WolfensteinArt.bricks]] *)
 (* The pictures on the walls, 16 by 16 for the side of a cell. A digit is
  * the light of a point, in quarters of the wall's own colour: so one
  * picture serves for walls of several colours. *)
@@ -112,7 +130,9 @@ let bricks : string array =
     "3332433333324333";
     "2222222222222222";
   ] |> Array.of_list
+(*e: constant [[WolfensteinArt.bricks]] *)
 
+(*s: constant [[WolfensteinArt.stones]] *)
 let stones : string array =
   [
     "4444444444244444";
@@ -132,3 +152,5 @@ let stones : string array =
     "3333233333333333";
     "2222222222222222";
   ] |> Array.of_list
+(*e: constant [[WolfensteinArt.stones]] *)
+(*e: micro/games/WolfensteinArt.ml *)

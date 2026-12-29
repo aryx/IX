@@ -873,11 +873,11 @@ shell, commands & \ref{chap:shell} & [[apps/]] [[Shell]] [[Utils]] [[system/]] [
 version control & \ref{chap:vcs} & [[apps/]] [[Vcs]] & 108 \\
 small applications & \ref{chap:calc} & [[apps/]] [[Calc]] [[Time]] [[Music]] & 355 \\
 office & \ref{chap:office} & [[office/]] [[Sheet]] [[Chart]] [[Paint]] [[Word]] [[Slides]] [[Office]] & 846 \\
-games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] & 655 \\
+games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wolfenstein]] [[WolfensteinArt]] & 1495 \\
 \midrule
 profiling & \ref{chap:profiling} & [[kernel/]] [[Usage]] [[apps/]] [[Memory]] & 267 \\
 \otoprule
-Total & & & 11014 \\
+Total & & & 11854 \\
 \bottomrule
 \end{tabular}
 }
@@ -16861,7 +16861,7 @@ Compared with the real suites, almost everything is missing: the fonts, the page
 %files: games/
 
 The first \unix was written by Ken Thompson, who wanted to continue to play Space Travel on another machine. Games are good tests for a system. They need graphics, sound, the keyboard, and a precise
-clock, all at the same time. In this chapter I will present three classics: a snake, a game of bricks, and a platform game.
+clock, all at the same time. In this chapter I will present four classics: a snake, a game of bricks, a platform game, and a maze in three dimensions.
 
 \section{Overview}
 
@@ -17312,7 +17312,7 @@ In Figure~\ref{fig:platformer}, the character, in white and blue, has arrived at
 
 \pane{platformer}{0 448 530 768}{The platform game, at the end of its world.}{fig:platformer}
 
-In the last game, a character runs and jumps in a world much larger than the screen, as in Super Mario Bros. It has more rules than the other two, but what is new is the {gravity} and the {scrolling}.
+In the next game, a character runs and jumps in a world much larger than the screen, as in Super Mario Bros. It has more rules than the other two, but what is new is the {gravity} and the {scrolling}.
 
 \subsection{The world}
 
@@ -17712,9 +17712,1259 @@ let view (env : Cap.t) : unit =
   ignore (Panes.open_app "Platformer" (element env.audio ()) Panes.Left)
 @
 
+\section{A maze in three dimensions: [[Wolfenstein]]}
+\label{sec:wolfenstein}
+
+\pane{wolfenstein}{0 424 524 768}{Inside the maze, with the map in a corner and a treasure behind the wall.}{fig:wolfenstein}
+
+The last game is seen from the inside. The player walks in a maze, looks for its treasures, and must shoot the guards who defend them (Figure~\ref{fig:wolfenstein}). The model is Wolfenstein 3D, written by id Software in 1992. The PCs of that time could compute less than \uix on a machine of today, even with
+our bytecode, and the technique that made the game possible is also what makes it possible here. \cite{black-book-wolfenstein} tells the whole story.
+
+\subsection{Principles}
+
+An image of 512 by 288 has 147~456 pixels. If the program had to compute what is seen through each of them, it would be much too slow. The trick is that nothing in this game is really in three dimensions. The world is a grid seen from above. All the walls
+have the same height, the ground is flat, and the eye is always halfway up the walls. So all the pixels of one column of the screen see the same wall, and one number is enough to draw the column: the distance of this wall. A wall twice as far
+is twice as small:
+\begin{vdiagram}
+      the map, from above               the screen
+       #########                      |   |||   |
+       #   \|/ #   one ray for each   |  |||||  |   a near wall is tall
+       #    @  #   screen column      | ||||||| |   a far wall is short
+\end{vdiagram}
+
+To find the distance, the program sends a {ray} from the eye through the column, and follows it on the map until it meets a wall. This technique is called {ray casting}. With columns of 4 pixels there are only 128 rays for an image.
+
+The module contains more than the maze: treasures, pictures on the walls, guards. I will present first the smallest program that can walk in the maze. Then each new feature has its own section, with its part of the state and the few lines that it adds to the functions already seen. In the code of these functions, the name of a chunk
+shows the place where the feature will come, and you can ignore it at the first reading.
+
+\subsection{The maze}
+
+The map is a text, as for the platform game:
+
+<<constant [[Wolfenstein.map]]>>=
+(* The walls are # R G B, one letter for each colour; $ is a treasure,
+ * g a guard and @ is where the walk starts. The walls all around
+ * matter: they are what stops every ray. *)
+let map : string array =
+  [
+    "################";
+    "#g.....#.....g.#";
+    "#.$....#...$...#";
+    "#......R.......#";
+    "#..GG.....BB...#";
+    "#..G......B....#";
+    "#......@.......#";
+    "#.....RRR......#";
+    "#..$...........#";
+    "###.####.#######";
+    "#......#..g....#";
+    "#.$....#...$...#";
+    "#....g.#.......#";
+    "#..........B...#";
+    "#......$.....g.#";
+    "################";
+  ] |> Array.of_list
+@
+
+<<function [[Wolfenstein.solid]]>>=
+let solid (c : char) : bool = c = '#' || c = 'R' || c = 'G' || c = 'B'
+@
+
+The function [[find]] is used at the start of the game, to know where things are:
+
+<<function [[Wolfenstein.find]]>>=
+(* The cells of the map that have the letter c, as (column, row). *)
+let find (c : char) : (int * int) list =
+  let cells = ref [] in
+  for row = 0 to Array.length map - 1 do
+    for col = 0 to String.length map.(row) - 1 do
+      if map.(row).[col] = c then cells := (col, row) :: !cells
+    done
+  done;
+  !cells
+@
+
+\subsection{Numbers with a fraction}
+
+The eye can be anywhere in a cell, and it can look in any direction. The usual program would use floating point numbers here, but u-ML does not have them. The solution is {fixed point} numbers. A length is an integer that counts 1024ths of the side of a cell:
+
+<<constants [[Wolfenstein]] fixed point>>=
+let one : int = 1024  (* the side of a cell, and the sine of 90 degrees *)
+let turn : int = 512  (* the angles of a full turn *)
+@
+
+The addition of two such numbers is the addition of the integers. The product of two of them counts 1024ths of 1024ths, so one must divide it by [[one]], and this is why [[/ one]] is everywhere in the code below. The order is important. In [[a * b / one]], the product is computed first, and keeps all the digits. One must
+also check that it fits in the 30 bits of an integer, and with a map of 16 cells it does.
+
+Wolfenstein 3D did the same, for the same reason: the processors of 1992 had no fast floating point numbers either. For the angles, a full turn is 512 and not 360, so the reduction to one turn is a simple [[land]].
+
+The sine usually comes from a table. But there is an old formula that gives it with a few multiplications:
+
+<<function [[Wolfenstein.sin]]>>=
+(* Bhaskara's formula, from India in the 7th century: with p = a(180 - a),
+ * the sine of a degrees is 4p / (40500 - p), wrong by 0.002 at most. It
+ * is written here for a half turn of 256, and it needs no table. *)
+let sin (angle : int) : int =
+  let a = angle land (turn - 1) in
+  let half = turn / 2 in
+  let b = a land (half - 1) in
+  let p = b * (half - b) in
+  let s = 4 * p * one / ((5 * half * half / 4) - p) in
+  if a < half then s else - s
+@
+
+<<function [[Wolfenstein.cos]]>>=
+let cos (angle : int) : int = sin (angle + (turn / 4))
+@
+
+\subsection{The state}
+
+The state of the core is small. It contains the position of the eye, its direction, and what the arrows are doing now:
+
+<<type [[Wolfenstein.t]]>>=
+type t = {
+  mutable x : int;  (* the eye, from the map's top left *)
+  mutable y : int;  (* (it grows downwards, as the rows do) *)
+  mutable angle : int;  (* 0 looks right, a quarter of a turn down *)
+  mutable turning : int;  (* what the arrows held do: -1, 0 or 1 *)
+  mutable walking : int;
+  <<[[Wolfenstein.t]] fields without releases>>
+  <<[[Wolfenstein.t]] map field>>
+  <<[[Wolfenstein.t]] treasures fields>>
+  <<[[Wolfenstein.t]] textures field>>
+  <<[[Wolfenstein.t]] guards fields>>
+  <<[[Wolfenstein.t]] frame rate fields>>
+}
+@
+
+<<function [[Wolfenstein.start]]>>=
+let start (t : t) : unit =
+  let middle ((col, row) : int * int) : int * int =
+    ((col * one) + (one / 2), (row * one) + (one / 2))
+  in
+  <<[[Wolfenstein.start()]] the treasures>>
+  <<[[Wolfenstein.start()]] the guards>>
+  let (x, y) = middle (List.hd (find '@')) in
+  t.x <- x;
+  t.y <- y;
+  t.angle <- 3 * turn / 4
+@
+
+The function [[middle]] gives the center of a cell. The [[y]] axis goes down, as on the screen, so the angle at the start, three quarters of a turn, looks up on the map.
+
+\subsection{Casting the rays}
+
+The image has 128 columns, and each of them has its ray:
+
+<<constants [[Wolfenstein]] view>>=
+let width : int = 512  (* the view's, in pixels *)
+let height : int = 288
+let column : int = 4  (* the pixels that one ray draws, across *)
+let columns : int = width / column
+(* Half of what the eye sees across, one cell ahead: 0.66 of a cell,
+ * which makes a view of 66 degrees. *)
+let plane : int = 676
+(* The pixels that a cell takes on the screen, one cell ahead. *)
+let scale : int = width * one / (2 * plane)
+@
+
+The direction of a ray is the sum of two vectors. The first is the direction of the eye, one cell long. The second is perpendicular to it, and goes from the left border of the view to its right border when the column changes:
+\begin{vdiagram}
+       column 0      column 64     column 127
+           \             |             /
+            +------------+------------+     one cell ahead
+             \   plane   |   plane   /
+               \         |         /
+                 \       |       /
+                   \     |     /
+                     \   |   /
+                       \ | /
+                         @  the eye
+\end{vdiagram}
+
+<<function [[Wolfenstein.ray]]>>=
+(* The direction of the ray through the screen's column i: one cell
+ * ahead, then to the left or to the right by a part of plane, from all
+ * of it at the first column to none at the middle. *)
+let ray (t : t) (i : int) : int * int =
+  let dx = cos t.angle and dy = sin t.angle in
+  let across = ((2 * i) + 1 - columns) * plane / columns in
+  (dx - (dy * across / one), dy + (dx * across / one))
+@
+
+What does a ray give? The wall that it met, and at which distance:
+
+<<type [[Wolfenstein.hit]]>>=
+(* The wall that a ray met. Its distance is not the ray's length but
+ * what is measured straight ahead of the eye: else a wall that the eye
+ * faces would be farther at the two ends of the screen than at its
+ * middle, and would look round. *)
+type hit = {
+  distance : int;
+  wall : char;
+  side : bool;  (* met on its left or right side, not on the others *)
+  <<[[Wolfenstein.hit]] textures field>>
+}
+@
+
+The choice of this distance avoids a classical mistake. If the program used the length of the ray, the walls would look round, as through the window of an aquarium. The good distance is measured straight ahead. We get it without any computation, because each
+direction given by [<Wolfenstein.ray()>] advances by exactly one cell ahead, whatever the column. If a ray needs 3 times its direction to reach the wall, the wall is 3 cells ahead.
+
+How to follow a ray? The naive solution is to advance by a small step, and to look at the map after each one. If the step is too big, the ray jumps over the corner of a wall, and if it is too small the program is slow. But a wall can only begin on a line of the
+grid, so it is enough to go from line to line. The vertical lines are met at regular intervals, and the horizontal ones too, with another interval. The function [[along]] computes these intervals:
+
+<<function [[Wolfenstein.along]]>>=
+(* How far to go along a ray to move by n on one axis, when the ray
+ * moves by d there for each cell that it goes ahead. A ray that does
+ * not move on that axis never gets there: any length more than the
+ * map's stands for it. *)
+let along (n : int) (d : int) : int =
+  if d = 0 then 0x1000000 else n * one / abs d
+@
+
+Then [[cast]] has two numbers, the distance of the next vertical line and the distance of the next horizontal one. It goes to the nearer, looks at the cell behind it, and adds the interval to this number:
+
+<<function [[Wolfenstein.cast]]>>=
+(* The first wall from x y in the direction dx dy. The ray goes from one
+ * line of the grid to the next, always to the nearer of the next
+ * vertical line, at next_x along the ray, and the next horizontal one,
+ * at next_y:
+ *
+ *     +-----+-----+-----+
+ *     |     |     |#####|    three lines are crossed here, so three
+ *     |     |  __-+#####|    cells are looked at
+ *     +-----+-- --+-----+
+ *     | @_--|     |     |
+ *     +-----+-----+-----+
+ *)
+let cast (x : int) (y : int) (dx : int) (dy : int) : hit =
+  let step_x = if dx < 0 then -1 else 1 in
+  let step_y = if dy < 0 then -1 else 1 in
+  let every_x = along one dx and every_y = along one dy in
+  (* from the eye to the first line, on one axis *)
+  let first (at : int) (d : int) : int =
+    let inside = at land (one - 1) in
+    along (if d < 0 then inside else one - inside) d
+  in
+  let rec go (col : int) (row : int) (next_x : int) (next_y : int) : hit =
+    let side = next_x < next_y in
+    let col = if side then col + step_x else col in
+    let row = if side then row else row + step_y in
+    let wall = map.(row).[col] in
+    if solid wall then
+      let far = max 1 (min next_x next_y) in
+      {
+        distance = far; wall = wall; side = side;
+        <<[[Wolfenstein.cast()]] where the wall is met>>
+      }
+    else if side then go col row (next_x + every_x) next_y
+    else go col row next_x (next_y + every_y)
+  in
+  go (x / one) (y / one) (first x dx) (first y dy)
+@
+
+There is no test for the borders of the map. The walls all around stop every ray, and this is why the map must be closed. A ray looks only at the cells that it crosses, with one addition and one comparison for each. This is the entire algorithm, and all the rest of the module
+is around this function.
+
+\subsection{Drawing the walls}
+
+A wall has the color of its letter, a little darker on two of its four sides. Without this difference, one would not see the corners:
+
+<<function [[Wolfenstein.paint]]>>=
+(* The red, green and blue of a wall. The sides are darker, so that the
+ * corners are seen. *)
+let paint (h : hit) : int * int * int =
+  let (r, g, b) =
+    match h.wall with
+    | 'R' -> (224, 64, 64)
+    | 'G' -> (32, 192, 64)
+    | 'B' -> (64, 96, 255)
+    | _ -> (192, 192, 128)
+  in
+  if h.side then (r * 2 / 3, g * 2 / 3, b * 2 / 3) else (r, g, b)
+@
+
+<<function [[Wolfenstein.color]]>>=
+let color (h : hit) : int =
+  let (r, g, b) = paint h in
+  Graphics.rgb r g b
+@
+
+The view is drawn only with boxes, in coordinates that start at its top left corner:
+
+<<type [[Wolfenstein.box]]>>=
+(* Draws a box of the view: its x, y, width, height and colour. *)
+type box = int -> int -> int -> int -> int -> unit
+@
+
+<<constants [[Wolfenstein]] colors>>=
+let ceiling : int = Graphics.rgb 64 64 64
+let ground : int = Graphics.rgb 96 96 64
+@
+
+<<function [[Wolfenstein.draw_background]]>>=
+let draw_background (box : box) : unit =
+  box 0 0 width (height / 2) ceiling;
+  box 0 (height / 2) width (height / 2) ground
+@
+
+The upper half is the ceiling, and the lower half the ground. The walls hide a part of both. The simplest code draws a box for each column:
+\begin{vdiagram}
+  for i = 0 to columns - 1 do
+    let h = min height (scale * one / hits.(i).distance) in
+    box (i * column) ((height - h) / 2) column h (color hits.(i))
+  done
+\end{vdiagram}
+
+This was the first version of the function, and it works. The final version draws the same image but it is longer, because it is faster:
+
+<<function [[Wolfenstein.draw_walls]]>>=
+(* The walls, each column as high as it is near.
+ *
+ * opti: the columns of one colour that touch are drawn together
+ * (draw_face), since a box costs by its rows much more than by its
+ * width (Stdlib.fill_bytes_).
+ * A frame of a turn runs 73% fewer instructions.
+ * old: a box for each column *)
+let draw_walls (box : box) (hits : hit array) : unit =
+  draw_background box;
+  let halves =
+    Array.init columns (fun (i : int) ->
+        min (height / 2) (scale * one / 2 / hits.(i).distance))
+  in
+  let first = ref 0 in
+  for i = 0 to columns - 1 do
+    let c = color hits.(i) in
+    if i = columns - 1 || color hits.(i + 1) <> c then begin
+      draw_face box halves c !first i 0;
+      first := i + 1
+    end
+  done
+@
+
+To fill a box, [[Graphics]] goes from one row to the next, and each row has a cost even if it is very short. With columns of 4 pixels, a large part of the time is spent there. So it is better to draw a few wide boxes than many narrow ones. The columns that see
+the same wall have the same color and almost the same height, and [[draw_face]] draws first the rectangle that they have in common. The rest is on the two sides of the lowest column, and is smaller, so the function calls itself for each side:
+
+<<function [[Wolfenstein.draw_face]]>>=
+(* The columns from first to last, all of one colour c, whose walls go up
+ * and down from the middle of the view by the lengths of halves; the
+ * part up to drawn is there already. What all these columns have is
+ * drawn as two wide boxes, one above the middle and one below, then
+ * the same is done on each side of the lowest column:
+ *
+ *            ____
+ *        ___|    |      two columns on the left of the lowest, and
+ *     __|   |    |__    one on its right, are higher than it
+ *     __|___|____|__|_  <- drawn
+ *)
+let rec draw_face (box : box) (halves : int array) (c : int) (first : int)
+    (last : int) (drawn : int) : unit =
+  if first <= last then begin
+    let lowest = ref first in
+    for i = first + 1 to last do
+      if halves.(i) < halves.(!lowest) then lowest := i
+    done;
+    let half = halves.(!lowest) in
+    if half > drawn then begin
+      let x = first * column and w = (last + 1 - first) * column in
+      box x ((height / 2) - half) w (half - drawn) c;
+      box x ((height / 2) + drawn) w (half - drawn) c
+    end;
+    draw_face box halves c first (!lowest - 1) half;
+    draw_face box halves c (!lowest + 1) last half
+  end
+@
+
+The function [[draw]] puts everything together. It casts all the rays, then draws from the farthest to the nearest: the background, the walls, and what comes later in this section:
+
+<<function [[Wolfenstein.draw]]>>=
+let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
+    : unit =
+  Graphics.draw b r (Color Graphics.dark_blue) (Box r);
+  let x0 = r.left + 8 and y0 = r.top + 28 in
+  let field : Graphics.rect =
+    { left = x0; top = y0; right = x0 + width; bottom = y0 + height }
+  in
+  let box (x : int) (y : int) (w : int) (h : int) (c : int) : unit =
+    Graphics.draw b field (Color c)
+      (Box { left = x0 + x; top = y0 + y; right = x0 + x + w;
+             bottom = y0 + y + h })
+  in
+  let hits =
+    Array.init columns (fun (i : int) ->
+        let (dx, dy) = ray t i in
+        cast t.x t.y dx dy)
+  in
+  <<[[Wolfenstein.draw()]] the walls with their pictures>>
+  draw_walls box hits;
+  <<[[Wolfenstein.draw()]] what stands in the maze>>
+  <<[[Wolfenstein.draw()]] the gun and the wounds>>
+  <<[[Wolfenstein.draw()]] the map>>
+  <<[[Wolfenstein.draw()]] the text above>>
+  <<[[Wolfenstein.draw()]] the frame rate>>
+@
+
+\subsection{Walking}
+
+<<function [[Wolfenstein.step]]>>=
+(* A twentieth of a second of turning and walking, each -1, 0 or 1. *)
+let step (t : t) (turning : int) (walking : int) : unit =
+  <<[[Wolfenstein.step()]] who is dead stays there>>
+  t.angle <- (t.angle + (turning * 8)) land (turn - 1);
+  if walking <> 0 then begin
+    let speed = walking * one / 8 in
+    let (x, y) =
+      slide (t.x, t.y) (cos t.angle * speed / one)
+        (sin t.angle * speed / one)
+    in
+    t.x <- x;
+    t.y <- y;
+    <<[[Wolfenstein.step()]] take what is there>>
+  end
+@
+
+The eye moves along its direction by an eighth of a cell, 20 times per second. What if there is a wall? If the program refused the move, the player would remain stuck each time they touch a wall at an angle, which is very unpleasant. As in the platform game, the
+two axes are separated:
+
+<<function [[Wolfenstein.slide]]>>=
+(* Where who is at x y gets by moving by dx, then by dy, each only if
+ * there is no wall there: so who walks into a wall at an angle slides
+ * along it. The eye stays a fifth of a cell away from a wall, which
+ * would else fill the screen. *)
+let slide ((x, y) : int * int) (dx : int) (dy : int) : int * int =
+  let free (x : int) (y : int) : bool =
+    not (solid map.(y / one).[x / one])
+  in
+  let margin (d : int) : int = if d > 0 then one / 5 else - (one / 5) in
+  let x = if free (x + dx + margin dx) y then x + dx else x in
+  let y = if free x (y + dy + margin dy) then y + dy else y in
+  (x, y)
+@
+
+If one of the moves is impossible, the other is still done, and the player slides along the wall.
+
+\subsection{Its interface}
+
+One turns and walks as long as the arrows are held. So a key only notes the direction, and the tick calls [[step]]:
+
+<<function [[Wolfenstein.key]]>>=
+(* An arrow held is noted, and the ticks do the rest. The result is
+ * whether to draw now: an arrow is drawn by the next tick, since a key
+ * held comes again faster than a slow machine draws. *)
+let key (t : t) (k : char) : bool =
+  let hold (turning : int) (walking : int) : unit =
+    <<[[Wolfenstein.key()]] step without releases>>
+    if turning <> 0 then t.turning <- turning
+    else t.walking <- walking
+  in
+  match Input.arrow k with
+  | Some Input.Left -> hold (-1) 0; false
+  | Some Input.Right -> hold 1 0; false
+  | Some Input.Up -> hold 0 1; false
+  | Some Input.Down -> hold 0 (-1); false
+  | None ->
+      match k with
+      | 'r' -> start t; true
+      <<[[Wolfenstein.key()]] map case>>
+      <<[[Wolfenstein.key()]] textures case>>
+      <<[[Wolfenstein.key()]] guards case>>
+      | _ -> false
+@
+
+<<function [[Wolfenstein.release]]>>=
+let release (t : t) (k : char) : unit =
+  <<[[Wolfenstein.release()]] note it>>
+  match Input.arrow k with
+  | Some Input.Left when t.turning < 0 -> t.turning <- 0
+  | Some Input.Right when t.turning > 0 -> t.turning <- 0
+  | Some Input.Up when t.walking > 0 -> t.walking <- 0
+  | Some Input.Down when t.walking < 0 -> t.walking <- 0
+  | _ -> ()
+@
+
+<<function [[Wolfenstein.update]]>>=
+(* A tick draws the view again only when something in it changes. *)
+let update (t : t) (e : UI.event) : bool =
+  match e with
+  | UI.Key k -> key t k
+  | UI.Release k -> release t k; false
+  | UI.Tick ->
+      let changes = t.turning <> 0 || t.walking <> 0 in
+      if changes then step t t.turning t.walking;
+      <<[[Wolfenstein.update()]] a step made by a key>>
+      <<[[Wolfenstein.update()]] the guards>>
+      <<[[Wolfenstein.update()]] the frame rate>>
+      changes
+  | UI.Press _ | UI.Drag _ -> false
+@
+
+If nothing changes, the tick returns [[false]] and nothing is drawn. A player who looks at a wall does not use the processor.
+
+<<functions [[Wolfenstein]] element and view>>=
+(* The game in a page is Edit.insert "Wolfenstein.element ()"; click it,
+ * then the keys play. It takes env for its speaker and its clock, since
+ * the toplevel gives a phrase one capability only. *)
+let element (env : Cap.t) () : UI.element =
+  let t =
+    {
+      x = 0; y = 0; angle = 0; turning = 0; walking = 0;
+      <<[[Wolfenstein.element()]] without releases>>
+      <<[[Wolfenstein.element()]] map>>
+      <<[[Wolfenstein.element()]] treasures>>
+      <<[[Wolfenstein.element()]] textures>>
+      <<[[Wolfenstein.element()]] guards>>
+      <<[[Wolfenstein.element()]] frame rate>>
+    }
+  in
+  start t;
+  { size = (16 + width, 36 + height); paint = draw t; update = update t }
+
+(* [view env] opens the game's pane. *)
+let view (env : Cap.t) : unit =
+  ignore (Panes.open_app "Wolfenstein" (element env ()) Panes.Left)
+@
+
+There is one difficulty with the keys. In \tix, the machine says when a key is pressed but not when it is released (Section~\ref{sec:on-tix}). There, the first arrow would start a walk that never ends. The game cannot ask where it is, but it can observe. As long as it has not seen a release, each arrow is one step:
+
+<<[[Wolfenstein.t]] fields without releases>>=
+mutable releases : bool;  (* whether a key was ever let go *)
+mutable stepped : bool;  (* by an arrow typed, since the last tick *)
+@
+
+<<[[Wolfenstein.element()]] without releases>>=
+releases = false; stepped = false;
+@
+
+<<[[Wolfenstein.key()]] step without releases>>=
+(* under t-IX no key is ever let go, and the walk would not stop:
+ * until a first Release, each arrow typed is a step instead *)
+if not t.releases then begin
+  step t turning walking;
+  t.stepped <- true
+end
+else
+@
+
+<<[[Wolfenstein.release()]] note it>>=
+t.releases <- true;
+@
+
+The next tick must then draw the step that was already done:
+
+<<[[Wolfenstein.update()]] a step made by a key>>=
+let changes = changes || t.stepped in
+t.stepped <- false;
+@
+
+This is a complete program. One can walk in a maze with walls of different colors, and it is already the most difficult part.
+
+\subsection{The map}
+
+It is easy to get lost. The key [[m]] shows the map in a corner of the view:
+
+<<[[Wolfenstein.t]] map field>>=
+mutable shows_map : bool;
+@
+
+<<[[Wolfenstein.element()]] map>>=
+shows_map = false;
+@
+
+<<[[Wolfenstein.key()]] map case>>=
+| 'm' -> t.shows_map <- not t.shows_map; true
+@
+
+<<[[Wolfenstein.draw()]] the map>>=
+if t.shows_map then draw_map t box hits;
+@
+
+<<function [[Wolfenstein.draw_map]]>>=
+(* The map from above, 6 pixels a cell, with the end of each ray: the
+ * walls that the eye sees. *)
+let draw_map (t : t) (box : box) (hits : hit array) : unit =
+  let cell = 6 in
+  let dot (x : int) (y : int) (size : int) (c : int) : unit =
+    box (8 + (x * cell / one)) (8 + (y * cell / one)) size size c
+  in
+  dot 0 0 (cell * Array.length map) Graphics.black;
+  for row = 0 to Array.length map - 1 do
+    for col = 0 to String.length map.(row) - 1 do
+      if solid map.(row).[col] then
+        dot (col * one) (row * one) cell Graphics.grey
+    done
+  done;
+  for i = 0 to columns - 1 do
+    let (dx, dy) = ray t i in
+    let far = hits.(i).distance in
+    dot (t.x + (dx * far / one)) (t.y + (dy * far / one)) 1 Graphics.yellow
+  done;
+  <<[[Wolfenstein.draw_map()]] the treasures>>
+  <<[[Wolfenstein.draw_map()]] the guards>>
+  dot t.x t.y 2 Graphics.red
+@
+
+The map also shows the end of each ray, in yellow. This is what the eye sees, and it is a good way to check [<Wolfenstein.cast()>] when one writes it. A wrong ray is visible immediately on the map, and not at all in the view.
+
+\subsection{The treasures}
+
+The treasures are the goal of the game. The state remembers where the remaining ones are:
+
+<<[[Wolfenstein.t]] treasures fields>>=
+audio : Cap.audio;
+mutable treasures : (int * int) list;  (* the middles of those left *)
+mutable found : int;
+@
+
+<<[[Wolfenstein.element()]] treasures>>=
+audio = env.audio; treasures = []; found = 0;
+@
+
+<<[[Wolfenstein.start()]] the treasures>>=
+t.treasures <- List.map middle (find '$');
+t.found <- 0;
+@
+
+To take one, it is enough to walk on it. Each move calls [[take]]:
+
+<<[[Wolfenstein.step()]] take what is there>>=
+take t
+@
+
+<<function [[Wolfenstein.take]]>>=
+(* The treasures less than half a cell away are taken. *)
+let take (t : t) : unit =
+  <<[[Wolfenstein.take()]] the guards' bullets>>
+  let left = List.filter (fun p -> not (near t p)) t.treasures in
+  let taken = List.length t.treasures - List.length left in
+  if taken > 0 then begin
+    t.treasures <- left;
+    t.found <- t.found + taken;
+    (if left = [] then [ 523; 659; 784; 1047 ] else [ 880; 1320 ])
+    |> List.iter (fun (hz : int) -> Speaker.tone t.audio hz 80)
+  end
+@
+
+<<function [[Wolfenstein.near]]>>=
+let near (t : t) (place : int * int) : bool = far t place <= one * one / 4
+@
+
+<<function [[Wolfenstein.far]]>>=
+(* The square of the distance from the eye. *)
+let far (t : t) ((x, y) : int * int) : int =
+  let dx = x - t.x and dy = y - t.y in
+  (dx * dx) + (dy * dy)
+@
+
+There is no square root. To compare two distances, one can compare their squares.
+
+\subsubsection*{A picture made of letters}
+
+A treasure is not a wall, so the rays do not see it. It is a {sprite}: a flat picture that always faces the player. The pictures are in a module of their own, [[WolfensteinArt]], and are written with letters like the map:
+
+<<constant [[WolfensteinArt.cup]]>>=
+(* The picture of a treasure. In a picture, 16 points are as long as the
+ * side of a cell: the cup is half as high as a wall. *)
+let cup : string array =
+  [
+    "########";
+    "#.yyyy.#";
+    "#.yyyy.#";
+    ".#yyyy#.";
+    "...yy...";
+    "...##...";
+    "..####..";
+    ".######.";
+  ] |> Array.of_list
+@
+
+<<function [[WolfensteinArt.palette]]>>=
+(* The colours of the pictures below, none where one sees through. *)
+let palette (c : char) : int option =
+  match c with
+  | '#' -> Some gold
+  | 'y' -> Some Graphics.yellow
+  <<[[WolfensteinArt.palette()]] guards cases>>
+  | _ -> None
+@
+
+<<constant [[WolfensteinArt.gold]]>>=
+let gold : int = Graphics.rgb 255 192 0
+@
+
+A point means that one sees through the picture.
+
+A picture is drawn by columns, as the walls. For one column of the screen, [[draw_strip]] takes one column of the picture and stretches it to the height [[h]]:
+
+<<function [[Wolfenstein.draw_strip]]>>=
+(* The column [at] of a picture, h pixels high from top, in the column i
+ * of the screen. The points of one letter that touch are one box. *)
+let draw_strip (box : box) (i : int) (top : int) (h : int)
+    (picture : string array) (at : int) (color : char -> int option) : unit =
+  let rows = Array.length picture in
+  let from = ref 0 in
+  for row = 0 to rows - 1 do
+    let point = picture.(row).[at] in
+    if row = rows - 1 || picture.(row + 1).[at] <> point then begin
+      let y = top + (h * !from / rows) in
+      (match color point with
+       | Some c ->
+           box (i * column) y column (top + (h * (row + 1) / rows) - y) c
+       | None -> ());
+      from := row + 1
+    end
+  done
+@
+
+The points of the picture that have the same letter and touch make a single box, for the same reason as in [[draw_face]]. Each border is computed from the top, by [[top + (h * row / rows)]], and not by adding the height of a point many times. So the errors of the divisions do not accumulate, and there is no hole between two boxes.
+
+A whole picture is a series of strips. The argument [[shown]] says in which columns of the screen it is visible:
+
+<<function [[Wolfenstein.draw_picture]]>>=
+(* A picture w pixels wide, its bottom left at left and bottom, in the
+ * columns of the screen where it is shown. *)
+let draw_picture (box : box) (picture : string array) (left : int)
+    (bottom : int) (w : int) (shown : int -> bool) : unit =
+  let points = String.length picture.(0) in
+  let h = w * Array.length picture / points in
+  let last = min (columns - 1) ((left + w - 1) / column) in
+  for i = max 0 (left / column) to last do
+    if shown i then begin
+      (* the picture's column that the middle of this one shows *)
+      let at = ((i * column) + (column / 2) - left) * points / w in
+      let at = max 0 (min (points - 1) at) in
+      draw_strip box i (bottom - h) h picture at WolfensteinArt.palette
+    end
+  done
+@
+
+\subsubsection*{Behind the walls}
+
+Where is the treasure on the screen? The function [[seen_from]] does the opposite of [<Wolfenstein.ray()>]. It takes a place of the map, and computes how far it is ahead, and how far to the right:
+
+<<function [[Wolfenstein.seen_from]]>>=
+(* A place as the eye sees it: how far ahead, and how far to the right. *)
+let seen_from (t : t) ((x, y) : int * int) : int * int =
+  let dx = cos t.angle and dy = sin t.angle in
+  ( (((x - t.x) * dx) + ((y - t.y) * dy)) / one,
+    (((y - t.y) * dx) - ((x - t.x) * dy)) / one )
+@
+
+The distance ahead gives the size, as for a wall. The second number, divided by the first, gives the position on the screen:
+
+<<function [[Wolfenstein.draw_standing]]>>=
+(* What stands on the ground of the maze, as a flat picture that always
+ * faces the eye. It is drawn only in the columns where no wall is
+ * nearer. *)
+let draw_standing (t : t) (box : box) (hits : hit array)
+    ((place, picture) : (int * int) * string array) : unit =
+  let (ahead, across) = seen_from t place in
+  if ahead > one / 8 then begin
+    let wall = scale * one / ahead in
+    let w = wall * String.length picture.(0) / 16 in
+    let left = (width / 2) + (across * scale / ahead) - (w / 2) in
+    draw_picture box picture left ((height / 2) + (wall / 2)) w
+      (fun (i : int) -> ahead < hits.(i).distance)
+  end
+@
+
+The last line hides the treasure behind the walls. The distance of the wall in each column is already in [[hits]], and it is measured in the same way as [[ahead]]. So the picture is shown only in the columns where it is nearer than the wall. In
+Figure~\ref{fig:wolfenstein}, the right part of the cup is hidden, and this comparison is the only code for it. A modern graphics card does the same with each pixel, and calls it the {depth buffer}.
+
+Two pictures can also hide each other. They are sorted, and the nearest is drawn last, over the others:
+
+<<[[Wolfenstein.draw()]] what stands in the maze>>=
+(* the nearest last, over the others *)
+standing t
+|> List.sort (fun ((p, _) : (int * int) * string array) (q, _) ->
+       compare (far t q) (far t p))
+|> List.iter (draw_standing t box hits);
+@
+
+<<function [[Wolfenstein.standing]]>>=
+let standing (t : t) : ((int * int) * string array) list =
+  let things =
+    List.map (fun (p : int * int) -> (p, WolfensteinArt.cup)) t.treasures
+  in
+  <<[[Wolfenstein.standing()]] the guards>>
+  things
+@
+
+<<[[Wolfenstein.draw_map()]] the treasures>>=
+t.treasures |> List.iter (fun ((x, y) : int * int) ->
+    dot x y 2 WolfensteinArt.gold);
+@
+
+Finally, the line above the view says how many treasures were found:
+
+<<[[Wolfenstein.draw()]] the text above>>=
+let says =
+  "treasures " ^ string_of_int t.found ^ " of "
+  ^ string_of_int (t.found + List.length t.treasures)
+  ^ (if t.treasures = [] then "   all the treasures! r to play again"
+     else "")
+in
+<<[[Wolfenstein.draw()]] the health and the bullets>>
+Graphics.draw b r (Color Graphics.white)
+  (Text (font, x0, r.top + 6, says));
+@
+
+\subsection{Pictures on the walls}
+
+\pane{flat}{0 424 524 768}{The view of Figure~\ref{fig:wolfenstein} without the pictures of the walls.}{fig:wolfenstein-flat}
+
+The walls of the core have only one color. Compare Figure~\ref{fig:wolfenstein-flat} with Figure~\ref{fig:wolfenstein}: with bricks and stones, one also sees that one moves. Such a picture put on a surface is called a {texture}. The key [[t]] removes them, or puts them back:
+
+<<[[Wolfenstein.t]] textures field>>=
+mutable textured : bool;  (* the walls have pictures, or one colour *)
+@
+
+<<[[Wolfenstein.element()]] textures>>=
+textured = true;
+@
+
+<<[[Wolfenstein.key()]] textures case>>=
+| 't' -> t.textured <- not t.textured; true
+@
+
+The change in [[draw]] is one line, which gives another meaning to the name [[draw_walls]]:
+
+<<[[Wolfenstein.draw()]] the walls with their pictures>>=
+let draw_walls = if t.textured then draw_textured else draw_walls in
+@
+
+A texture has 16 by 16 points. The digits are not colors but quantities of light, so the same bricks can be red or green:
+
+<<constant [[WolfensteinArt.bricks]]>>=
+(* The pictures on the walls, 16 by 16 for the side of a cell. A digit is
+ * the light of a point, in quarters of the wall's own colour: so one
+ * picture serves for walls of several colours. *)
+let bricks : string array =
+  [
+    "4444444244444442";
+    "4333333243333332";
+    "4333333243333332";
+    "2222222222222222";
+    "4442444444424444";
+    "3332433333324333";
+    "3332433333324333";
+    "2222222222222222";
+    "4444444244444442";
+    "4333333243333332";
+    "4333333243333332";
+    "2222222222222222";
+    "4442444444424444";
+    "3332433333324333";
+    "3332433333324333";
+    "2222222222222222";
+  ] |> Array.of_list
+@
+
+<<constant [[WolfensteinArt.stones]]>>=
+let stones : string array =
+  [
+    "4444444444244444";
+    "4333333333243333";
+    "4333333433243333";
+    "4334333333243343";
+    "4333333333243333";
+    "4333333333243333";
+    "3333333333233333";
+    "2222222222222222";
+    "4444244444444444";
+    "3333243333333333";
+    "3333243334333333";
+    "3433243333333433";
+    "3333243333333333";
+    "3333243333333333";
+    "3333233333333333";
+    "2222222222222222";
+  ] |> Array.of_list
+@
+
+<<function [[Wolfenstein.texture]]>>=
+let texture (wall : char) : string array =
+  if wall = 'R' || wall = 'G' then WolfensteinArt.bricks
+  else WolfensteinArt.stones
+@
+
+<<function [[Wolfenstein.lit]]>>=
+let lit (h : hit) (light : char) : int option =
+  let n = Char.code light - Char.code '0' in
+  let (r, g, b) = paint h in
+  Some (Graphics.rgb (r * n / 4) (g * n / 4) (b * n / 4))
+@
+
+Which column of the texture must be drawn? It depends on where the ray met the wall: near its left corner, in the middle, or near the right one. The function [[cast]] knows it, and must now say it. On a vertical line of the grid, the place is given by the [[y]] of the
+point, on a horizontal line by its [[x]], and the [[land]] keeps only the part inside the cell:
+
+<<[[Wolfenstein.hit]] textures field>>=
+at : int;  (* where along that side, from 0 to one *)
+@
+
+<<[[Wolfenstein.cast()]] where the wall is met>>=
+at =
+  (if side then y + (dy * far / one) else x + (dx * far / one))
+  land (one - 1);
+@
+
+The rest was already written for the treasures. A column of a wall is a strip, and its height is the height of the wall:
+
+<<function [[Wolfenstein.draw_textured]]>>=
+(* The walls again, with their pictures: a column of the screen shows the
+ * column of the picture where its ray hit, as high as the wall. *)
+let draw_textured (box : box) (hits : hit array) : unit =
+  draw_background box;
+  for i = 0 to columns - 1 do
+    let hit = hits.(i) in
+    let h = scale * one / hit.distance in
+    draw_strip box i ((height - h) / 2) h (texture hit.wall)
+      (hit.at * 16 / one) (lit hit)
+  done
+@
+
+When a wall is very near, the strip is much higher than the view, and the clipping of [[Graphics]] cuts it. This version is slower than the flat one, because the wide boxes of [[draw_face]] are not possible anymore. Each column has its own colors.
+
+\subsection{The guards}
+
+\pane{guards}{0 424 524 768}{A guard who did not shoot first, in front of a treasure.}{fig:wolfenstein-guards}
+
+A treasure without danger is not very interesting. A guard has a place, like a treasure, but it also has a goal, it can be wounded, and it shoots:
+
+<<type [[Wolfenstein.guard]]>>=
+type guard = {
+  mutable place : int * int;
+  mutable goal : int * int;  (* where it last saw the eye *)
+  mutable wounds : int;  (* it dies of the third *)
+  mutable wait : int;  (* the ticks before it shoots *)
+  mutable clip : int;  (* the bullets to take from its body *)
+}
+@
+
+The player receives a health and some bullets:
+
+<<[[Wolfenstein.t]] guards fields>>=
+mutable guards : guard list;  (* the dead ones too *)
+mutable health : int;  (* out of 100 *)
+mutable bullets : int;
+mutable flash : int;  (* the ticks that the gun's fire is still seen *)
+mutable hurt : int;  (* and those that a wound is *)
+@
+
+<<[[Wolfenstein.element()]] guards>>=
+guards = []; health = 0; bullets = 0; flash = 0; hurt = 0;
+@
+
+<<[[Wolfenstein.start()]] the guards>>=
+t.guards <-
+  find 'g'
+  |> List.map (fun (cell : int * int) ->
+         let place = middle cell in
+         { place = place; goal = place; wounds = 0; wait = 0; clip = 4 });
+t.health <- 100;
+t.bullets <- 8;
+t.flash <- 0;
+t.hurt <- 0;
+@
+
+\subsubsection*{What a guard does}
+
+At each tick, a guard must know if it sees the player. This is again the question of the rays: is there a wall between two points? The function [[cast]] does not know who is looking. It works for a guard too:
+
+<<function [[Wolfenstein.sees]]>>=
+(* The rays serve again: one goes from the guard to the eye, and the
+ * guard sees the eye if the first wall is not before it. The direction
+ * is the whole way to the eye, so the eye is at a distance of one. *)
+let sees (t : t) (g : guard) : bool =
+  let (x, y) = g.place in
+  (cast x y (t.x - x) (t.y - y)).distance >= one
+@
+
+The guard then follows a few simple rules:
+
+<<function [[Wolfenstein.act]]>>=
+(* A tick of a living guard. It goes to where it last saw the eye, and
+ * so follows it past a corner, but stops two cells before an eye that
+ * it sees, and shoots. A shot never misses, but hurts less from afar.
+ * The result is whether there is something to draw. *)
+let act (t : t) (g : guard) : bool =
+  let seen = sees t g in
+  if seen then g.goal <- (t.x, t.y);
+  (* who comes in has 15 ticks to shoot first *)
+  g.wait <- (if seen then g.wait - 1 else reload / 2);
+  let (x, y) = g.place in
+  let (goal_x, goal_y) = g.goal in
+  let dx = goal_x - x and dy = goal_y - y in
+  let away = max (abs dx) (abs dy) in
+  if g.wait <= 0 then begin
+    g.wait <- reload;
+    t.health <- max 0 (t.health - max 2 (12 - (away / one)));
+    t.hurt <- 3;
+    Speaker.tone t.audio 90 40
+  end;
+  if away > (if seen then 2 * one else one / 4) then
+    g.place <- slide g.place (dx * one / 16 / away) (dy * one / 16 / away);
+  seen || g.place <> (x, y)
+@
+
+<<constant [[Wolfenstein.reload]]>>=
+let reload : int = 30  (* the ticks between two shots of a guard *)
+@
+
+The [[goal]] is the detail that makes the guard look intelligent. It is the last place where it saw the player. If you hide behind a corner, the guard walks to this place, arrives at the corner, sees you again, and continues. There is no search of a path in the maze, and nobody notices.
+The guard moves with [[slide]], so the walls stop it as they stop the player.
+
+<<function [[Wolfenstein.fight]]>>=
+(* The ticks of all of them, and of what the shots show. *)
+let fight (t : t) : bool =
+  let shows = t.flash > 0 || t.hurt > 0 in
+  t.flash <- max 0 (t.flash - 1);
+  t.hurt <- max 0 (t.hurt - 1);
+  t.guards
+  |> List.fold_left (fun (acts : bool) (g : guard) ->
+         (g.wounds < 3 && t.health > 0 && act t g) || acts)
+       shows
+@
+
+The order of the last condition is important. The operator [[||]] does not evaluate its right side if the left one is true. With [[acts || act t g]], only the first guard that moves would play.
+
+The guards are then one more line in the tick:
+
+<<[[Wolfenstein.update()]] the guards>>=
+let changes = fight t || changes in
+@
+
+\subsubsection*{Shooting}
+
+The space key shoots:
+
+<<[[Wolfenstein.key()]] guards case>>=
+| ' ' -> fire t; false
+@
+
+<<function [[Wolfenstein.fire]]>>=
+(* The space: the bullet goes straight ahead, to the nearest guard there
+ * if no wall is before it. A guard hit takes time to shoot again. *)
+let fire (t : t) : unit =
+  if t.health > 0 && t.bullets > 0 && t.flash = 0 then begin
+    t.bullets <- t.bullets - 1;
+    t.flash <- 3;
+    Speaker.tone t.audio 140 40;
+    let wall = (cast t.x t.y (cos t.angle) (sin t.angle)).distance in
+    let aimed (g : guard) : bool =
+      let (ahead, across) = seen_from t g.place in
+      g.wounds < 3 && ahead > 0 && ahead < wall && abs across < one / 4
+    in
+    let nearer (g : guard) (h : guard) : int =
+      compare (far t g.place) (far t h.place)
+    in
+    match List.sort nearer (List.filter aimed t.guards) with
+    | [] -> ()
+    | g :: _ ->
+        g.wounds <- g.wounds + 1;
+        g.wait <- max g.wait (reload / 2);
+        if g.wounds = 3 then Speaker.tone t.audio 220 80
+  end
+@
+
+The bullet needs nothing new either. The function [[seen_from]] says if a guard is in front of the player and less than a quarter of a cell on the side, and one ray says if there is a wall before.
+
+The bullets of a dead guard can be taken, as the treasures:
+
+<<[[Wolfenstein.take()]] the guards' bullets>>=
+(* and the bullets of the dead guards *)
+t.guards
+|> List.iter (fun (g : guard) ->
+       if g.wounds >= 3 && g.clip > 0 && near t g.place then begin
+         t.bullets <- t.bullets + g.clip;
+         g.clip <- 0;
+         Speaker.tone t.audio 660 80
+       end);
+@
+
+And a player without health does not move anymore. The arrows can still be held, but they count for nothing:
+
+<<[[Wolfenstein.step()]] who is dead stays there>>=
+let turning = if t.health > 0 then turning else 0 in
+let walking = if t.health > 0 then walking else 0 in
+@
+
+\subsubsection*{Drawing the fight}
+
+For the drawing, a guard is a picture that stands on the ground, exactly like the cup. In Figure~\ref{fig:wolfenstein-guards}, one is on the ground for a longer time. The function [[standing]] receives the guards, and the code that hides them behind the walls and sorts them does not change:
+
+<<[[Wolfenstein.standing()]] the guards>>=
+let picture (g : guard) : string array =
+  if g.wounds >= 3 then WolfensteinArt.body
+  else if g.wait > reload - 3 then
+    WolfensteinArt.firing WolfensteinArt.guard
+  else WolfensteinArt.guard
+in
+let things =
+  things @ List.map (fun (g : guard) -> (g.place, picture g)) t.guards
+in
+@
+
+<<constant [[WolfensteinArt.guard]]>>=
+let guard : string array =
+  [
+    "................";
+    "......hhhh......";
+    ".....hhhhhh.....";
+    "......ssss......";
+    "......ssss......";
+    "....uuuuuuuu....";
+    "...uuuuuuuuuu...";
+    "...uuukmmkuuu...";
+    "....sskkkkss....";
+    ".....kkkkkk.....";
+    ".....uuuuuu.....";
+    ".....uu..uu.....";
+    ".....uu..uu.....";
+    ".....uu..uu.....";
+    ".....kk..kk.....";
+    "....kkk..kkk....";
+  ] |> Array.of_list
+@
+
+<<constant [[WolfensteinArt.body]]>>=
+let body : string array =
+  [
+    "......uuuu......";
+    ".hssuuuuuuuukkk.";
+    "hhssuuuuuuuuukk.";
+    "..rrrrrrrrrr....";
+  ] |> Array.of_list
+@
+
+<<[[WolfensteinArt.palette()]] guards cases>>=
+| 'h' -> Some (Graphics.rgb 64 32 0)
+| 's' -> Some (Graphics.rgb 255 192 160)
+| 'u' -> Some (Graphics.rgb 128 64 32)
+| 'r' -> Some Graphics.dark_red
+| 'g' -> Some Graphics.grey
+| 'k' | 'm' -> Some Graphics.black
+@
+
+When a guard shoots, it is the same picture with fire at the mouth of the gun:
+
+<<function [[WolfensteinArt.firing]]>>=
+(* The picture of a gun that shoots: the fire is at the points f, which
+ * are else seen through, and at the gun's mouth m. *)
+let firing (picture : string array) : string array =
+  Array.init (Array.length picture) (fun (row : int) ->
+      picture.(row)
+      |> String.map (fun (c : char) -> if c = 'f' || c = 'm' then 'y' else c))
+@
+
+The gun of the player is not in the maze. It is always at the same place, at the bottom of the view and over everything else:
+
+<<constant [[WolfensteinArt.gun]]>>=
+let gun : string array =
+  [
+    "....ffff....";
+    "...ffffff...";
+    ".....mm.....";
+    "....gkkg....";
+    "....gkkg....";
+    "....gkkg....";
+    "...ssggss...";
+    "..sssggsss..";
+    "..ssssssss..";
+  ] |> Array.of_list
+@
+
+<<function [[Wolfenstein.draw_fight]]>>=
+(* The gun, held in the middle, and red all around for a wound. *)
+let draw_fight (t : t) (box : box) : unit =
+  let w = 96 in
+  let gun = WolfensteinArt.gun in
+  let picture = if t.flash > 0 then WolfensteinArt.firing gun else gun in
+  if t.health > 0 then
+    draw_picture box picture ((width - w) / 2) height w (fun (_ : int) -> true);
+  if t.hurt > 0 || t.health = 0 then begin
+    let edge = 8 and c = Graphics.red in
+    box 0 0 width edge c;
+    box 0 (height - edge) width edge c;
+    box 0 0 edge height c;
+    box (width - edge) 0 edge height c
+  end
+@
+
+<<[[Wolfenstein.draw()]] the gun and the wounds>>=
+draw_fight t box;
+@
+
+<<[[Wolfenstein.draw_map()]] the guards>>=
+t.guards |> List.iter (fun (g : guard) ->
+    let (x, y) = g.place in
+    if g.wounds < 3 then dot x y 2 Graphics.green);
+@
+
+<<[[Wolfenstein.draw()]] the health and the bullets>>=
+let says =
+  if t.treasures = [] then says
+  else if t.health = 0 then says ^ "   you were shot! r to play again"
+  else
+    says ^ ", health " ^ string_of_int t.health
+    ^ ", bullets " ^ string_of_int t.bullets
+    ^ (if t.found = 0 then " (space, m, t, r)" else "")
+in
+@
+
+\subsection{The frame rate}
+
+Is the game fast enough? The answer depends on the machine, so the game measures it and shows it at the top right of the view:
+
+<<[[Wolfenstein.t]] frame rate fields>>=
+clock : Cap.clock;
+mutable ticked : int;  (* when the last tick came, by Clock.millis *)
+mutable frames : int;  (* those drawn since fps was computed *)
+mutable elapsed : int;  (* the milliseconds that they took *)
+mutable fps : int;  (* 0 until a second of frames *)
+@
+
+<<[[Wolfenstein.element()]] frame rate>>=
+clock = env.clock; ticked = Clock.millis env.clock; frames = 0;
+elapsed = 0; fps = 0;
+@
+
+<<[[Wolfenstein.update()]] the frame rate>>=
+measure t changes;
+@
+
+<<function [[Wolfenstein.measure]]>>=
+(* The frames per second, computed again after each second of them. Only
+ * the ticks that change the view count, since the others draw nothing. It
+ * is 20 at most, the ticks' own rate (Desktop.period), and less when
+ * the machine is too slow to draw a frame between two ticks. *)
+let measure (t : t) (changes : bool) : unit =
+  let now = Clock.millis t.clock in
+  if changes then begin
+    t.frames <- t.frames + 1;
+    t.elapsed <- t.elapsed + now - t.ticked;
+    if t.elapsed >= 1000 then begin
+      t.fps <- ((t.frames * 1000) + (t.elapsed / 2)) / t.elapsed;
+      t.frames <- 0;
+      t.elapsed <- 0
+    end
+  end;
+  t.ticked <- now
+@
+
+<<[[Wolfenstein.draw()]] the frame rate>>=
+if t.fps > 0 then begin
+  let rate = string_of_int t.fps ^ " fps" in
+  Graphics.draw b r (Color Graphics.white)
+    (Text (font, x0 + width - Graphics.text_width rate, r.top + 6, rate))
+end
+@
+
+The maximum is 20 images per second, the rhythm of the ticks. The game reaches it when the bytecode is translated by the JIT compiler (Section~\ref{sec:jit}). With the interpreter alone, on a slow computer, it does not, and the walk becomes slower too, since a tick is a step.
+
 \section{What is missing}
 
-There are no pictures, since everything is made of boxes, no levels, and no music during the game. The games also show the limits of our machine. A game in three dimensions such as Doom would need to compute each pixel, and our bytecode is too slow for this.
+There are no levels, and no music during the game. [[Wolfenstein]] has no doors, one weapon, and guards that are always seen from the front. Its limits also show what was so clever in the original. The walls all have the same height, the angles are all right angles, and the ground has no
+picture, because each of these restrictions allows a computation by column. Doom, which id Software wrote the next year, has stairs, windows, and rooms of any shape, and needs a completely different algorithm. That one would really be a lot of work for our bytecode.
 
 %##############################################################################
 \part{Beyond the Basics}
@@ -17968,6 +19218,7 @@ instructions, and the result is exactly the same at each run. The machine can co
 start and of a small session, and fails if they increase by more than 2\%.
 
 \section{The JIT compiler}
+\label{sec:jit}
 
 An interpreter spends most of its time to understand the instructions: read one, extract its fields, jump to its case. For an addition, only one or two of the instructions of the real processor do the addition. A {just-in-time compiler}, or
 {JIT}, does this work once. It translates the instructions of the machine to those of the real processor, while the program runs:
@@ -18050,6 +19301,7 @@ bug appears much later.
 What does \uix need from its host? The type [<Machine.t>] says it all: a few functions to read and write a character, to show a picture, to wait for an event, to send a packet. So it can run in unexpected places.
 
 \subsection{On \tix}
+\label{sec:on-tix}
 
 \tix is the system presented in the Introduction as the next one in size. The machine and [[micro-ml]] are also accepted by its compiler, [[tiny-ml]]. So \uix runs in a window of \tix, and \tix itself on a machine that is emulated:
 \begin{vdiagram}

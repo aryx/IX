@@ -33,19 +33,25 @@
 
 (*s: type [[Html.page]] *)
 type page = {
-  base : Http.url;
   out : Buffer.t;
   mutable last : char;  (* out's last character *)
   mutable prev : char;  (* and the one before *)
-  mutable style : string;  (* the mark open: "", "**", "*" or "`" *)
-  mutable space : bool;  (* a space before the next word *)
   mutable skip : string;  (* the tag left out until its end, or "" *)
-  mutable heading : bool;
-  mutable pre : bool;
+  (*s: [[Html.page]] fields, spaces *)
+  mutable space : bool;  (* a space before the next word *)
+  mutable pre : bool;  (* in a pre, whose spaces and lines are kept *)
+  (*e: [[Html.page]] fields, spaces *)
+  (*s: [[Html.page]] fields, styles *)
+  mutable style : string;  (* the mark open: "", "**", "*" or "`" *)
+  mutable heading : bool;  (* in a heading, which has no other mark *)
+  (*e: [[Html.page]] fields, styles *)
+  (*s: [[Html.page]] fields, links *)
+  base : Http.url;  (* the page's own, which a link may be relative to *)
   mutable href : string;  (* the link open, or "" *)
   mutable since : int;  (* out's length at the link's start *)
   mutable links : string list;  (* the last first *)
   mutable nlinks : int;  (* links' length *)
+  (*e: [[Html.page]] fields, links *)
 }
 (*e: type [[Html.page]] *)
 
@@ -219,7 +225,9 @@ let tag (p : page) (t : string) : unit =
   | Some Pre -> newline p true; p.pre <- not closing
   | Some Cell -> p.space <- true
   | Some (Style m) -> mark p (if closing then "" else m)
+  (*s: [[Html.tag()]] case of a link *)
   | Some Anchor -> anchor p closing t
+  (*e: [[Html.tag()]] case of a link *)
 (*e: function [[Html.tag]] *)
 
 (*****************************************************************************)
@@ -272,9 +280,20 @@ let utf8 (s : string) (i : int) : string * int =
 (* [markdown base s]: the page s, from base, in Markdown. *)
 let markdown (base : Http.url) (s : string) : string =
   let p =
-    { base; out = Buffer.create (String.length s / 2); last = '\n';
-      prev = '\n'; style = ""; space = false; skip = ""; heading = false;
-      pre = false; href = ""; since = 0; links = []; nlinks = 0 } in
+    {
+      out = Buffer.create (String.length s / 2); last = '\n'; prev = '\n';
+      skip = "";
+      (*s: [[Html.markdown()]] spaces *)
+      space = false; pre = false;
+      (*e: [[Html.markdown()]] spaces *)
+      (*s: [[Html.markdown()]] styles *)
+      style = ""; heading = false;
+      (*e: [[Html.markdown()]] styles *)
+      (*s: [[Html.markdown()]] links *)
+      base; href = ""; since = 0; links = []; nlinks = 0;
+      (*e: [[Html.markdown()]] links *)
+    }
+  in
   let n = String.length s and i = ref 0 in
   while !i < n do
     let c = String.get s !i in
@@ -302,10 +321,12 @@ let markdown (base : Http.url) (s : string) : string =
         incr i
   done;
   newline p true;
+  (*s: [[Html.markdown()]] list the links *)
   if p.links <> [] then add p "# Links\n";
   List.rev p.links |> List.iteri (fun k u ->
     add p ("[" ^ string_of_int (k + 1) ^ "] `Web.www \"" ^ u ^ "\"`\n")
   );
+  (*e: [[Html.markdown()]] list the links *)
   Buffer.contents p.out
 (*e: function [[Html.markdown]] *)
 (*e: micro/net/Html.ml *)

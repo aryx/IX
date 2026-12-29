@@ -867,7 +867,7 @@ main loop & \ref{chap:desktop} & [[system/]] [[Desktop]] & 412 \\
 IP, UDP, names & \ref{chap:ip} & [[net/]] [[Ip]] [[Udp]] [[Dns]] & 212 \\
 TCP & \ref{chap:tcp} & [[net/]] [[Tcp]] & 331 \\
 packets, connections & \ref{chap:net} & [[net/]] [[Net]] & 82 \\
-web pages & \ref{chap:web} & [[net/]] [[Http]] [[Html]] [[apps/]] [[Web]] & 476 \\
+web pages & \ref{chap:web} & [[net/]] [[Http]] [[Html]] [[apps/]] [[Web]] & 481 \\
 \midrule
 shell, commands & \ref{chap:shell} & [[apps/]] [[Shell]] [[Utils]] [[system/]] [[Console]] & 267 \\
 version control & \ref{chap:vcs} & [[apps/]] [[Vcs]] & 108 \\
@@ -877,7 +877,7 @@ games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wo
 \midrule
 profiling & \ref{chap:profiling} & [[kernel/]] [[Usage]] [[apps/]] [[Memory]] & 227 \\
 \otoprule
-Total & & & 11732 \\
+Total & & & 11737 \\
 \bottomrule
 \end{tabular}
 }
@@ -14392,23 +14392,19 @@ let get (n : Cap.net) (url : string) : string = fst (page n url)
 
 \section{HTML}
 
-HTML is a text with {tags}, such as [[<b>]] and [[</b>]]. Browsers build a tree from them. But for our purpose one pass is enough. We read the page from left to right, remember a few things, and write the result:
+HTML is a text with {tags}, such as [[<b>]] and [[</b>]]. Browsers build a tree from them. But for our purpose one pass is enough. We read the page from left to right, remember a few things, and write the result.
+
+What must be remembered? First, the result, and its two last characters, to know if a line is empty. Then, if we are in a part of the page that is not for the reader, such as a program in JavaScript, the tag that will end it. The other fields come with the parts of HTML that need them:
 
 <<type [[Html.page]]>>=
 type page = {
-  base : Http.url;
   out : Buffer.t;
   mutable last : char;  (* out's last character *)
   mutable prev : char;  (* and the one before *)
-  mutable style : string;  (* the mark open: "", "**", "*" or "`" *)
-  mutable space : bool;  (* a space before the next word *)
   mutable skip : string;  (* the tag left out until its end, or "" *)
-  mutable heading : bool;
-  mutable pre : bool;
-  mutable href : string;  (* the link open, or "" *)
-  mutable since : int;  (* out's length at the link's start *)
-  mutable links : string list;  (* the last first *)
-  mutable nlinks : int;  (* links' length *)
+  <<[[Html.page]] fields, spaces>>
+  <<[[Html.page]] fields, styles>>
+  <<[[Html.page]] fields, links>>
 }
 @
 
@@ -14416,9 +14412,14 @@ type page = {
 (* [markdown base s]: the page s, from base, in Markdown. *)
 let markdown (base : Http.url) (s : string) : string =
   let p =
-    { base; out = Buffer.create (String.length s / 2); last = '\n';
-      prev = '\n'; style = ""; space = false; skip = ""; heading = false;
-      pre = false; href = ""; since = 0; links = []; nlinks = 0 } in
+    {
+      out = Buffer.create (String.length s / 2); last = '\n'; prev = '\n';
+      skip = "";
+      <<[[Html.markdown()]] spaces>>
+      <<[[Html.markdown()]] styles>>
+      <<[[Html.markdown()]] links>>
+    }
+  in
   let n = String.length s and i = ref 0 in
   while !i < n do
     let c = String.get s !i in
@@ -14446,22 +14447,11 @@ let markdown (base : Http.url) (s : string) : string =
         incr i
   done;
   newline p true;
-  if p.links <> [] then add p "# Links\n";
-  List.rev p.links |> List.iteri (fun k u ->
-    add p ("[" ^ string_of_int (k + 1) ^ "] `Web.www \"" ^ u ^ "\"`\n")
-  );
+  <<[[Html.markdown()]] list the links>>
   Buffer.contents p.out
 @
 
-There are five kinds of things in a page: the comments, the tags, the {entities} such as [[&amp;]], the characters outside ASCII, and the text. At the end, the list of the links is added to the page:
-\begin{vdiagram}
-   A typed language, from ML[1] ...
-
-   # Links
-   [1] `Web.www "https://en.wikipedia.org/wiki/ML"`
-\end{vdiagram}
-
-You saw in Chapter~\ref{chap:desktop} that a click on {\tt [1]} executes the phrase at the end of the page. So the pages are full of commands, and no other mechanism is necessary to follow a link.
+There are five kinds of things in a page: the comments, the tags, the {entities} such as [[&amp;]], the characters outside ASCII, and the text.
 
 \subsection{Writing}
 
@@ -14483,7 +14473,16 @@ let put (p : page) (s : string) : unit =
   add p s
 @
 
-In HTML, any number of spaces and ends of line are the same as one space. So a space is not written immediately. It is noted in [[space]], and written only if a word follows:
+In HTML, any number of spaces and ends of line are the same as one space. So a space is not written immediately. It is noted in [[space]], and written only if a word follows. The exception is the tag [[<pre>]], used for programs, where all the spaces count:
+
+<<[[Html.page]] fields, spaces>>=
+mutable space : bool;  (* a space before the next word *)
+mutable pre : bool;  (* in a pre, whose spaces and lines are kept *)
+@
+
+<<[[Html.markdown()]] spaces>>=
+space = false; pre = false;
+@
 
 <<function [[Html.text]]>>=
 (* [text p c]: the character c of a text. *)
@@ -14502,6 +14501,19 @@ let text (p : page) (c : char) : unit =
       p.last <- c
 @
 
+\subsection{Styles}
+
+A style of HTML becomes a mark around the words, such as [[**]] for the bold:
+
+<<[[Html.page]] fields, styles>>=
+mutable style : string;  (* the mark open: "", "**", "*" or "`" *)
+mutable heading : bool;  (* in a heading, which has no other mark *)
+@
+
+<<[[Html.markdown()]] styles>>=
+style = ""; heading = false;
+@
+
 <<function [[Html.mark]]>>=
 (* [mark p m]: the mark m opened, the open one closed first; "" closes
  * it. *)
@@ -14512,6 +14524,8 @@ let mark (p : page) (m : string) : unit =
     p.style <- m
   end
 @
+
+In HTML, the styles can be nested, but not in our texts, where a character has only one style. So a new mark closes the previous one. A mark also cannot continue on the next line, and a new line closes it:
 
 <<function [[Html.newline]]>>=
 (* [newline p blank]: a new line, after an empty one when blank. *)
@@ -14586,10 +14600,38 @@ let tag (p : page) (t : string) : unit =
   | Some Pre -> newline p true; p.pre <- not closing
   | Some Cell -> p.space <- true
   | Some (Style m) -> mark p (if closing then "" else m)
-  | Some Anchor -> anchor p closing t
+  <<[[Html.tag()]] case of a link>>
 @
 
-A link is more complex, since the address is in an attribute of the tag, and the number must be written after the text of the link:
+\subsection{Links}
+
+A text cannot contain an address that is hidden behind a word. So a link becomes its text followed by a number, and the addresses are at the end of the page:
+\begin{vdiagram}
+   A typed language, from ML[1] ...
+
+   # Links
+   [1] `Web.www "https://en.wikipedia.org/wiki/ML"`
+\end{vdiagram}
+
+You saw in Chapter~\ref{chap:desktop} that a click on {\tt [1]} executes the phrase at the end of the page. So the pages are full of commands, and no other mechanism is necessary to follow a link.
+
+The address is in an attribute of the tag that opens the link, and the number must be written after the text, when the link is closed. The page must remember the address between the two, and all the links until the end:
+
+<<[[Html.page]] fields, links>>=
+base : Http.url;  (* the page's own, which a link may be relative to *)
+mutable href : string;  (* the link open, or "" *)
+mutable since : int;  (* out's length at the link's start *)
+mutable links : string list;  (* the last first *)
+mutable nlinks : int;  (* links' length *)
+@
+
+<<[[Html.markdown()]] links>>=
+base; href = ""; since = 0; links = []; nlinks = 0;
+@
+
+<<[[Html.tag()]] case of a link>>=
+| Some Anchor -> anchor p closing t
+@
 
 <<function [[Html.anchor]]>>=
 (* [anchor p closing t]: an <a>, its text t between < and >, or its
@@ -14612,6 +14654,17 @@ let anchor (p : page) (closing : bool) (t : string) : unit =
         p.href <- String.sub v 0 (upto v 0 '"' false);
       p.since <- Buffer.length p.out
 @
+
+Many addresses are relative to the one of the page, and [<Http.resolve()>] makes them complete, so the phrases can be used from anywhere.
+
+<<[[Html.markdown()]] list the links>>=
+if p.links <> [] then add p "# Links\n";
+List.rev p.links |> List.iteri (fun k u ->
+  add p ("[" ^ string_of_int (k + 1) ^ "] `Web.www \"" ^ u ^ "\"`\n")
+);
+@
+
+Finally, here are the functions that search a character or a word in the page. The end of a tag is the next [[>]], but not if it is inside the quotes of an attribute:
 
 <<function [[Html.upto]]>>=
 (* opti: a tail call a character, where a loop's two refs were read and

@@ -10,6 +10,11 @@
 # the writes), then the file's rate, its samples and their MD5 (a run
 # is the same on any host). QEMU has no such device: nothing to hold
 # this against but the numbers (pwm/tone.c says what they should be).
+# The samples are the two tones, 4,410 each, and a few between them and
+# after the second: the channels repeat their last value while the
+# program prints a line. Their number depends on how fast mini-cc's code
+# is, so a change of the compiler or of the C library may move it by one
+# or two (8,827 became 8,826); the tones themselves must not change.
 # usage: pwm.sh [mini-qemu]
 # (the mkfiles' recipes are rc's: mkfiles/mkconfig)
 export MINI=mini-

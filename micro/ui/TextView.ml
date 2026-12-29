@@ -27,26 +27,43 @@ type t = {
   mutable org : int;  (* the first character shown *)
   mutable caret : int;  (* -1: none *)
   mutable sel : int * int;  (* from, to; empty when from = to *)
-  paper : int;
+  paper : int;  (* its background's colour *)
+  (*s: [[TextView.t]] fields, on the screen *)
+  mutable shown : line list;  (* its lines there; []: all is to draw *)
+  (*e: [[TextView.t]] fields, on the screen *)
+  (*s: [[TextView.t]] fields, colors of OCaml *)
   mutable ocaml : bool;  (* highlighted as OCaml (Syntax) *)
   mutable colored : string * string;  (* a text, and its Syntax.classes *)
-  (* what the screen has of it *)
-  mutable shown : line list;  (* []: not known, all is to draw *)
-  mutable bar : Graphics.rect option;  (* the caret's *)
+  (*e: [[TextView.t]] fields, colors of OCaml *)
+  (*s: [[TextView.t]] field, bar of the caret *)
+  mutable bar : Graphics.rect option;  (* where it is drawn *)
+  (*e: [[TextView.t]] field, bar of the caret *)
 }
 (*e: type [[TextView.t]] *)
 
 (*s: constants [[TextView]] *)
 let margin : int = 4
+(*s: constants [[TextView]] colors of OCaml *)
 let brown : int = Graphics.rgb 160 64 0  (* strings and characters *)
 let purple : int = Graphics.rgb 128 0 128  (* capitalized names *)
+(*e: constants [[TextView]] colors of OCaml *)
 (*e: constants [[TextView]] *)
 
 (*s: function [[TextView.create]] *)
 let create (text : Texts.t) (paper : int) : t =
-  { text; rect = { left = 0; top = 0; right = 0; bottom = 0 }; org = 0;
-    caret = -1; sel = (0, 0); paper; ocaml = false; colored = ("", "");
-    shown = []; bar = None }
+  {
+    text; rect = { left = 0; top = 0; right = 0; bottom = 0 }; org = 0;
+    caret = -1; sel = (0, 0); paper;
+    (*s: [[TextView.create()]] on the screen *)
+    shown = [];
+    (*e: [[TextView.create()]] on the screen *)
+    (*s: [[TextView.create()]] colors of OCaml *)
+    ocaml = false; colored = ("", "");
+    (*e: [[TextView.create()]] colors of OCaml *)
+    (*s: [[TextView.create()]] bar of the caret *)
+    bar = None;
+    (*e: [[TextView.create()]] bar of the caret *)
+  }
 (*e: function [[TextView.create]] *)
 
 (*s: constant [[TextView.selection]] *)

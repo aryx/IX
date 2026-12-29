@@ -860,7 +860,7 @@ boot & \ref{chap:boot} & [[kernel/image/]] [[Boot]] & 49 \\
 \midrule
 drawing, font & \ref{chap:graphics} & [[graphics/]] [[Font]] [[Graphics]] & 289 \\
 texts, their formats & \ref{chap:documents} & [[ui/]] [[Texts]] [[Markdown]] [[Syntax]] & 386 \\
-a text on the screen & \ref{chap:textview} & [[ui/]] [[TextView]] & 347 \\
+a text on the screen & \ref{chap:textview} & [[ui/]] [[TextView]] & 350 \\
 panes, editing & \ref{chap:panes} & [[ui/]] [[UI]] [[Panes]] [[Edit]] & 297 \\
 main loop & \ref{chap:desktop} & [[system/]] [[Desktop]] & 412 \\
 \midrule
@@ -877,7 +877,7 @@ games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wo
 \midrule
 profiling & \ref{chap:profiling} & [[kernel/]] [[Usage]] [[apps/]] [[Memory]] & 227 \\
 \otoprule
-Total & & & 11729 \\
+Total & & & 11732 \\
 \bottomrule
 \end{tabular}
 }
@@ -11582,36 +11582,30 @@ type t = {
   mutable org : int;  (* the first character shown *)
   mutable caret : int;  (* -1: none *)
   mutable sel : int * int;  (* from, to; empty when from = to *)
-  paper : int;
-  mutable ocaml : bool;  (* highlighted as OCaml (Syntax) *)
-  mutable colored : string * string;  (* a text, and its Syntax.classes *)
-  (* what the screen has of it *)
-  mutable shown : line list;  (* []: not known, all is to draw *)
-  mutable bar : Graphics.rect option;  (* the caret's *)
+  paper : int;  (* its background's colour *)
+  <<[[TextView.t]] fields, on the screen>>
+  <<[[TextView.t]] fields, colors of OCaml>>
+  <<[[TextView.t]] field, bar of the caret>>
 }
 @
 
-<<type [[TextView.line]]>>=
-(* A line as it was drawn: its characters from from to til, til
- * excluded, its rows from top to bottom, and in key all that its pixels
- * come from (its characters, their styles, what is selected). *)
-type line = { from : int; til : int; top : int; bottom : int; key : string }
-@
-
-Two views can show the same text. The caret and the selection belong to the view, and the characters to the text. The last fields remember what is on
-the screen now, to avoid drawing it again.
+Two views can show the same text. The caret and the selection belong to the view, and the characters to the text. The other fields are not necessary to understand what a view is. They make the drawing faster, or nicer, and I will present
+them with the drawing.
 
 <<function [[TextView.create]]>>=
 let create (text : Texts.t) (paper : int) : t =
-  { text; rect = { left = 0; top = 0; right = 0; bottom = 0 }; org = 0;
-    caret = -1; sel = (0, 0); paper; ocaml = false; colored = ("", "");
-    shown = []; bar = None }
+  {
+    text; rect = { left = 0; top = 0; right = 0; bottom = 0 }; org = 0;
+    caret = -1; sel = (0, 0); paper;
+    <<[[TextView.create()]] on the screen>>
+    <<[[TextView.create()]] colors of OCaml>>
+    <<[[TextView.create()]] bar of the caret>>
+  }
 @
 
 <<constants [[TextView]]>>=
 let margin : int = 4
-let brown : int = Graphics.rgb 160 64 0  (* strings and characters *)
-let purple : int = Graphics.rgb 128 0 128  (* capitalized names *)
+<<constants [[TextView]] colors of OCaml>>
 @
 
 One selection is special, the last one made by the user. The commands work on it, wherever you click to run them:
@@ -11725,6 +11719,23 @@ let draw (b : Graphics.bitmap) (font : Font.t) (v : t) : unit =
   show_caret b v
 @
 
+The view must remember the lines that are on the screen:
+
+<<[[TextView.t]] fields, on the screen>>=
+mutable shown : line list;  (* its lines there; []: all is to draw *)
+@
+
+<<[[TextView.create()]] on the screen>>=
+shown = [];
+@
+
+<<type [[TextView.line]]>>=
+(* A line as it was drawn: its characters from from to til, til
+ * excluded, its rows from top to bottom, and in key all that its pixels
+ * come from (its characters, their styles, what is selected). *)
+type line = { from : int; til : int; top : int; bottom : int; key : string }
+@
+
 The {key} of a line is a string that contains all that is necessary to know its pixels: the characters, their styles, and the part selected. If two lines have the same
 key and the same place, they look the same:
 
@@ -11774,15 +11785,9 @@ let lines (v : t) (classes : string) : line list =
   List.rev (final :: !before)
 @
 
-The function [<TextView.layout()>] is still executed for the whole view, and all the keys are computed. This is much cheaper than drawing, where each character is made of 16 rows of pixels.
+The string [[classes]] is only for the programs in OCaml, and I will come back to it. For the other texts, it is empty.
 
-<<function [[TextView.forget]]>>=
-(* What the screen has of the view is no longer known: something else
- * was drawn there, or the view has another place. *)
-let forget (v : t) : unit =
-  v.shown <- [];
-  v.bar <- None
-@
+The function [<TextView.layout()>] is still executed for the whole view, and all the keys are computed. This is much cheaper than drawing, where each character is made of 16 rows of pixels.
 
 \subsection{Drawing a line}
 
@@ -11844,6 +11849,34 @@ let ink (l : Texts.style) : int =
   | _ -> Graphics.black
 @
 
+\subsection{The colors of a program}
+
+A text does not say that a word is a keyword, so the colors of an OCaml program are not styles. They are computed by [<Syntax.classes()>], which gives for each character of the text a letter, its {class}:
+
+<<[[TextView.t]] fields, colors of OCaml>>=
+mutable ocaml : bool;  (* highlighted as OCaml (Syntax) *)
+mutable colored : string * string;  (* a text, and its Syntax.classes *)
+@
+
+<<[[TextView.create()]] colors of OCaml>>=
+ocaml = false; colored = ("", "");
+@
+
+<<function [[TextView.classes]]>>=
+(* The classes of f's characters. opti: kept while the text is the same
+ * string, which each edit makes anew (Texts): they were 8 M of the 12 M
+ * instructions of a line scrolled in Desktop.ml. *)
+let classes (v : t) : string =
+  let s = v.text.s in
+  if v.ocaml && fst v.colored != s then v.colored <- (s, Syntax.classes s);
+  if v.ocaml then snd v.colored else ""
+@
+
+The whole text is analyzed again after each modification, because one character is enough to begin a comment and change the color of all that follows. But if the text is the same, as when one scrolls, the result of the last time is still good.
+The comparison [[!=]] does not look at the characters. It only asks if this is the same string in memory, so it costs nothing.
+
+For the functions above, a class plays the role of a style. It is in the key of the line, and it gives a color to the character:
+
 <<function [[TextView.syntax]]>>=
 (* A class of Syntax's: its colour, and whether it is strong. *)
 let syntax (k : char) : int * bool =
@@ -11856,14 +11889,9 @@ let syntax (k : char) : int * bool =
   | _ -> (Graphics.black, false)
 @
 
-<<function [[TextView.classes]]>>=
-(* The classes of f's characters. opti: kept while the text is the same
- * string, which each edit makes anew (Texts): they were 8 M of the 12 M
- * instructions of a line scrolled in Desktop.ml. *)
-let classes (v : t) : string =
-  let s = v.text.s in
-  if v.ocaml && fst v.colored != s then v.colored <- (s, Syntax.classes s);
-  if v.ocaml then snd v.colored else ""
+<<constants [[TextView]] colors of OCaml>>=
+let brown : int = Graphics.rgb 160 64 0  (* strings and characters *)
+let purple : int = Graphics.rgb 128 0 128  (* capitalized names *)
 @
 
 \subsection{Scrolling}
@@ -11944,7 +11972,27 @@ let flip_bar (b : Graphics.bitmap) (v : t) : unit =
   | None -> ()
 @
 
-The field [[bar]] remembers where it was drawn. One must invert exactly the same pixels, even if the text has changed in the meantime.
+The field [[bar]] remembers where it was drawn. One must invert exactly the same pixels, even if the text has changed in the meantime:
+
+<<[[TextView.t]] field, bar of the caret>>=
+mutable bar : Graphics.rect option;  (* where it is drawn *)
+@
+
+<<[[TextView.create()]] bar of the caret>>=
+bar = None;
+@
+
+This is why [<TextView.draw()>] starts by hiding the caret, and ends by showing it again.
+
+All that the view knows about the screen becomes false if something else was drawn at the same place, or if the view moves. It must then forget it:
+
+<<function [[TextView.forget]]>>=
+(* What the screen has of the view is no longer known: something else
+ * was drawn there, or the view has another place. *)
+let forget (v : t) : unit =
+  v.shown <- [];
+  v.bar <- None
+@
 
 \section{From the mouse to the text}
 

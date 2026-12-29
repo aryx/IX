@@ -3,13 +3,13 @@
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
 # micro-machine's tests: the programs written by hand in its text
-# (micro/machine/tests/*.s), each run, its output (stdout, then stderr,
+# (micro/tests/machine/*.s), each run, its output (stdout, then stderr,
 # then its exit status) compared with its .out. RECORD=1: writes the
 # .out instead. Arguments: the programs (by name), all by default.
 #   micro/tests/machine.sh
 . "$(dirname "$0")/../host.sh"
 work
-T=$ROOT/micro/machine/tests
+T=$ROOT/micro/tests/machine
 names=("$@")
 [ ${#names[@]} = 0 ] && for f in $T/*.s; do f=${f#$T/}; names+=(${f%.s}); done
 run() {

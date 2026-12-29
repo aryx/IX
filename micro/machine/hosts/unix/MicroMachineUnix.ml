@@ -152,7 +152,7 @@ let code (labels : (string, int) Hashtbl.t) (at : int) (line : string) :
 (*e: function [[MicroMachineUnix.code]] *)
 
 (*s: function [[MicroMachineUnix.assemble]] *)
-(* For the machine's own tests (micro/machine/tests/), which must say
+(* For the machine's own tests (micro/tests/machine/), which must say
  * each instruction; u-IX has no assembler, since micro-ml writes images.
  * The text's lines, each a label, an instruction or a word, to the
  * image's words: a first pass places the labels, a second one writes. *)

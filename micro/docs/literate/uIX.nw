@@ -21662,7 +21662,7 @@ let run_jit (m : Machine.t) (check : bool) (count : bool) : int =
 The first tests of the machine were written by hand, before the compiler existed. This small assembler reads them:
 
 <<function [[MicroMachineUnix.assemble]]>>=
-(* For the machine's own tests (micro/machine/tests/), which must say
+(* For the machine's own tests (micro/tests/machine/), which must say
  * each instruction; u-IX has no assembler, since micro-ml writes images.
  * The text's lines, each a label, an instruction or a word, to the
  * image's words: a first pass places the labels, a second one writes. *)

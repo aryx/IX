@@ -56,7 +56,7 @@ a label (`name:`), an instruction (`CONST 7`, `JUMP loop`) or a word
 (`.word 12`, `.word name`); the labels `main`, `globals`,
 `globals_end` and `allocate` give the header's words, hp is the
 image's end, and the others are 0. micro-ml prints that text with
-`-S`. This is for the machine's tests (`micro/machine/tests/`), not a
+`-S`. This is for the machine's tests (`micro/tests/machine/`), not a
 tool of u-IX, which has no assembler and no linker.
 
 ## Allocation and the collector

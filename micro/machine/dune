@@ -1,6 +1,7 @@
 ; The folders: hosts/, micro-machine's front end on each host (tix/, t-IX;
 ; unix/; web/, a page); peer/, the other end of the network's wire, which
-; the hosts share; jit/, a translator for each target (js/); tests/.
+; the hosts share; jit/, a translator for each target (arm32/, js/). The
+; tests are in ../tests/machine/.
 
 ; Opcode, the instructions' table micro-machine (hosts/) shares
 ; with micro-ml

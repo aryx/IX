@@ -16,7 +16,7 @@
 #                               library: micro-ml compiles it, the
 #                               machine runs it (micro/tests/corpus/)
 #   ./micro-machine prog.s      a program in the machine's text
-#                               (micro/machine/tests/)
+#                               (micro/tests/machine/)
 #
 # Options:
 #   -window  u-ix: its screen in a window (tiny-machine-window).

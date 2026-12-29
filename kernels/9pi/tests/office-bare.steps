@@ -7,4 +7,6 @@
  ('move', 0, 60),
  ('move', 0, 131),
  ('buttons', [('down', 'left'), ('up', 'left')]),
+ ('move', 378, 223),
+ ('buttons', [('down', 'left'), ('up', 'left')]),
  ('type', 'echo office left')]

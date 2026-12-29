@@ -765,9 +765,11 @@ check-ix: ix
 #             (not in check-windows, but in make check-drscheme)
 #   office-bare  mini-office (../../office, plan_office.md's stage
 #             5) on the bare screen: its start screen, Document clicked,
-#             and a line typed in its text. It runs under QEMU only
-#             (make check-office), because a page of text drawn stroke
-#             by stroke is slow, and its speed is not measured yet
+#             a line typed in its text, then File > Exit, whose question
+#             about the changes not saved is answered by Discard. It runs
+#             under QEMU only (make check-office), because a page of text
+#             drawn stroke by stroke is slow, and its speed is not
+#             measured yet
 #
 #   make check-windows   runs all of them side by side (draw and the 15
 #                        of GSESSIONS, each under mini-qemu and QEMU,

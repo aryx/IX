@@ -280,6 +280,8 @@ Part~\ref{part:ui} first and accept that the rest works.
 
 #include "../../../docs/latex/About.nw"
 
+The main chapters finish with a few exercises. Most of them ask you to change \uix, because this is the best way to verify that you have understood it. Those marked with $\star$ are small projects, which can take some days. There are no solutions in this book.
+
 %******************************************************************************
 \chapter{Overview}
 %******************************************************************************
@@ -2067,6 +2069,16 @@ arithmetic on tagged integers & arithmetic on words, and the compiler adds or re
 You will see the code of the right column in Chapter~\ref{chap:codegen}. The compiler
 got a little longer, and the machine shorter.
 
+\section{Exercises}
+
+\begin{enumerate}
+\item The tests in [[micro/tests/machine/]] are written directly with the instructions of the machine. Read [[fact.s]], then write a program that prints the numbers from 10 to 1.
+
+\item The instructions [[LOADX]] and [[STOREX]] are not necessary. Which instructions can replace each of them? Remove them from the compiler, and measure with the option [[-count]] how many more instructions the start of \uix executes.
+
+\item $\star$ More than a third of the instructions executed only move operands. Modify the machine to count the {\em pairs} of instructions that follow each other. Then add one instruction that does the work of the most frequent pair, make the compiler use it, and measure again.
+\end{enumerate}
+
 %******************************************************************************
 \chapter{The Core Library}
 %******************************************************************************
@@ -3201,6 +3213,16 @@ The library of \ocaml has many more modules. What misses the most is
 and [[Map]] and [[Set]], which are functors. The programs of \uix use [[^]], association
 lists, and hash tables instead. The library is not meant to be complete: a function was added when
 a program of the book needed it.
+
+\section{Exercises}
+
+\begin{enumerate}
+\item Write [[List.partition]], which separates the elements that satisfy a condition from the others. Go through the list only once.
+
+\item The array of a hash table keeps the size given to [<Hashtbl.create()>]. What happens to [<Hashtbl.find()>] when the table contains a hundred times more elements than buckets? Make the array grow. Be careful that the elements must then change bucket.
+
+\item In \ocaml, [[Map]] is a functor that receives the function of comparison. u-ML has no functors. Write a module of balanced trees where this function is a field of a record.
+\end{enumerate}
 
 %##############################################################################
 \part{The Compiler}
@@ -4590,6 +4612,16 @@ let parse (file : string) (text : string) : Tree.item list =
   all { toks = Lexer.tokens file text; p = 0; pfile = file }
 @
 
+\section{Exercises}
+
+\begin{enumerate}
+\item Draw the trees of [[a - b - c]] and of [[a :: b :: c]]. Which part of [<Parser.levels>] makes them different?
+
+\item For [[2 * (3 + 4)]], the generated code computes the sum each time that it is executed. Make the parser compute the operations between constants, as it already does for the unary minus. What must it do with [[1 / 0]]?
+
+\item Add the operator [[@@]] of \ocaml, where [[f @@ g x]] is [[f (g x)]]. It costs nothing at run time if you do as for [[|>]].
+\end{enumerate}
+
 %******************************************************************************
 \chapter{Typechecking}
 %******************************************************************************
@@ -5699,6 +5731,22 @@ let values (st : state) : (string * ty) list =
 let unzip (l : ('a * 'b) list) : 'a list * 'b list =
   (List.map fst l, List.map snd l)
 @
+
+\section{Exercises}
+
+\begin{enumerate}
+\item The compiler refuses [[fun h -> h h]] with the message ``a cyclic type''. Do the unification by hand to find which type it is.
+
+\item \ocaml accepts this function, and u-ML does not. Why? Modify the function so that both accept it.
+\begin{vdiagram}
+  let f (x : int) : int * string =
+    let id = fun y -> y in (id x, id "a")
+\end{vdiagram}
+
+\item A misspelled name gives only the message ``unbound value''. Add a suggestion to this message, the name of the environment that is the closest to the one typed.
+
+\item $\star$ Make the checker say when a [[match]] does not cover all the cases, with an example of a value that is missing. Start with the types that have only constant constructors.
+\end{enumerate}
 
 %******************************************************************************
 \chapter{Code Generation}
@@ -7794,6 +7842,16 @@ good complement to this part.
 
 We have now a machine, a language, and its compiler. We can start to write the kernel.
 
+\section{Exercises}
+
+\begin{enumerate}
+\item Write on paper the code of [[let f (x : int) : int = (2 * x) + 1]]. Then compare it with the output of [[micro-ml -S]]. Who removed and added the tags of the integers?
+
+\item A [[match]] on a type with twenty constant constructors tests them one after the other. When all the cases are constant constructors, generate a table of addresses, and one jump with [[JUMPI]].
+
+\item $\star$ Give registers to the machine, two for example, and use them for the first two parameters of a function. Which functions must save them before a call? How many instructions of the start disappear?
+\end{enumerate}
+
 %##############################################################################
 \part{The Kernel}
 %##############################################################################
@@ -8694,6 +8752,16 @@ The halves also have a fixed size, decided when the kernel starts,
 where the runtime of a \unix program would ask for more memory. In
 \uix there is nobody to ask.
 
+\section{Exercises}
+
+\begin{enumerate}
+\item Draw the two halves of the heap before and after a collection, when the only root is the value of [[let l = [1; 2] in (l, l)]]. How many blocks are copied? What would happen without the forwarding addresses?
+
+\item The bitmap of the screen is a block of 768 kilobytes, that stays alive. How much of the work of a collection does it represent? Use the view of the memory of Appendix~\ref{chap:profiling} to find the answer.
+
+\item $\star$ Put the blocks of more than 64 kilobytes in an area of their own, where they are never moved. The collector must still know which ones are alive, and reuse the place of the others.
+\end{enumerate}
+
 %******************************************************************************
 \chapter{Threads}
 %******************************************************************************
@@ -9239,6 +9307,16 @@ a command stopped in the middle of a change leaves its own data as they are. The
 think about them for itself.
 
 \book{Kernel} describes the other approach, with its processes, its scheduler, its interrupts, and its locks.
+
+\section{Exercises}
+
+\begin{enumerate}
+\item Start with [<Thread.spawn()>] a thread that writes the date on the console every minute, while you continue to use the desktop.
+
+\item Write a command that [[^C]] cannot stop, with a loop and a [[try]] that catches everything. Then change the kernel so that it is stopped anyway. Is it still an exception?
+
+\item Write a module [[Channel]] with two functions, [[send]] and [[receive]], as in the thread libraries of \plan. A thread that receives from an empty channel must wait, and let the others run.
+\end{enumerate}
 
 %******************************************************************************
 \chapter{Devices}
@@ -9843,6 +9921,16 @@ could be full of small holes, and refuse a file for which there is space in tota
 
 But a file system is not only for the files. On \unix, and even more on \plan, the devices and the processes are also in the tree of the files, because it is the
 common language of programs that do not know each other. In \uix, this role belongs to the types of u-ML.
+
+\section{Exercises}
+
+\begin{enumerate}
+\item Write a command that prints the number of free sectors, and the size of the biggest hole. Which capability does it need?
+
+\item When a file of the same size is written again, it goes to the same sectors. Describe what is on the disk if the machine stops in the middle. Modify [<Files.write()>] so that the old version stays intact until the directory is written. What is the price when the disk is almost full?
+
+\item Write a command that moves all the files to the beginning of the disk, to have a single hole. In which order must the sectors and the directory be written, so that nothing is lost if the machine stops?
+\end{enumerate}
 
 %******************************************************************************
 \chapter{The Loader}
@@ -10677,6 +10765,10 @@ type shape =
 type paint = Color of int | Invert
 @
 
+Figure~\ref{fig:shapes} shows the shapes and the two ways to paint. In the last drawing, a box was painted with [[Invert]] over the right half of the star.
+
+\pane{shapes}{0 636 600 768}{The shapes, a star cut by a small rectangle, and a star with its right half inverted.}{fig:shapes}
+
 [[Invert]] replaces each pixel by its opposite. It has a remarkable property: doing it twice gives the original picture. So to show the caret in a text and remove it later, one draws the same thing twice, without knowing what
 was below.
 
@@ -10990,6 +11082,8 @@ let rec pairs (emit : int -> int -> unit) (xs : int list) : unit =
   | _ -> ()
 @
 
+This explains the hole in the middle of the star of Figure~\ref{fig:shapes}. Its five edges go from each corner to the second next one, and a row in the middle crosses four of them. The part between the second crossing and the third is outside.
+
 The details are at the corners. If a row passes exactly by a corner, it touches two edges, and counting both would exchange the inside and the outside for the rest of the row.
 The rule is that an edge owns its top row and not its bottom one.
 
@@ -11092,6 +11186,16 @@ would contain the part of each pixel that is covered. This is what Nile does.
 
 \book{Graphics} explains the graphics of \plan, with images stacked above each other, masks, and programs that draw through a file.
 
+\section{Exercises}
+
+\begin{enumerate}
+\item Add a shape for the disk, given by its center and its radius. What is the span of each row? You can do it without a square root.
+
+\item Fill the hole of the star of Figure~\ref{fig:shapes}. For this, [<Graphics.cross()>] must also say in which direction each edge crosses the row. A point is then inside if the edges on its left do not go up as often as they go down.
+
+\item Add a third case to the type [[paint]], which gives the color of a pixel from its [[x]] and its [[y]]. Use it to paint a gradient behind the panes. Which functions did you have to change?
+\end{enumerate}
+
 %******************************************************************************
 \chapter{Documents}
 %******************************************************************************
@@ -11122,6 +11226,10 @@ A text has two strings of the same length, one with the characters, the other wi
 
 The most original part is the {element}, something that is not a character but takes the place of one: a calculator, a picture, a game. It moves
 with the text when you insert a word before it. The idea comes from Oberon.
+
+In Figure~\ref{fig:element}, a snake was inserted in the page of the help, at the beginning of a title. The title continues on its right, on the same line, which became as tall as the game. And one can play there, in the page.
+
+\pane{doc}{0 0 682 384}{A page of the help, with a game in the place of a character. The styles are a heading, plain text, and code.}{fig:element}
 
 \section{The document model: [[Texts]]}
 
@@ -11619,6 +11727,16 @@ The marks of the literate programming tool used for this book are also in the so
 There is no {undo}, which is maybe what one misses most in this editor. It would be easy to add in [<Texts.splice()>], through which all the changes go: it is enough to
 remember what was replaced. There is only one font, and no way to center a title or to place a picture on the side of a paragraph.
 
+\section{Exercises}
+
+\begin{enumerate}
+\item Add the undo. A text keeps what each call to [<Texts.splice()>] replaced, and a command [[Edit.undo]] puts it back. How should ten characters typed one after the other be undone?
+
+\item A string is copied for each key typed. Measure the cost of a key in a text of 1 kilobyte, then of 100 kilobytes. From which size does it become visible?
+
+\item Add a style for a second level of titles, in the document model, in the files, and on the screen. How many modules did you have to change?
+\end{enumerate}
+
 %******************************************************************************
 \chapter{Text Views}
 %******************************************************************************
@@ -11644,6 +11762,10 @@ Here is a view, with its main variables:
     ...  the rest of the text       |
          is not shown             caret
 \end{vdiagram}
+
+Two views can show the same text, as in Figure~\ref{fig:views}. The characters exist once, but each view has its width, and so its own lines, with its caret and its selection.
+
+\pane{views}{0 596 600 768}{One text in two views, the first with a caret, the second with a selection.}{fig:views}
 
 Everything in this module is based on one function, [<TextView.layout()>], which gives the position on the screen of each visible character. Drawing uses it, but also the opposite operation, from a position of the mouse to a
 character:
@@ -11674,7 +11796,7 @@ type t = {
 }
 @
 
-Two views can show the same text. The caret and the selection belong to the view, and the characters to the text. The other fields are not necessary to understand what a view is. They make the drawing faster, or nicer, and I will present
+The caret and the selection belong to the view, and the characters to the text. The other fields are not necessary to understand what a view is. They make the drawing faster, or nicer, and I will present
 them with the drawing.
 
 <<function [[TextView.create]]>>=
@@ -12155,6 +12277,16 @@ These functions only change [[org]]. The next call to [<TextView.draw()>] does t
 There is no scroll bar. All the characters have the same width in the font, which simplifies some computations, but not many, since the elements already have any size. The layout
 does not need much to support several fonts. What would be more difficult is a text that mixes directions, such as Arabic and English, or a paragraph justified on both sides.
 
+\section{Exercises}
+
+\begin{enumerate}
+\item Write a command [[Edit.find]] that selects the next place where a word appears in the current pane, and shows it with [<TextView.reveal()>].
+
+\item Draw a thin scroll bar on the left of a view, which only shows which part of the text is visible. Remember that most of the drawing is avoided when a line does not change.
+
+\item $\star$ Draw the headings with characters that are twice as big. The function [<TextView.size()>] is a good place to start, since the layout already accepts boxes of any size.
+\end{enumerate}
+
 %******************************************************************************
 \chapter{Panes and Editing}
 %******************************************************************************
@@ -12265,8 +12397,10 @@ let guarded_update (g : guard) (ev : event) : bool =
 let fail (g : guard) (x : exn) : unit = g.raised <- "exception " ^ exn_name x
 @
 
-After an exception, the element is dead. Its box becomes white, with the name of the exception in red, and the rest of the system continues. This is similar to what \unix does when it kills
+After an exception, the element is dead. Its box becomes white, with the name of the exception in red, and the rest of the system continues (Figure~\ref{fig:raise}). This is similar to what \unix does when it kills
 a process, but the protection comes from a [[try]] and from the timer of [<Trap.limited()>].
+
+\pane{raise}{0 688 420 768}{An application whose function {\tt update} raised {\tt Exit}.}{fig:raise}
 
 \section{The panes: [[Panes]]}
 
@@ -12993,6 +13127,10 @@ let run (p : Panes.pane) (v : TextView.t) (at : int) : unit =
 
 The phrase and its result are added to the Log, as in a terminal. The text is also printed on the console of the machine, which the automatic tests read.
 
+In Figure~\ref{fig:log}, two of the phrases are mistakes, a loop and a recursion that never end. You saw in Chapter~\ref{chap:threads} how the traps stop them. Here their exceptions are only two more answers, and the phrases that follow work.
+
+\pane{forever}{682 180 1024 384}{The Log, after two commands that never end and were stopped.}{fig:log}
+
 <<function [[Desktop.opened]]>>=
 (* What a phrase or the menu opened takes the keys: an application's
  * pane, or a shell's, its caret at its end. *)
@@ -13151,6 +13289,16 @@ When a command runs, nothing else happens on the screen until its end. For a lon
 command.
 
 You now know how the system works, from the instruction to the click. The next two parts use it, first to talk to other computers, then for the applications.
+
+\section{Exercises}
+
+\begin{enumerate}
+\item Change the background of the desktop, then add your own command in its menu.
+
+\item The menu of the background is a view of a small text. Use the same idea for a second menu, which appears with the right button on a toolbar, and proposes to close the pane or to save it.
+
+\item $\star$ Execute each phrase in its own thread, so that a long command does not block the screen. What happens if the user clicks on a second phrase before the end of the first one? And if both change the same text?
+\end{enumerate}
 
 %##############################################################################
 \part{Networking}
@@ -14140,6 +14288,16 @@ we cannot disturb anybody, but a transfer on a long distance is slow.
 
 A real implementation also measures the time of a round trip, to choose the good delay before sending again, and remembers a closed connection for some time. \book{Network} says more about these protocols, and~\cite{tcp-illustrated} is the
 reference if you want to see them at work.
+
+\section{Exercises}
+
+\begin{enumerate}
+\item Draw the segments exchanged when a client connects, sends [[hello]], and closes the connection. Then compare with the output of the option [[-net-trace]] during a [[get]].
+
+\item Change the wire of the tests so that it loses one packet out of two. Does everything still arrive? How much longer does it take, and why?
+
+\item $\star$ Add the window of Van Jacobson, described in the previous section. The limit of four segments of [<Tcp.output()>] becomes a field of the connection, that grows with each confirmation and is divided by two when a segment is sent again.
+\end{enumerate}
 
 %******************************************************************************
 \chapter{The Network Driver}
@@ -15365,6 +15523,16 @@ The language of a real shell has variables, conditions, loops, and functions. We
 the redirection of a result to a file. The second one could be a function that writes a string.
 
 \book{Shell} presents rc, the shell of \plan, and \book{Utilities} the original versions of these commands.
+
+\section{Exercises}
+
+\begin{enumerate}
+\item Add to [[Utils]] a command [[uniq]], that removes the lines equal to the previous one. Use it immediately in a pipe with [[sort]], without a change in the shell. How did the shell know that the new command exists?
+
+\item Add the redirection: [[ls > names]] writes the result in a file. The function [<Shell.run()>] receives only the right to read the disk. From where can the right to write come?
+
+\item Replace the words such as [[*.ml]] by the names of the files that match. Is it better to do it in the shell, as in \unix, or in each command?
+\end{enumerate}
 
 %******************************************************************************
 \chapter{Version Control}
@@ -17147,6 +17315,16 @@ let view (_ : Cap.t) : unit =
 \section{What is missing}
 
 Compared with the real suites, almost everything is missing: the fonts, the pages, the printing, the animations, the hundreds of functions of a spreadsheet. A picture of [[Paint]] cannot even be saved. But the essential ideas are here, in less than a thousand lines.
+
+\section{Exercises}
+
+\begin{enumerate}
+\item Add [[max(a1:a3)]] to the formulas of the spreadsheet, then the average.
+
+\item When a formula is copied one row below, the cells that it names should move with it. Write the function that transforms the text [[=a1+b1]] into [[=a2+b2]], and a command that fills a column with it.
+
+\item Save the pictures of the paint program in a file. Should the file contain the pixels, or the strokes?
+\end{enumerate}
 
 %******************************************************************************
 \chapter{Games}
@@ -19848,6 +20026,16 @@ let view (env : Cap.t) : unit =
 There are no levels, and no music during the game. [[Wolfenstein]] has no doors, one weapon, and guards that are always seen from the front. Its limits also show what was so clever in the original. The walls all have the same height, the angles are all right angles, and the ground has no
 picture, because each of these restrictions allows a computation by column. Doom, which id Software wrote the next year, has stairs, windows, and rooms of any shape, and needs a completely different algorithm. That one would really be a lot of work for our bytecode.
 
+\section{Exercises}
+
+\begin{enumerate}
+\item Add a second snake, steered by other keys. What must change in the type [[Snake.t]], and what in the function [<Snake.tick()>]?
+
+\item Write the score of the best game in a file, for one of the games. Which capability must [[view]] now give to the game?
+
+\item $\star$ Add doors to Wolfenstein. A door is a cell of the map that is solid until the player opens it. While it opens, a ray can pass through a part of the cell.
+\end{enumerate}
+
 %##############################################################################
 \part{Beyond the Basics}
 %##############################################################################
@@ -20248,15 +20436,12 @@ the layers bring when they are done well, \book{Kernel} is the next one to read,
 
 \section{What you can do}
 
-The best way to understand a system is to change it. In \uix, this is easy. Open the source of a module in a pane, modify it, and click on [<Edit.load>]. Here are some suggestions, from the easiest to the most difficult:
+The best way to understand a system is to change it. In \uix, this is easy. Open the source of a module in a pane, modify it, and click on [<Edit.load>]. The exercises at the end of the chapters are a good start. Here are some other suggestions, from the easiest to the most difficult:
 \begin{itemize}
 \item a new command in [[Utils]], for example one that counts the words of all the files;
 \item a second voice in the music player;
-\item a command that searches a word in the current pane, and shows it;
-\item the undo, in [[Texts]];
 \item a game;
 \item a server of web pages, with a thread that listens;
-\item the check of the missing cases of a [[match]], in the compiler;
 \item a collector with generations, that does not copy everything each time;
 \item the machine in a programmable circuit.
 \end{itemize}

@@ -1528,6 +1528,7 @@ mutable post : t -> int -> unit;
 @
 
 \subsection{The operations of the devices}
+\label{sec:device-operations}
 
 [<Machine.io()>] selects the operation:
 
@@ -1758,7 +1759,11 @@ plays music must always be a little in advance, and this number tells it by how 
 
 Finally, the copier moves many bytes at once. In a real machine this is the job
 of a {DMA} (direct memory access) controller. A loop in u-ML takes several
-instructions for each byte, and a screen has 786~432 of them. The last operation fills a box in a picture. It needs five numbers and a message has only three, so two of them contain two numbers:
+instructions for each byte, and a screen has 786~432 of them. The last operation fills a box in a picture.
+
+An operation for boxes may look too special for such a small machine, but the idea is old. In 1975, Dan Ingalls wrote for the Smalltalk of the Xerox Alto an operation on rectangles of pixels, {BitBlt} (bit block transfer), in the microcode of the machine. In Smalltalk-80 it is a primitive of the virtual machine~\cite{smalltalk80}, and the text, the windows, and the menus are all drawn with it. Ten years later, the Amiga had a circuit for this work, its {blitter}, whose name comes from BitBlt. Both can also copy a rectangle and combine it with what is already there. The operation of u-IX can only fill one.
+
+It needs five numbers and a message has only three, so two of them contain two numbers:
 
 <<[[Machine.io()]] cases, copier>>=
 (* (the copier's operation is the number of bytes) *)
@@ -1768,7 +1773,8 @@ instructions for each byte, and a screen has 786~432 of them. The last operation
       fail Address "bad address";
     if dev = 8 then Word.blit m.mem a b n else Word.fill m.mem b n a;
     0
-(* a box: its width and its rows, the byte and the way to the next row *)
+(* a box, as by the Amiga's blitter or Smalltalk's BitBlt: its width and
+ * its rows, the byte and the way to the next row *)
 | 10, op ->
     let n = op land 0xfff and rows = op lsr 12 and stride = a asr 8 in
     let left = Word.size m.mem - b - n in
@@ -10783,7 +10789,7 @@ let fill_rows (b : bytes) (at : int) (n : int) (rows : int) (stride : int)
     ()
 @
 
-The graphics cards of the 1980s had the same operation, in a circuit called a {blitter}, and for the same reason. The expensive part is not to write the pixels, it is to ask. Before, [<Graphics.draw()>] had a loop with a call to [<Bytes.fill()>] for each row. The images of the game of
+This is the small blitter of Section~\ref{sec:device-operations}. The expensive part is not to write the pixels, it is to ask. Before, [<Graphics.draw()>] had a loop with a call to [<Bytes.fill()>] for each row. The images of the game of
 Section~\ref{sec:wolfenstein}, where the boxes are 4 pixels wide, needed 2.8 times more instructions.
 
 \subsection{Painting}

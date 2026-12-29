@@ -327,7 +327,8 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
         fail Address "bad address";
       if dev = 8 then Word.blit m.mem a b n else Word.fill m.mem b n a;
       0
-  (* a box: its width and its rows, the byte and the way to the next row *)
+  (* a box, as by the Amiga's blitter or Smalltalk's BitBlt: its width and
+   * its rows, the byte and the way to the next row *)
   | 10, op ->
       let n = op land 0xfff and rows = op lsr 12 and stride = a asr 8 in
       let left = Word.size m.mem - b - n in

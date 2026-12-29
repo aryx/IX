@@ -93231,3 +93231,18 @@ Claude proposed running the several quick, self-contained loose scripts to see h
 Claude planned to check whether `make test` reaches those loose scripts through a wildcard rule.
 Claude also planned to read the CI logs to see what the last green run actually skipped.
 Claude's answer stopped at these plans, with no results yet for the scripts or the wildcard check.
+
+------------------------------------------------------------------------
+
+## 2026-12-29 15:22
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude made the edits and ran all eight tests, leaving out the three micro/ changes from another session.
+Claude planned to run fat.sh and export.sh in a plain Ubuntu 24.04 container, matching CI's image.
+Claude chose that check because both scripts depend on newly added packages, so they could regress.
+Claude reported both passed in that Ubuntu container, so the package dependencies hold for CI's image.

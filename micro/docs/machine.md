@@ -324,18 +324,19 @@ sound (a browser plays none before).
 Devices 8, 9 and 10 are the copier, which a real machine calls a DMA
 controller: device 8 copies bytes from a to b, as if through a third
 place when the two overlap, and device 9 fills bytes at b with a's low
-byte. The operation is the number of bytes. Device 10 fills a box, as a
-blitter: n bytes in each of some rows, the first at b, each `stride`
-bytes after the one before, at least n. Its operation is `rows * 4096 +
-n`, and its a is `stride * 256` and the byte (`Bytes.fill_rows`). One
-message for a box and not one for each row: to ask is what costs, above
-all for a JIT, which leaves its code for each message. The machine has no
-instruction for these, nor to compare bytes: as on a RISC machine,
-they are loops of loads and stores, in `Stdlib`. The copier is for
-many bytes at once (`Stdlib.many_`), a row of pixels or a module's code,
-where a loop would take some twenty instructions for each. A loop of LOAD
-and STORE cannot copy any four bytes at a time, since a LOAD gives 31
-bits of its word.
+byte. The operation is the number of bytes. Device 10 fills a box, as
+the Amiga's blitter did in 1985, and before it BitBlt, the primitive of
+Smalltalk's virtual machine: n bytes in each of some rows, the first at
+b, each `stride` bytes after the one before, at least n. Its operation
+is `rows * 4096 + n`, and its a is `stride * 256` and the byte
+(`Bytes.fill_rows`). One message for a box and not one for each row: to
+ask is what costs, above all for a JIT, which leaves its code for each
+message. The machine has no instruction for these, nor to compare bytes:
+as on a RISC machine, they are loops of loads and stores, in `Stdlib`.
+The copier is for many bytes at once (`Stdlib.many_`), a row of pixels
+or a module's code, where a loop would take some twenty instructions for
+each. A loop of LOAD and STORE cannot copy any four bytes at a time,
+since a LOAD gives 31 bits of its word.
 
 ## How far from a real processor
 

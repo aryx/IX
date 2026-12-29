@@ -40,7 +40,9 @@ authors included.
 
 Most of IX's code is written by an AI (see
 [Who wrote it](#who-wrote-it)), but it starts from designs made by
-people (Plan 9's, xv6's, xix's), and it is directed to write the
+people (Plan 9's, xv6's,
+[Oberon](https://people.inf.ethz.ch/wirth/ProjectOberon/index.html)'s,
+xix's), and it is directed to write the
 smallest and most readable code that does the job. That code is then meant to become
 [literate programs](https://principia-softwarica.org/literate-programming.html), as in
 Principia Softwarica: books of a reasonable size that explain all of
@@ -73,10 +75,12 @@ a third time, smaller still:
   original and redesigns the rest, now that compatibility no longer
   matters. Together, the tiny programs are **t-IX**.
 - **micro** ([`micro/`](micro/)): not a version of each program but
-  the whole system again, in about 10,700 lines, written in one
+  the whole system again, in about 10,000 lines, written in one
   language, u-ML, a subset of OCaml. It is **u-IX** (u for the Greek
   mu). It derives from t-IX but removes whole layers, as Wirth and
-  Gutknecht's Oberon did: one address space and no processes,
+  Gutknecht's
+  [Oberon](https://people.inf.ethz.ch/wirth/ProjectOberon/index.html)
+  did: one address space and no processes,
   protection by the language's types, no assembler nor linker, and
   the u-ML toplevel as the shell, a command being an expression
   clicked in any text.
@@ -95,10 +99,8 @@ Each step down removes something different:
   could make the system much smaller.
 
 As a result, each system is four to five times smaller than the one
-above it. m-IX has about 197,000 lines, t-IX about 41,500 and u-IX
-about 10,700, with their applications but without their games. Their
-budgets are 250,000, 50,000 and 10,000 lines, so u-IX is a little over
-its own.
+above it. m-IX has about 200,000 lines, t-IX about 40,000 and u-IX
+about 10,000, with their applications but without their games.
 
 For example, `mini-mk` reads real Plan 9 mkfiles and builds all of
 xix from them, and all of Principia Softwarica's Plan 9, kernel

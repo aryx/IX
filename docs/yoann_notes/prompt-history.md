@@ -93067,3 +93067,65 @@ Claude traced it to `lib_gui/examples` and `apps/office` compiling the same `She
 Claude found the top mkfile makes both wait for `games` but never orders them against each other, a race in the parallel build.
 Claude did a from-nothing build in a private copy: `make test` passed with 235 jobs, 0 failures, 1 skipped.
 Claude's manual `mini-mk` runs failed without `MKSHELL=mini-rc`, and the Makefile's `MINI=mini-` export resolved the rest.
+
+------------------------------------------------------------------------
+
+## 2026-12-29 09:19
+
+**Yoann:**
+
+> yes
+
+**Claude (summary):**
+
+Claude committed the `mkfile` fix as `90fe62b17` on main but held off pushing, since three other-session commits would go out with it.
+Claude built from nothing and ran `make test` (234 jobs, 0 failures, 1 skipped) on `22076fc3b` plus the change, not on `0c2c007f0`.
+Claude reported that CI on `d7b9107c` had test-all and build (4.14.2) passing, with only the build (5.5.1) race failing.
+Claude asked whether to push main to GitHub with all four commits, and Yoann said yes.
+
+------------------------------------------------------------------------
+
+## 2026-12-29 09:45
+
+**Yoann:**
+
+> I pushed. Hopefully the CI turns green
+
+**Claude (summary):**
+
+Claude said the ordering-rule fix is on `origin/main` under the new `office` name, with CI running on `f6403aaa6`.
+Claude said the race that broke the last run should not return, but the `office/` move and book commits are untested.
+Claude said the two builds take about 15 minutes and test-all up to 40 minutes.
+Claude said it is watching run 52494097189 and will report when it finishes or when a job fails, with the cause.
+
+------------------------------------------------------------------------
+
+## 2026-12-29 08:57
+
+**Yoann:**
+
+> yes, and you can commit
+
+**Claude (summary):**
+
+Claude moved `raspberry/` into `machine/` and updated the old references to the new path.
+Claude fixed `pwm.sh` (one level too deep) and the `loc.py` row order, then the build came out clean.
+Claude confirmed `pwm.sh` already failed on HEAD, so the move did not cause it, and committed `raspberry/` with explicit paths.
+Claude is now sorting the office references by meaning, keeping `apps/office/…` mentions in the playground unchanged.
+Claude is debugging the office session failure at `boot.ppm` and a `whatis mini-ml` lookup in `config.rc`.
+
+------------------------------------------------------------------------
+
+## 2026-12-29 09:50
+
+**Yoann:**
+
+> ok what's next?
+
+**Claude (summary):**
+
+Claude proposed a five-step consistency pass: fix stale docs and add machine/README.md, rename the two compat folders, clear test leftovers, unify hosts/, and move micro/machine/tests.
+Claude recommended doing items 1 and 3 first as separate commits, since they are safe and keep manual checks clean.
+Yoann chose items 1, 3, and 5, so the focus is on those three.
+Claude's plan for item 3 was re-recording office-bare with a Discard step, investigating why pwm.sh is one sample short, and deciding on Xv6fs.unused.
+Claude's plan for item 5 was moving micro/machine/tests/ under micro/tests/, which it had said should wait until the other session in micro/ finished.

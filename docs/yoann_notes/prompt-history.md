@@ -93167,3 +93167,35 @@ Claude reported that the build job passed on OCaml 5.5.1 (the one the race broke
 Claude reported that the build job also passed on OCaml 4.14.2.
 Claude said the test-all job was still running, with recent failing runs taking up to about 40 minutes.
 Claude said that if test-all passes, CI is green, and it would keep watching and report back.
+
+------------------------------------------------------------------------
+
+## 2026-12-29 10:21
+
+**Yoann:**
+
+> can we commit?
+
+**Claude (summary):**
+
+Claude committed items 1, 3 and 5 on `main` without pushing, with `make test` passing 234 jobs and 0 failures.
+Claude found the missing sound sample was not a mini-qemu timing bug; the program as now built changed the output.
+Claude re-recorded 18 mini-9pi screen sessions, which all matched on a second QEMU run, and fixed the office session's Discard click.
+Claude reported `tetris-win` under mini-qemu fails only because it takes about 100 s against a 60 s limit, and left the limit alone.
+Claude proposed rerunning `drscheme-win` alone to see whether it still drops keys without the load, before investigating the slow drawing.
+
+------------------------------------------------------------------------
+
+## 2026-12-29 15:10
+
+**Yoann:**
+
+> exclelent. What's next?
+
+**Claude (summary):**
+
+Claude recommended investigating why windows run slowly under mini-qemu, with `tetris-win` and `drscheme-win` as the first step.
+Claude proposed profiling `tetris` in a window against the bare screen, and running an older build to check for a regression.
+Claude suggested lost keys be recorded as a separate bug in `docs/plans/bugs/`, and noted the Pi 2's 17 sessions share one boot screen.
+Claude also proposed running screen checks more often, moving `make test` (already at 182 s of a 180 s budget) into `make test-long` or CI.
+Claude proposed renaming `machine/compat/` to `show/` and `tiny/TinyMachine/compat/` to `arm64/`, to be done in a quiet moment.

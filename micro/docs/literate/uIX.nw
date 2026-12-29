@@ -337,8 +337,8 @@ composition of two.
 
 Applications can draw something else than text. Figure~\ref{fig:apps} shows the
 calculator and a game. There are also a spreadsheet, a
-drawing program, a word processor, and a web browser. The biggest one takes
-fewer than 400 lines.
+drawing program, a word processor, and a web browser. None of them takes more
+than 500 lines.
 
 \begin{figure}[!ht]\centering
 \includegraphics[width=0.72\textwidth]{../../tests/screen/apps/screen.png}
@@ -507,7 +507,7 @@ The main function of the image reads a file called [[init]] that lists
 63 modules, and loads them one after the other. Loading a module means
 compiling it and running its toplevel definitions. The last module is
 [[Desktop]], whose toplevel code opens the first panes and then waits for the
-keyboard and the mouse, forever. The whole start takes 830 million instructions,
+keyboard and the mouse, forever. The whole start takes 840 million instructions,
 most of them spent in the compiler.
 
 You may have noticed that [[lib/]] and [[kernel/]] are on both sides of the figure. The modules
@@ -830,7 +830,9 @@ this is maybe the best summary of what \uix is.
 
 Table~\ref{tab:code-orga} lists the source files of \uix with the chapter
 that explains each of them. The files are in the directory [[micro/]]. The number of
-lines does not include the comment at the top of each file.
+lines does not include the comment at the top of each file. The total is more than the 10~000 lines of the
+Introduction because the table also counts the games, the demo, and the examples, which the system does not need. Without them,
+there are about 10~200 lines.
 
 % The numbers are those of make loc on 2026-12-26, file by file.
 \begin{table}[!ht]\centering
@@ -1590,8 +1592,8 @@ exception Stop of int
 @
 
 The memory device gives [[limit]] and the size of the memory. It also keeps two words for the kernel,
-which are never used by the machine. We will see their use in Chapter~\ref{chap:toplevel} and
-Chapter~\ref{chap:loader}:
+which it does not need to run. We will see their use in Chapter~\ref{chap:toplevel} and
+Appendix~\ref{chap:profiling}:
 
 <<[[Machine.io()]] cases, limit>>=
 | 1, 2 -> m.limit
@@ -1980,8 +1982,8 @@ let finish (loop : unit -> unit) : int =
 
 And this is all. A loop, a function of about a hundred lines for the instructions, another one for the
 devices, and we have a computer. The rest of the module is about going
-faster, measuring, and saving the state of the machine in a file. I will present it in
-Chapter~\ref{chap:advanced}.
+faster and saving the state of the machine in a file, which I will present in
+Chapter~\ref{chap:advanced}, and about measuring, in Appendix~\ref{chap:profiling}.
 
 \section{How far from a real processor?}
 
@@ -2311,8 +2313,8 @@ let max_string_ : int = 2097144
 @
 
 The two next functions copy and fill bytes. When there are many, they use the copier of the machine, the devices
-8 and 9 of the previous chapter. But preparing the message has a cost, so for a few bytes a simple loop is
-faster:
+8 and 9 of the previous chapter. But a message has a cost, above all when a JIT compiler runs the program
+(Section~\ref{sec:jit}), because each message interrupts the translated code. So for a few bytes there is a simple loop:
 
 <<function [[Stdlib.blit_bytes_]]>>=
 (* blit_bytes_ a i b j n: the n bytes of a from i copied to b from j. *)
@@ -9489,7 +9491,7 @@ The host plays the sound at its own speed, and the function does not wait. It re
 send a small piece from time to time and do something else in between. If the queue becomes empty, there is a silence. If it is too long, the program cannot
 stop the music quickly.
 
-And here is the simplest sound, a square wave, for the games:
+And here is the simplest sound, a {square wave}, for the games:
 
 <<function [[Speaker.tone]]>>=
 (* [tone a hz ms]: a square wave of hz for ms given to the speaker, as a
@@ -9747,7 +9749,7 @@ let rec same_ (dir : bytes) (e : int) (s : string) (i : int) : bool =
   || (Bytes.get dir ((e * entry) + i) = s.[i] && same_ dir e s (i + 1))
 @
 
-The comparison is done in place, without making a string for each of the 256 entries. The loader reads 50 files one after
+The comparison is done in place, without making a string for each of the 256 entries. The loader reads 63 files one after
 the other when the system starts, and each of them needs a search.
 
 \section{Finding a place}
@@ -10440,7 +10442,7 @@ others. In \uix there are two steps:
      | lib/       Stdlib, List, ...  |     | lib/      Stdlib, List ... |
      | kernel/    Mem, Cap, Files ...|     | kernel/   Mem, Cap ...     |
      | compiler/  Lexer ... Compile  |     | net/ graphics/ ui/ office/ |
-     | kernel/image/  Heap           |     | apps/ games/               |
+     | kernel/image/  Heap           |     | apps/ games/ demos/ ...    |
      |            Load Toplevel Boot |     | system/   Desktop          |
      +-------------------------------+     +----------------------------+
           one collector for both             each run when it is loaded
@@ -10592,7 +10594,7 @@ stack. If an exception is raised during the start, there is no user interface ye
 
 \section{What is missing}
 
-The start takes 830 million instructions, almost all of them in the compiler, that is several seconds with a simple interpreter. This is the price of having only sources on the disk. It can be avoided by saving
+The start takes 840 million instructions, almost all of them in the compiler, that is several seconds with a simple interpreter. This is the price of having only sources on the disk. It can be avoided by saving
 the memory of a machine already started, and continuing from there. We will do it in Chapter~\ref{chap:advanced}.
 
 The kernel is finished. We have files, threads, and commands, but nothing to see yet. The next part will put them on the screen.
@@ -14995,8 +14997,7 @@ Any phrase of u-ML can be executed in \uix, so in theory a shell is not necessar
 They do the same thing. The first one is exact, and the second one is pleasant to type. In this chapter I will present a {shell} that translates the second form to the first one, and the commands that one uses with it.
 
 rc, the shell of \plan, has about 5~700 lines, and the one of \tix less than 1~000, because
-they are complete languages. The one of this chapter only translates a line to a phrase of u-ML, and the compiler
-does the rest. The \book{Shell} explains how a real shell creates its processes, its pipes, and its redirections, which have no
+they are complete languages. The one of this chapter has about 270 lines, with its commands. The \book{Shell} explains how a real shell creates its processes, its pipes, and its redirections, which have no
 equivalent here.
 
 \section{Overview}
@@ -15815,7 +15816,7 @@ Figure~\ref{fig:music} shows a tune while it is played: a dash for each note, th
 
 \pane{music}{0 638 682 768}{The music player, in the middle of a tune.}{fig:music}
 
-A sound is a sequence of numbers, 8000 per second here, the positions of the membrane of the speaker. Where do they come from? They could be read from a big file. The player of \uix computes them from a {score}, a small text:
+You saw in Chapter~\ref{chap:devices} that a sound is a list of samples, 8000 per second. Where do they come from? They could be read from a big file. The player of \uix computes them from a {score}, a small text:
 \begin{vdiagram}
    e5 - b4 c5 d5 - c5 b4
 
@@ -15876,7 +15877,7 @@ let parse (score : string) : note list =
 
 \subsection{The synthesizer}
 
-The simplest sound is a {square wave}, a signal that is high, then low, then high again. The speed of this alternation gives the note, 440 times per second for the A that musicians use to tune their instruments:
+The player uses the square wave of [<Speaker.tone()>], but computes it differently. There, the length of a period was a whole number of samples, so the high notes were a little wrong. Here the position in the period is more precise than a sample:
 \begin{vdiagram}
    phase     0      32768     65536 = 0
              |        |         |
@@ -16225,7 +16226,7 @@ let show (d : deck) : unit =
   Panes.repaint ()
 @
 
-The commands to go to the next slide are in the toolbar of the pane, which also shows the number of the slide. The toolbar is a text, so it is enough to replace it.
+The toolbar also shows the number of the slide. It is a text, so it is enough to replace it.
 
 <<function [[Slides.turn]]>>=
 (* The slide n after the one shown, if there is one. *)
@@ -17148,11 +17149,11 @@ Compared with the real suites, almost everything is missing: the fonts, the page
 %files: games/
 
 The first \unix was written by Ken Thompson, who wanted to continue to play Space Travel on another machine. Games are good tests for a system. They need graphics, sound, the keyboard, and a precise
-clock, all at the same time. In this chapter I will present five classics: a snake, a game of bricks, a platform game, a maze in three dimensions, and an adventure made only of words.
+clock, all at the same time. In this chapter I will present five classics: a snake, a game of bricks, a platform game, a maze in three dimensions, and an adventure made only of words. Between them there is also a demo, which is not a game but prepares the maze.
 
 \section{Overview}
 
-A game has the structure of the applications of the previous chapter, with one difference. The world changes even if the user does nothing:
+A game has the structure of the applications of Chapter~\ref{chap:calc}, with one difference. The world changes even if the user does nothing:
 \begin{vdiagram}
    Tick     (20 times per second)  --> the world advances by one step
    Key      an arrow is pressed    --> changes a direction, or a speed
@@ -20044,7 +20045,7 @@ Compare the two. Everything that depends on the system is in these small files, 
 
 \section{Saving a machine}
 
-\uix needs 830 million instructions to start, almost all for compiling its modules. But the result is always the same memory. Why not save it? With a real machine it would be difficult, because the state is also in the devices and in
+\uix needs 840 million instructions to start, almost all for compiling its modules. But the result is always the same memory. Why not save it? With a real machine it would be difficult, because the state is also in the devices and in
 the caches. Here the machine is a program, and its state is a few integers and an array:
 
 <<functions [[Machine]] state and resume>>=
@@ -20088,9 +20089,9 @@ let show_again (m : t) : unit = if m.screen <> 0 then m.show m.screen
 
 \section{Measuring}
 
-To make a program faster, one must know where the time goes. On a real machine this is difficult to measure, because the time depends on the other programs, on the caches, and on the temperature. Here one can count the
+On a real machine, the speed of a program is difficult to measure, because the time depends on the other programs, on the caches, and on the temperature. Here one can count the
 instructions, and the result is exactly the same at each run. The machine can count them by opcode, or by function. Appendix~\ref{chap:profiling} shows how, with two profiles, and also an application that shows the memory while the system runs. One of the tests of \uix counts the instructions of the
-start and of a small session, and fails if they increase by more than 2\%.
+start and of a small session, and fails if they change by more than 2\%.
 
 \section{The JIT compiler}
 \label{sec:jit}
@@ -20207,7 +20208,7 @@ would be more work, since ours do in one instruction what a real disk does in th
 %******************************************************************************
 \label{chap:conclusion}
 
-You now know how a whole computer system works: its machine, its compiler, its kernel, its windows, its network, and its applications. There is no line of \uix that you have not seen, or that you could not find in the appendices.
+You now know how a whole computer system works: its machine, its compiler, its kernel, its windows, its network, and its applications. There is no line of \uix that you have not seen, or that you could not find in the appendices, except a small demo, [[Life]]. Of the machine, only the JIT compilers and the programs for \tix and for the Web were left out.
 
 Come back to the click on [<Utils.ls>] of Section~\ref{sec:overview-trace}. When you read it the first time, each step was a name. You can now open each of these steps, and go down to the instruction: the device that
 reports the event, the layout that finds the character, the tokens, the tree, the types with their capability, the stack code, the directory in its sixteen sectors, the string of the answer, the spans, and the pixels. It is rare to be able to follow such a trace without meeting a box that one cannot open.
@@ -20316,6 +20317,7 @@ The tests are in [[micro/tests/]]. Since the machine is deterministic, most of t
 {\tt pages.sh} & the phrases of the pages of help still work \\
 {\tt speed.sh} & the number of instructions of the start and of a session \\
 {\tt analyze.sh} & the capabilities: no module goes around the types \\
+{\tt tiny.sh} & programs in u-ML on the machine that runs on \tix \\
 {\tt ../../tests/literate.sh} & this book contains the same code as the files \\
 \bottomrule
 \end{tabular}
@@ -20643,14 +20645,14 @@ let write_addresses (m : Machine.t) (file : string) (n : int array) : unit =
 
 Here is the beginning of the profile of the start of \uix:
 \begin{vdiagram}
-  micro-machine: 829542738 instructions, by function (3681 names)
-    80344561   9.7% Stdlib.=
-    51184743   6.2% (main)
-    40586942   4.9% Hashtbl.hash_value_
-    32450022   3.9% Stdlib.blit_bytes_
-    29899631   3.6% Stdlib.differ_
-    27081456   3.3% Lexer.peek
-    23417009   2.8% List.mem
+  micro-machine: 838371832 instructions, by function (3689 names)
+    80247101   9.6% Stdlib.=
+    51295480   6.1% (main)
+    40546269   4.8% Hashtbl.hash_value_
+    32996650   3.9% Stdlib.blit_bytes_
+    29844435   3.6% Stdlib.differ_
+    27739633   3.3% Lexer.peek
+    23398380   2.8% List.mem
 \end{vdiagram}
 
 The start is the compilation of 63 modules, and a compiler spends its time looking for names in tables. This is what you see here: strings are hashed and compared. There is no function to optimize that would change everything. Now a game, [[games/Wolfenstein.ml]], while the player turns for two seconds in the labyrinth, before the machine could fill a box (see [<Bytes.fill_rows()>]):
@@ -20663,7 +20665,7 @@ The start is the compilation of 63 modules, and a compiler spends its time looki
     11651360   4.4% Wolfenstein.draw_strip
 \end{vdiagram}
 
-This profile is very different. The game itself, with its rays and its tables of sines, is small. Two thirds of the instructions fill rows of pixels, for the boxes with which the walls are made. So nothing can be gained in the game, except by drawing fewer boxes. But each of these rows was a message to the copier, or a loop. This profile is the reason why the copier now fills a whole box with one message, and the same two seconds take 93 million instructions. Most of the comments that start with [[opti:]] in this book come from such a reading.
+This profile is very different. The game itself, with its rays, is small. Two thirds of the instructions fill rows of pixels, for the boxes with which the walls are made. So nothing can be gained in the game, except by drawing fewer boxes. But each of these rows was a message to the copier, or a loop. This is why the copier now fills a whole box with one message, and the same two seconds take 93 million instructions. Most of the comments that start with [[opti:]] in this book come from such a reading.
 
 \section{The heap, seen from inside}
 

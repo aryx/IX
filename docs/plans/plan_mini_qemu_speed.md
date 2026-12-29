@@ -1,4 +1,4 @@
-# Plan: mini-qemu fast enough natively: the mouse, rio and a game in its window as they are under QEMU (`raspberry/`, `machine/`, `kernels/9pi/`, `windows/`)
+# Plan: mini-qemu fast enough natively: the mouse, rio and a game in its window as they are under QEMU (`machine/raspberry/`, `machine/`, `kernels/9pi/`, `windows/`)
 
 The author (2026-10-11), of `./mini-pi -g mini-9pi`: "we recently
 optimize mini-pi for the web, including special code for the mouse
@@ -32,9 +32,9 @@ So, in this order of preference:
    what they would buy is measured below, to know what 1 and 2 are
    worth against them.
 
-Its numbers: `raspberry/tests/Boot_bench` (the board alone: a guest's
+Its numbers: `machine/raspberry/tests/Boot_bench` (the board alone: a guest's
 instructions, which no host changes, and its profile by
-`guest_profile.py`) and `raspberry/tests/window_lag.py` (new:
+`guest_profile.py`) and `machine/raspberry/tests/window_lag.py` (new:
 mini-qemu's own loop with its window, SDL's dummy driver, the mouse
 over QMP: the board's time against ours). Seconds are this machine's
 (64 cores, others busy on it), the emulator built by
@@ -107,12 +107,12 @@ millisecond lost at once.
    the mask's bit is set, white or black by the source's. Its switch:
    `Memdraw.fast_bits`. The settled screen after 300 moves under rio is
    the same bytes with the kernel of before and this one.
-2. **mini-qemu's window** (`raspberry/video/Sdl_display.ml`): the frame's
+2. **mini-qemu's window** (`machine/raspberry/video/Sdl_display.ml`): the frame's
    first to last changed rows copied and given to the texture, where
    the whole frame was, a byte at a time through a closure. No change
    by `window_lag.py`, whose SDL draws nowhere; not measured on a
    screen.
-3. **mini-qemu's pace** (`raspberry/Main.ml`, `late`): behind by under
+3. **mini-qemu's pace** (`machine/raspberry/Main.ml`, `late`): behind by under
    30 ms, the board catches up while its kernel waits; beyond, the
    time is lost as before. (Under a key's repeat, 160 ms: a key held
    100 ms of ours is at most 130 of the board's.)
@@ -149,7 +149,7 @@ Global first; each to be measured before it is begun.
    first thing to learn. A mouse that moves runs slower than a boot
    (12 to 15): switches of process, the TLB and the decoded
    instructions emptied each time. The translator of the page
-   (`raspberry/web/jit`) makes JavaScript; natively its like would be
+   (`machine/raspberry/web/jit`) makes JavaScript; natively its like would be
    blocks of closures, or of host code.
 5. **The board's clock.** `-ips 30` is a machine the host cannot be;
    the page measures what it runs and sets the board's pace by it
@@ -162,7 +162,7 @@ Global first; each to be measured before it is begun.
    for the page's kernel only: it sees the kernel's moves, not its
    stores).
 7. **The games** (cameltry: "pretty good under qemu, and on the real
-   pi1"). Not measured natively. `raspberry/tests/game_profile.sh` is
+   pi1"). Not measured natively. `machine/raspberry/tests/game_profile.sh` is
    the page's way; plan_web.md's five things for cameltry (the
    physics' tick, the shapes outside the picture, `Memshape.fillpoly`'s
    division) are all of the first kind and are this plan's too.
@@ -177,7 +177,7 @@ Global first; each to be measured before it is begun.
    ips=200`): the slowest of the three pages, whose JIT gives 2.3x
    where u-ix.html's gives 5.4x. Chrome's profile of cameltry at
    `ips=200`: the translated blocks 56%, V8's own work 16%, the
-   dispatch 8%. So what to look at is the code `raspberry/web/jit`
+   dispatch 8%. So what to look at is the code `machine/raspberry/web/jit`
    makes inside a block (the flags, the MMU's checks, the loads and
    stores), not the way between blocks.
 
@@ -316,7 +316,7 @@ there and back; `window_lag.py`. Checked: `window_lag.py` at 30 moves
 a second, the board at 0.9 to 1.0 of our clock where 0.5; the same
 settled screen (rio, the cursor after 300 moves) by the kernel of
 before and by this one; mini-ml compiles raspberry's 19 files and
-kernels' 146; `dune build ./raspberry ./tiny`. Not run: a window on a
+kernels' 146; `dune build ./machine/raspberry ./tiny`. Not run: a window on a
 screen, by a hand (the author's to try: `./mini-pi -g mini-9pi`);
 QEMU; the Pi 1; the graphical sessions (`make -C kernels/9pi
 check-windows`: minutes, and its first screens are known to be older

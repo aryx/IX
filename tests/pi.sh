@@ -15,7 +15,7 @@
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd $ROOT
 W=$(mktemp -d); trap 'rm -rf $W' EXIT
-dune build --profile release ./raspberry/hosts/unix/Main.exe || exit 1
+dune build --profile release ./machine/raspberry/hosts/unix/Main.exe || exit 1
 # the kernels' compiler, once, before the jobs that each ask for it
 kernels/ocaml-light.sh arm > /dev/null && kernels/ocaml-light.sh arm64 > /dev/null || { echo "FAIL no ocaml-light"; exit 1; }
 
@@ -27,11 +27,11 @@ job() {
   ( t0=$(date +%s); if true | bash -c "$*" > $k.log 2>&1; then s=ok; else s=FAIL; fi
     echo "$s $(( $(date +%s) - t0 ))" > $k.status ) &
 }
-job "9pi's session" raspberry/tests/9pi.py
-job "9pi's graphics, rio" raspberry/tests/9pi_graphics.py
-job "xv6's Pi 1 ports booted" raspberry/tests/xv6.sh "$@"
-job "xv6's Pi 1 ports' graphics" raspberry/tests/graphics.py
-job "xv6 on the Pi 4, usertests, four cores" "raspberry/tests/xv6_pi4.py && raspberry/tests/xv6_pi4.py -smp 4 preempt pipe1 forktest"
+job "9pi's session" machine/raspberry/tests/9pi.py
+job "9pi's graphics, rio" machine/raspberry/tests/9pi_graphics.py
+job "xv6's Pi 1 ports booted" machine/raspberry/tests/xv6.sh "$@"
+job "xv6's Pi 1 ports' graphics" machine/raspberry/tests/graphics.py
+job "xv6 on the Pi 4, usertests, four cores" "machine/raspberry/tests/xv6_pi4.py && machine/raspberry/tests/xv6_pi4.py -smp 4 preempt pipe1 forktest"
 job "the kernel's steps" kernels/test.sh $(cd kernels/steps && ls -d step* | tr "\n" " ")
 job "mini-xv6, Pi 1 and Pi 4" kernels/test.sh xv6
 job "mini-9pi" kernels/test.sh 9pi

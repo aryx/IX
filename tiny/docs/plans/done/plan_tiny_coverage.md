@@ -50,7 +50,7 @@ which, in its "its twin" column.
 | `database/` | 3,084 | `TinyDatabase.ml` |
 | `version_control/` | 4,961 | `TinyVCS.ml` |
 | `machine/` | 5,029 | `TinyCPU.ml`, a machine of our own (`TinyCPUArm.ml`, arm64's, left with plan_tiny_self_hosting.md) |
-| `raspberry/` | 5,609 | `TinyMachine.ml` and `TinyMachine/` |
+| `machine/raspberry/` | 5,609 | `TinyMachine.ml` and `TinyMachine/` |
 | `kernels/9pi/`, `kernels/lib_machine/` | 20,803 | `TinyKernel.ml` and `TinyKernel/` |
 | `windows/` | 1,554 | `TinyWindows.ml` |
 | `browsers/` | 28,826 | `TinyBrowser.ml` |
@@ -63,7 +63,7 @@ Some twins drop a large part of m-ix on purpose, as their headers say,
 and that is not a gap: TinyBrowser has no style sheets and no
 JavaScript (10,766 lines of `browsers/javascript/`): it keeps no
 document tree for a script to change. And tiny-machine has
-none of the Raspberry Pi's USB, storage or sound (`raspberry/usb/`,
+none of the Raspberry Pi's USB, storage or sound (`machine/raspberry/usb/`,
 `storage/`, `sound/`), since its devices are designed, not copied.
 
 What needs no twin:

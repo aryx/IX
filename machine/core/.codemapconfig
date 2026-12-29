@@ -35,7 +35,7 @@
       important: [
         { at: 'comment:"segments of bytes at addresses"', say: 'unaligned allowed, as ARMv6 user mode', weight: 3 },
         { at: 'type:Fault', say: "the guest's segmentation fault", weight: 2 },
-        { at: 'def:map_device', say: 'how raspberry/ plugs its devices in', weight: 2 },
+        { at: 'def:map_device', say: 'how machine/raspberry/ plugs its devices in', weight: 2 },
         { at: 'def:resize', say: 'brk', weight: 1 },
         { at: 'def:unmap', say: 'munmap, segdetach', weight: 1 },
         { at: 'def:store32', weight: 1 },

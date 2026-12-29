@@ -115,11 +115,11 @@ This is the part with the most textbook left, and the most valuable:
   rules there.
 - **MVCC**: later, when there are transactions to make concurrent.
 
-### The machine (`machine/`, `raspberry/`)
+### The machine (`machine/`, `machine/raspberry/`)
 
 There: interpreters for arm and arm64 with a cache of decoded
 instructions, MMUs, Linux's and Plan 9's system calls; the page's
-translator to JavaScript (`raspberry/web/jit`).
+translator to JavaScript (`machine/raspberry/web/jit`).
 
 - **Translation by blocks natively**: closures per basic block, or
   host code; `plan_mini_qemu_speed.md`'s point 4 names it. With

@@ -582,7 +582,7 @@ conjunction) and the listing of `code.pl`: 12 of 12 by dune's build,
 | mini-ml's | `-wam` | 521 | 2.11 s |
 
 `make test-lite`: 64 jobs, 3 failures, none of this (mini-netscape's
-frames, its program being built then; mini-ml on raspberry/ and
+frames, its program being built then; mini-ml on machine/raspberry/ and
 mini-xv6's link, `kernel_heap_top`: other work in the same checkout);
 the third stopped "ix built by ix" before its tests, so mini-prolog's
 were run by hand on that build.

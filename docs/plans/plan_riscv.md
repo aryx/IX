@@ -232,15 +232,15 @@ What it means here:
    mini-qemu cannot boot the real board's whole chain; said in
    `notes_pi.md` where the Pi's firmware is.
 9. **Two boards, in a directory of their own** (the author: "they
-   would be in a separate dir probably"): not in `raspberry/`, which
+   would be in a separate dir probably"): not in `machine/raspberry/`, which
    stays the Pis'. `riscv/` here, its name and its launcher's
    (`mini-rv`, beside `mini-pi`) the author's to choose. The CPU is
-   `machine/`'s, as the Pis' is; what of `raspberry/` is no Pi's (the
+   `machine/`'s, as the Pis' is; what of `machine/raspberry/` is no Pi's (the
    display, the storage, QMP, the user network, the status line) is
    used from there, or moved where both find it when the first one is
    needed: counted then, not copied.
    ("mini-qemu" in this plan is that program too: QEMU's twin for
-   these boards, as `raspberry/`'s is for the Pis.)
+   these boards, as `machine/raspberry/`'s is for the Pis.)
    **`virt` every day, `rv2` the target.** `virt` is
    QEMU's own (an ns16550 at 0x10000000, PLIC at 0x0c000000, virtio
    disks), so every step has QEMU beside mini-qemu, as today. `rv2`

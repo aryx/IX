@@ -194,7 +194,7 @@ say.
 (`check-ix-net` runs under both), no socket network between two
 guests, and no LAN95xx. The chip modelled there (its registers, the
 words before a frame) would be the first machine to run the boards'
-driver before a board does, some hundreds of lines in `raspberry/`:
+driver before a board does, some hundreds of lines in `machine/raspberry/`:
 worth it only if the driver needs more than a try or two on the
 boards.
 

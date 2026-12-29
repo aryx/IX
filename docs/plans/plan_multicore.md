@@ -1,4 +1,4 @@
-# Plan: several cores: mini-9pi on the Pi 2's four, and mini-qemu's cores on the host's (`kernels/9pi/`, `kernels/lib_machine/`, `raspberry/`)
+# Plan: several cores: mini-9pi on the Pi 2's four, and mini-qemu's cores on the host's (`kernels/9pi/`, `kernels/lib_machine/`, `machine/raspberry/`)
 
 The author (2026-10-11), after asking whether mini-9pi and mini-qemu
 handle several cores: "maybe we can start a multicore plan document;
@@ -100,17 +100,17 @@ OCaml 5's runtime is from memory and is marked so.
 ### mini-qemu
 
 - **The Pi 4's board already has one to four cores**
-  (`raspberry/boards/Pi4.ml`, 454 lines; `-smp N`): in one thread, a
+  (`machine/raspberry/boards/Pi4.ml`, 454 lines; `-smp N`): in one thread, a
   `quantum` of 1,000 instructions each in turn, a sleeping core
-  skipping its turns; `raspberry/interrupts/Gic.ml` (168 lines) has each core's
+  skipping its turns; `machine/raspberry/interrupts/Gic.ml` (168 lines) has each core's
   private interrupts and the SGIs. What runs on it is xv6-pi4, about 4
   times slower with 4 cores (its idle cores spin).
 - **The Pi 1's board is one core by construction**
-  (`raspberry/boards/Board.ml`, 591 lines): one `Arm32_isa.state`, and its
+  (`machine/raspberry/boards/Board.ml`, 591 lines): one `Arm32_isa.state`, and its
   caches of decoded instructions are the module's globals (`used`,
   `kept_words`, `kept_code`, `code_pages`, the `host_*` references).
   A Pi 2 is this board with an array of cores, as `Pi4.ml` is.
-- **No domain, no thread in `raspberry/` or `machine/`** (their dune
+- **No domain, no thread in `machine/raspberry/` or `machine/`** (their dune
   files name `unix` and `tsdl` only).
   [`plan_mini_qemu_speed.md`](plan_mini_qemu_speed.md) does not
   propose any.
@@ -523,7 +523,7 @@ show two cores busy where one mostly waits for the other.
 2026-10-13: mini-qemu's Pi 2 has its four cores, in turns: decision
 9 (the author: "what about trying to get multiple cores used also for
 mini-qemu? so mini-qemu could also emulate 4 cores of the Pi 2?").
-`raspberry/boards/Board.ml`: a core's own state (registers, MMU, CP15,
+`machine/raspberry/boards/Board.ml`: a core's own state (registers, MMU, CP15,
 decode cache, whether it waits) in a record, the running core's put
 in the board's fields when its turn comes (`select`), so the
 interpreter's loop and the coprocessor's code are as they were; a
@@ -628,7 +628,7 @@ domains for true parallelism)"; then "let's start"). Not committed.
 - **Measured first**: mini-qemu built by OCaml 5.5.1 is as fast as
   4.14's with one core (the Pi 2's session-ix: 32.1 s against 31.2,
   the same console byte for byte).
-- **A core's own, its own** (`raspberry/boards/Board.ml`, no behaviour
+- **A core's own, its own** (`machine/raspberry/boards/Board.ml`, no behaviour
   changed): the running core's registers, MMU, CP15 and decode cache
   were copied into the board when its turn came (`select`); each
   function now takes its core. With them what was a module's and two
@@ -644,7 +644,7 @@ domains for true parallelism)"; then "let's start"). Not committed.
   Mutex is the threads library's, and a program by js_of_ocaml that
   links it stops at its start (`caml_thread_initialize is not a
   function`, tried), and the board is also a page's
-  (`raspberry/web/`). Threads would have given nothing here anyway
+  (`machine/raspberry/web/`). Threads would have given nothing here anyway
   (the survey's "Which piece fits"). To decide: whether that is right,
   or the page should get stubs and the library be mini-chrome's.
 - **`-cores-parallel`** (`Board.cores_parallel`, a switch read by
@@ -688,7 +688,7 @@ switch had no menhir, which `machine/`'s preprocessing needs: installed
 (the Dockerfile's list).
 Not checked: a window on the screen (SDL, the sound from another
 domain), games in it by hand: the author's to try, `./mini-pi -P -g
-mini-9pi2`; the page (`raspberry/web/` does not build today, another
+mini-9pi2`; the page (`machine/raspberry/web/` does not build today, another
 session's Hostdraw); ThreadSanitizer; `make test`, tests/lite.sh.
 Found on the way: `session.py` with `-status` stops typing when a
 status line lands after a prompt (the text no longer ends with it):

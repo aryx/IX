@@ -147,7 +147,7 @@ The decoders and encoders are in `machine/Arm32.ml`, `machine/Arm64.ml`,
 `linker/Arm.ml`, `linker/Arm64.ml`, `tiny/TinyAssembler.ml`,
 `tiny/TinyLibArm.ml`, `tiny/TinyMachinePi.ml`, and the device drivers'
 registers (`kernels/9pi/devices/storage/arm/Emmc.ml`,
-`raspberry/Dwc2.ml`, `raspberry/Sdhost.ml`).
+`machine/raspberry/Dwc2.ml`, `machine/raspberry/Sdhost.ml`).
 
 ## Decisions
 
@@ -702,7 +702,7 @@ features ix is rewritten out of are what mini-ml doesn't have to grow.
 | 2026-10-04 | mlpp: a list comprehension, `[%list e \|\| x <- xs; y <- ys; c]` (its section below), to show the mechanism more than to save lines: `tests/pp/comprehension.ml` by OCaml and by mini-ml, an error's place (`errors/generator.ml`); used in `builder/CLI.ml` | +45 | 0 | |
 | 2026-10-05 | a file's header in two lines (the author; the copyright and `license.txt`) for the nine it had, in 467 files (`scripts/stats/short_header.py`). m-ix 68,999 to 67,146 | | -1,853 | |
 | 2026-10-05 | mini-ml reads `let*` (binding operators, desugared by the parser: ocaml-light's `letstar.ml` passes, out of the corpus's exceptions); `Common.( let* )` is `Option.bind`. mlpp's `a \|! b`, an option's value or else `b`, lazy (its section below): 20 places, most in mini-git, whose dune library mlpp now reads | +21 | -2 | |
-| 2026-10-05 | `I64` (`lib_core/commons`): Int64's arithmetic as operators in a local open, `I64.((v lsr 32) land m)`, in OCaml and mini-ml alike (not in `Int64`, whose interface is OCaml's). `machine/Arm64.ml` (89 expressions), `Mmu64`, `raspberry/Pi4.ml`, by `scripts/stats/to_i64.py`; `random_blocks.py -64` and `-64fp`: 0 differ. m-ix 67,146 to 67,208 | | +41 (the module) | |
+| 2026-10-05 | `I64` (`lib_core/commons`): Int64's arithmetic as operators in a local open, `I64.((v lsr 32) land m)`, in OCaml and mini-ml alike (not in `Int64`, whose interface is OCaml's). `machine/Arm64.ml` (89 expressions), `Mmu64`, `machine/raspberry/Pi4.ml`, by `scripts/stats/to_i64.py`; `random_blocks.py -64` and `-64fp`: 0 differ. m-ix 67,146 to 67,208 | | +41 (the module) | |
 | 2026-10-05 | a Plan 9 target, on arm (plan_rio.md, stage 1): `mini-mk O=5 OS=plan9` (under `_mk/5-plan9`, linked `-H2`); `lib_core/libc`'s Plan 9 files, goken's as they are (15 files, 1,272 lines); the runtime's `-Dplan9`: the libc's own calls where Linux's were by number (a channel's read, `chdir`, `exec`, the break for Marshal's memory), `Sys.command` by rc and `await`'s line, `exit n` the status "n", a heap of 64 MB a half; `_syscall6` for Plan 9's calls by number (`libc/ix/`, 27 lines). 18 of tests/modern's 24 programs pass as Plan 9's under mini-5i (`OS=plan9 run.sh 5`); hello on mini-9pi (`kernels/9pi`: `make check-ix`) | +95 (the runtime) | +1,299 of C and assembly (the libc: 1,272 copied, 27 new), +9 (mini-5i: the VFP on for a Plan 9 program, a number's status), +35 (mkfiles, hello) | goken's `wait`, `tokenize` and the runes' files for `Sys.command` (550 lines) |
 | 2026-10-05 | `Unix` on Plan 9 (plan_rio.md, stage 2): `lib_core/system/plan9/Unix.ml`, with an interface of its own (the part a shell and an editor ask: files, pipes, processes, the environment, `lseek`), each function a system call of Plan 9's by its number; a descriptor's close-on-exec kept there (Plan 9's is the open file's), `/env` read and written as an environment, `await`'s line as a `process_status`, the kernel's words as an errno and as `error_message`. The runtime: notes (`notify`: interrupt, hangup, alarm noted as signals; a read they interrupt). mini-rc and mini-ed build for Plan 9 unchanged, and run on mini-9pi (`make check-ix`) | +35 (the runtime) | +393 (`Unix`: 300, its interface 93), +30 (mkfiles, the tests) | a port of mini-rc to Plan 9's own calls |
 | 2026-10-05 | plan_rio.md, stage 2's end: `Sys.os_type` "Plan9" on Plan 9 and "Unix" on Linux (it was "Plan9" on both); `Sys_plan9` (a child's last words; nothing off Plan 9), used by mini-rc for `$status`; `Sys.time` by `/dev/cputime`; mini-mkbootdir (`kernels/tools/`) in the place of a Python script | +24 (the runtime) | +45 (mini-mkbootdir), +25 (`Sys_plan9`, its three files), +8 (`Unix`), +5 (mini-rc) | |
@@ -1143,7 +1143,7 @@ The second half is programs linked and run, which needs mini-lex and
 mini-yacc (that plan), then mkfiles.
 
 Out of mini-ml's reach, with the tests: what needs SDL (`Tsdl`:
-mini-qemu's window, `raspberry/Sdl_display`, and its `Main`, which
+mini-qemu's window, `machine/raspberry/Sdl_display`, and its `Main`, which
 opens it), and the playground (js_of_ocaml); the author: "it would
 require too many things". `compile_ix.sh` leaves the two files out:
 249 files.

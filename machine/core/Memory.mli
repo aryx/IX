@@ -29,7 +29,7 @@
  * it, with physical addresses (the MMUs translate the addresses
  * before). The personalities (Linux, Plan9) read a system call's
  * strings and buffers from it, and grow its heap. A board maps its RAM
- * and each device of raspberry/ once, at its address.
+ * and each device of machine/raspberry/ once, at its address.
  *
  * design:
  * Memory-mapped I/O. A device's registers answer at addresses, and

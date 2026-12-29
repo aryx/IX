@@ -121,7 +121,7 @@ What ix has (the same script):
 |---|---|---|
 | guests | mini-xv6's and mini-9pi's images for the Pi 4 (mini-9pi's 2.8 MB). Entered at EL2 **or at EL1**, they go on (`kernels/lib_machine/pi4/l.s` reads `CurrentEL`): started at EL1, nothing of them need change | there |
 | what they touch | the virtual timer (`CNTV`: the one made for guests), the GIC-400 at `0xFF841000` and `0xFF842000`, the PL011, the mailbox (the framebuffer), the DWC2 (USB); mini-9pi also the SD card's controller. Their screens: mini-xv6 1024 by 768, mini-9pi 640 by 480, both 16 bits a pixel | a known, short list |
-| those devices as code that answers a read and a write | mini-qemu's (`raspberry/`): `Gic` 167, `Pl011` 52, `Devices` 117 (the mailbox), `Framebuffer` 43, `Dwc2` 167 and `Usb` 497 (a keyboard and a mouse behind the hub), `Sdhost` 178, `Dma` 73; none names the host's system | there, by links (decision 3) |
+| those devices as code that answers a read and a write | mini-qemu's (`machine/raspberry/`): `Gic` 167, `Pl011` 52, `Devices` 117 (the mailbox), `Framebuffer` 43, `Dwc2` 167 and `Usb` 497 (a keyboard and a mouse behind the hub), `Sdhost` 178, `Dma` 73; none names the host's system | there, by links (decision 3) |
 | drivers of its own for the real screen, keyboard and mouse | `kernels/lib_machine`'s: the mailbox's call, `Usbhost` 178 over `usb.c` 151 | there, by links |
 | an OCaml program on the bare Pi 4 | `kernels/lib_machine/pi4` | there, **but at EL1**: its boot leaves EL2 at once |
 | the second exception level in the emulator | mini-qemu's `Arm64` knows twelve registers of EL2 and starts a raw image there, as the firmware does; an exception never goes to EL2 (`let target = max 1 st.el`), and there is one stage of translation, none of stage 2's registers | **to add** (decision 9) |
@@ -137,7 +137,7 @@ a file. Two things are outside by their nature:
   they are and only named here; that they are not changed is the
   point;
 - **EL2 in mini-qemu** (`machine/arm64/Arm64.ml`, `machine/arm64/Mmu64.ml`,
-  `raspberry/boards/Pi4.ml`): the emulator must have the processor's part
+  `machine/raspberry/boards/Pi4.ml`): the emulator must have the processor's part
   the hypervisor runs on.
 
 The layout I propose:
@@ -455,7 +455,7 @@ of it trapped and done for it. Not in this plan.
   prints; that 1 GB holds the two guests and their screens; the Pi 1's
   images under a processor that is not an ARM1176; the lines guessed
   there;
-- **stage 1's risk**: `raspberry/`'s modules and `machine/Memory`
+- **stage 1's risk**: `machine/raspberry/`'s modules and `machine/Memory`
   under mini-ml in a kernel (they name nothing of the host; what they
   ask of the standard library, and of `Int64`, not looked at);
 - that every access of the two guests to a device is a plain load or

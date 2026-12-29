@@ -6,6 +6,7 @@ local skeletons = import '../skeletons.libsonnet';
   generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
   summary: "mini-5i, after Plan 9's 5i: real ARM programs, arm32 and arm64, run under Linux's or Plan 9's system calls.",
   dirs: {
+    raspberry: { summary: "mini-qemu: the Raspberry Pi's boards, their devices around these CPUs." },
     tests: { summary: "The decoder checked against objdump on the corpus's words, the instructions counted, a speed benchmark." },
   },
   files: {

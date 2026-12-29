@@ -1,4 +1,4 @@
-# Plan: mini-doom and TinyCameltry playable in m-IX's web page (`raspberry/web/`, `lib_playground/`, `games/`, `kernels/9pi/`, `languages/ml/`)
+# Plan: mini-doom and TinyCameltry playable in m-IX's web page (`machine/raspberry/web/`, `lib_playground/`, `games/`, `kernels/9pi/`, `languages/ml/`)
 
 The author (2026-12-16): "any thing we can do make cameltry under
 windows in m-ix.html web version faster?"; "can't we optimize things

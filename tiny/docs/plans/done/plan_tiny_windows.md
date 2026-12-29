@@ -25,7 +25,7 @@ The mini side has graphics end to end, about 5,500 lines:
 
 | layer | where | lines |
 |---|---|---:|
-| the screen in a host window, the USB keyboard and mouse | `raspberry/` (`Framebuffer`, `Sdl_display`, `Usb`, `Dwc2`) | ~900 |
+| the screen in a host window, the USB keyboard and mouse | `machine/raspberry/` (`Framebuffer`, `Sdl_display`, `Usb`, `Dwc2`) | ~900 |
 | images, drawing, layers; the draw, mouse and keyboard devices | `kernels/9pi/lib_graphics/`, `kernels/9pi/devices/` | ~3,000 |
 | a program's side: messages to `/dev/draw` | `lib_graphics/` | ~700 |
 | the window system | `windows/` (mini-rio) | ~900 |
@@ -69,7 +69,7 @@ has TinyCPU a float.
 
 | file | executable | its twin | the idea kept |
 |---|---|---|---|
-| `TinyMachine.ml`, more | tiny-machine | `raspberry/` (the framebuffer, the USB devices) | devices as memory: the screen is bytes at an address, the mouse a word |
+| `TinyMachine.ml`, more | tiny-machine | `machine/raspberry/` (the framebuffer, the USB devices) | devices as memory: the screen is bytes at an address, the mouse a word |
 | `TinyGraphics.ml` | in tiny-kernel | `lib_graphics/`, `kernels/9pi/lib_graphics/` (libdraw, libmemdraw) | one operation, `draw dst r src mask p`; the kernel has the images, a program says what |
 | `TinyWindows.ml` | tiny-windows, a program of tiny-kernel | `windows/` (mini-rio; rio) | a window looks like a machine of its own, so the window system runs in one of its own windows |
 
@@ -142,7 +142,7 @@ another.
    mouse gives the same picture on every run: the test.
 
 9. **The host's window is another program**, tiny-machine-window
-   (`tiny/TinyMachineWindow.ml`), over `raspberry/Sdl_display.ml`,
+   (`tiny/TinyMachineWindow.ml`), over `machine/raspberry/Sdl_display.ml`,
    made a small library (`ix_sdl_display`) that mini-qemu links too.
    As first written, tiny-machine was to link that library itself.
    But `tiny/mkfile` builds tiny-machine by ix's tools, one file and
@@ -414,7 +414,7 @@ the author: "step 1 is working".
   library.
 - `TinyMachineWindow.ml` (68 lines): the pictures shown, the mouse
   and the keys written; a US keyboard's table, by USB usages.
-- `raspberry/`: `Sdl_display` in a library of its own, with an
+- `machine/raspberry/`: `Sdl_display` in a library of its own, with an
   `absolute` mouse (`Display.At`); mini-qemu builds as before.
 - The test, `TinyMachine_tests/screen.tm` with `screen.events`: the
   screen filled, a square where the recorded mouse goes, the recorded

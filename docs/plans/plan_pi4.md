@@ -1,4 +1,4 @@
-# Plan: mini-9pi on the Pi 4B: from QEMU's raspi4b to the board (`kernels/lib_machine/pi4/`, `kernels/9pi/`, `raspberry/`)
+# Plan: mini-9pi on the Pi 4B: from QEMU's raspi4b to the board (`kernels/lib_machine/pi4/`, `kernels/9pi/`, `machine/raspberry/`)
 
 The author (2026-10-23): "let's start to port mini-9pi to the Pi4!
 there is a special built qemu that support the Pi4" (QEMU 11.1 built
@@ -27,7 +27,7 @@ work.
   for ix's tools, `start.s` 366 for gcc's, `machine.c` 222, `Arch.ml`
   82, `board.h` 50, `kernel.ld` 23), the same `kernels/9pi` as the Pi 1
   (`ARCH=arm64`: `syscalls/arm64/Ureg`, the AArch32 processes' ABI
-  `syscalls/arm/Syscall`), mini-qemu's Pi 4 (`raspberry/boards/Pi4.ml`,
+  `syscalls/arm/Syscall`), mini-qemu's Pi 4 (`machine/raspberry/boards/Pi4.ml`,
   455 lines, the Pi 1's `Arm32` for EL0's AArch32). `./mini-pi
   mini-9pi4` (`-q`: QEMU) and `make BOARD=pi4` in kernels/9pi.
 - **Which build**: on this machine (x86-64) only ix's tools build it

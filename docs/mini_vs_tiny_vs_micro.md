@@ -34,7 +34,7 @@ something that a larger one lacks, and
 
 | program | micro | tiny adds | mini adds |
 |---|---|---|---|
-| **the machine's emulator** | [micro-machine](../micro/machine/), 450 lines | [tiny-machine](../tiny/TinyMachine/), 3,000 lines, and tiny-cpu, the CPU alone | [mini-qemu](../raspberry/), 4,900 lines, a whole Raspberry Pi, and [mini-5i](../machine/), 4,900 lines, for one ARM program |
+| **the machine's emulator** | [micro-machine](../micro/machine/), 450 lines | [tiny-machine](../tiny/TinyMachine/), 3,000 lines, and tiny-cpu, the CPU alone | [mini-qemu](../machine/raspberry/), 4,900 lines, a whole Raspberry Pi, and [mini-5i](../machine/), 4,900 lines, for one ARM program |
 | ↳ the processor | A stack machine: loads, stores, jumps and arithmetic on the top of a stack. It has no general registers. | 16 registers of 32 bits, one instruction format, and no flags. | Real ARM, 32 and 64 bits, so the same binary runs on real hardware and under QEMU. |
 | ↳ translated as it runs (a JIT, not counted above) | To ARM when m-IX hosts it, and to JavaScript in [its web page](u-ix.html). | The same two. | mini-qemu's to JavaScript only, in [its web page](m-ix.html). mini-5i only interprets. |
 | ↳ protection | None. The language's types protect the memory. | Two modes, traps, and a window (base and bound) around each program's memory. Pages are there too. | The Pi's own MMU and processor modes. |

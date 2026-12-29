@@ -1,4 +1,4 @@
-# Plan: replay and going back, in ix's emulators (`machine/`, `raspberry/`) and the playground
+# Plan: replay and going back, in ix's emulators (`machine/`, `machine/raspberry/`) and the playground
 
 Split from plan_debugger.md (now in done/) on 2026-10-31, its stages 10 to 12 and
 its decision 13 (the author: "Good idea to move in a separate

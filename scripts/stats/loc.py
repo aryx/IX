@@ -372,7 +372,7 @@ GROUPS = [
               # as well as profilers/ in make loc as part of the budget
               # (not in other/)")
               "debuggers", "profilers", "windows", "networking", "browsers",
-              "utilities", "typesetting", "database", "machine", "raspberry",
+              "utilities", "typesetting", "database", "machine",
               # (the author, 2026-12-24: "maybe we should change make loc
               # to count the apps and raise the budget to 10000, and then
               # t-ix to 50 000, and then m-ix to 250 000"; the games apart
@@ -547,7 +547,7 @@ APART = [
     # web/ for make loc?")
     ("web/", "m-ix in a web page (plan_web.md): mini-qemu's host there, the kernel's requests to it",
      lambda dirs, path: "web" in dirs and not path.startswith(("micro/", "tiny/TinyMachine/"))
-     or path.startswith(("raspberry/jit/js/", "raspberry/accel/draw/"))),
+     or path.startswith(("machine/raspberry/jit/js/", "machine/raspberry/accel/draw/"))),
     ("kernels/steps/", "the steps mini-xv6 was built up by: each a small kernel of its own",
      lambda dirs, path: path.startswith("kernels/steps/")),
     ("the reference kernels", "by ocaml-light, gcc and GNU's as and ld (the Makefiles): their start and C library",
@@ -782,8 +782,9 @@ README_SYSTEM = [
     ("lib_playground", ["lib_playground/"]),
     ("mini-chidb", ["database/"]),
     ("mini-troff, mini-man", ["typesetting/"]),
+    # (first: a file goes to the first row that names it)
+    ("mini-qemu", ["machine/raspberry/"]),
     ("mini-5i", ["machine/"]),
-    ("mini-qemu", ["raspberry/"]),
     # (in m-IX, not in the table: the paragraph under it names them)
     ("lib_code, lib_mime", ["lib_code/", "lib_mime/"]),
 ]

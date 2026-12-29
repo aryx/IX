@@ -1,4 +1,4 @@
-# Plan: emulators inside emulators fast enough, u-IX under t-IX under m-IX (`raspberry/`, `tiny/TinyMachine/`, `micro/machine/`, `kernels/9pi/`, `lib_code/`)
+# Plan: emulators inside emulators fast enough, u-IX under t-IX under m-IX (`machine/raspberry/`, `tiny/TinyMachine/`, `micro/machine/`, `kernels/9pi/`, `lib_code/`)
 
 The author (2026-12-20): "right now we can't really run u-ix and t-ix,
 and it's also very slow to run t-ix under m-ix (qemu or mini-qemu).
@@ -18,7 +18,7 @@ web target which use jsoo on the emulator code)". And, of this plan:
 The levels, from `tiny/docs/plans/done/plan_tiny_under_mini.md`:
 
     Linux or macOS
-      mini-qemu (raspberry/), a Raspberry Pi in OCaml
+      mini-qemu (machine/raspberry/), a Raspberry Pi in OCaml
         mini-9pi (kernels/9pi/), m-IX's Plan 9 kernel
           tiny-machine, built by mini-ml for Plan 9
             tiny-kernel, t-IX
@@ -179,7 +179,7 @@ separate dir each time, so the regular code path is still clear and
 this is used as an optional opti one can run". So:
 
 - each machine's JIT is a directory of its own, beside its interpreter:
-  `raspberry/jit/` (and `raspberry/web/jit/` as now),
+  `machine/raspberry/jit/` (and `machine/raspberry/web/jit/` as now),
   `tiny/TinyMachine/jit/`, `micro/machine/jit/`; the shared front ends'
   common code and the back ends in `lib_code/jit/`;
 - the interpreter is untouched and stays the regular path, the one to
@@ -191,12 +191,12 @@ this is used as an optional opti one can run". So:
   build without the directory is the interpreter alone.
 
 The same holds for 1's device: mini-qemu's part in a directory of its
-own (`raspberry/accel/`), tiny-machine's use of it a front end's
+own (`machine/raspberry/accel/`), tiny-machine's use of it a front end's
 option.
 
 | guest's front end | for |
 |---|---|
-| ARM32 | mini-qemu; `raspberry/web/jit/Jit.ml` already does it for the page, as JavaScript text |
+| ARM32 | mini-qemu; `machine/raspberry/web/jit/Jit.ml` already does it for the page, as JavaScript text |
 | tiny-cpu | tiny-machine. No flags, RISC-V-like: the easiest front end in ix |
 | micro-machine's code | micro-machine. A stack machine of about 60 opcodes, also small |
 
@@ -629,7 +629,7 @@ instructions mini-qemu runs natively:
       ran, registers, pc  <--------------------   anything outside
         back, the store done
 
-- **mini-qemu** (raspberry/accel/): a device at a physical address
+- **mini-qemu** (machine/raspberry/accel/): a device at a physical address
   outside the RAM, a control page then tiny-machine's 256 MB, as a
   graphics card's memory behind its BAR. The memory is a Bigarray
   (TinyMachineCPU.memory), which the guest's loads and stores reach
@@ -707,11 +707,11 @@ not clear what large_alloc gives).
 From the root, `B` a build directory outside the tree (mini-qemu and
 tiny-machine in dune's release profile):
 
-    dune build --profile release --build-dir $B ./raspberry/tests/Boot_bench.exe ./tiny/TinyMachine/unix/TinyMachineMain.exe
+    dune build --profile release --build-dir $B ./machine/raspberry/tests/Boot_bench.exe ./tiny/TinyMachine/unix/TinyMachineMain.exe
 
 mini-qemu, from `kernels/9pi` (the speeds on the standard output):
 
-    $B/default/raspberry/tests/Boot_bench.exe kernel-pi1-ix.img ../../_make/9pi/card.img -- "ls /bin | wc"
+    $B/default/machine/raspberry/tests/Boot_bench.exe kernel-pi1-ix.img ../../_make/9pi/card.img -- "ls /bin | wc"
 
 QEMU, from `kernels/9pi` (`L` a file holding the line `ls /bin | wc`):
 

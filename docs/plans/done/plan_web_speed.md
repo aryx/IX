@@ -26,14 +26,14 @@ nested inside it:
 
 | page       | emulator                        | what it runs      |
 |------------|---------------------------------|-------------------|
-| m-ix.html  | mini-qemu (raspberry/web/)      | mini-9pi on a Pi 1 |
+| m-ix.html  | mini-qemu (machine/raspberry/web/)      | mini-9pi on a Pi 1 |
 | t-ix.html  | tiny-machine (tiny/TinyMachine/web/) | tiny-kernel  |
 | u-ix.html  | micro-machine (micro/machine/web/) | the u-IX system |
 
 The aim is the same for the three: translate the guest's code to
 JavaScript and let the browser's own JIT compile it, as mini-qemu's
 page has done since stage 2 of [plan_web.md](../plan_web.md)
-(raspberry/web/jit/Jit.ml). The nested work
+(machine/raspberry/web/jit/Jit.ml). The nested work
 ([done/plan_nested_emulators_speed.md](plan_nested_emulators_speed.md))
 gave tiny-machine an ARM32 JIT with the same contract
 (`TinyMachineDevices.jit`), which the JavaScript one follows.
@@ -58,7 +58,7 @@ slow. On officedraw, only about 52 million of the session's 280
 million instructions are run (the rest is idle time, which costs
 nothing); the interpreter under node takes about 200 ns for one.
 
-m-ix: `raspberry/tests/boot_bench.sh` (mini-9pi booted to its prompt,
+m-ix: `machine/raspberry/tests/boot_bench.sh` (mini-9pi booted to its prompt,
 then two commands; dune's default profile), and Boot_jit, the same with
 the page's JIT: 10.1 million instructions a second natively, 3.0 under
 node, 4.4 under node with the JIT (2,778 blocks made).

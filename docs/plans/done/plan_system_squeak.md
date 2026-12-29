@@ -133,7 +133,7 @@ author's three:
 | host | the screen, the mouse, the keys | built by | where |
 |---|---|---|---|
 | **the bare Pi** | the board's framebuffer, `kernels/lib_machine`'s USB driver | mini-ml | `kernels/squeak/` |
-| **Linux**, a window | SDL, as mini-qemu's own window (`raspberry/Sdl_display`, 80 lines) | dune only: SDL is outside what mini-ml compiles | `languages/smalltalk/hosts/` |
+| **Linux**, a window | SDL, as mini-qemu's own window (`machine/raspberry/Sdl_display`, 80 lines) | dune only: SDL is outside what mini-ml compiles | `languages/smalltalk/hosts/` |
 | **mini-9pi**, a window of mini-rio | `/dev/draw`, `/dev/mouse` and the keyboard, through ix's `lib_graphics` (`Display`, `Draw`, `Mouse`, `Keyboard`) | mini-ml, for Plan 9 | `languages/smalltalk/hosts/` |
 
 `kernels/squeak/` is, as the other systems' directories, what is its
@@ -545,7 +545,7 @@ Pi 4** (the author: "yes let's commit and let's do stage 3").
   MiniMorphic's Display, one bit a pixel, still goes the slow way.
 - **Found in mini-qemu: its framebuffer of 32 bits had red and blue
   changed places** (no kernel had asked 32 bits before): fixed, with
-  its window's format (`raspberry/Framebuffer`, `Sdl_display`;
+  its window's format (`machine/raspberry/Framebuffer`, `Sdl_display`;
   `bugs/ix.md`). Which order the real board's firmware gives is not
   known: the Pi itself may show Squeak's blue as orange, a line of
   `Host` to change then.

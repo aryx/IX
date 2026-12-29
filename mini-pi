@@ -62,7 +62,7 @@
 #        time (ocaml-light's first build takes about 5 minutes), and
 #        every 2s mini-qemu's line saying where the guest is: the
 #        board's time, how idle, the kernel functions it runs (named
-#        from the kernel's ELF; raspberry/observe/Status.mli)
+#        from the kernel's ELF; machine/raspberry/observe/Status.mli)
 #   -p P mini-9pi, mini-9pi4: the pixels (the draw device's memdraw), ocaml
 #        (the default) or c (principia's); the same as PIXEL=P before
 #   -P   mini-9pi2 under mini-qemu: the Pi2's four cores each on a core
@@ -89,7 +89,7 @@ set -e
 ROOT=$(dirname "$(readlink -f "$0")")
 case $ROOT in */_build/default) ROOT=${ROOT%/_build/default};; esac
 ROOT=${IX:-$ROOT}
-[ -d "$ROOT/raspberry" ] || { echo "mini-pi: $ROOT is not ix's checkout (set IX)" >&2; exit 2; }
+[ -d "$ROOT/machine/raspberry" ] || { echo "mini-pi: $ROOT is not ix's checkout (set IX)" >&2; exit 2; }
 XV6=${XV6:-$HOME/xv6}
 PRINCIPIA=${PRINCIPIA:-$HOME/principia}
 graphics=0; write=0; qemu=0; debug=0; build=1; cores=1; verbose=0; parallel=0; elf=; COMPILER=${COMPILER:-}
@@ -283,9 +283,9 @@ esac
 [ -f $dir/$image ] || { echo "mini-pi: no $dir/$image (build the kernel first)"; exit 1; }
 
 # what is used, on standard error (the console's output stays clean)
-emulator=$ROOT/_build/default/raspberry/hosts/unix/Main.exe
+emulator=$ROOT/_build/default/machine/raspberry/hosts/unix/Main.exe
 # (-P: OCaml 5's, built beside)
-ocaml5=; [ $parallel = 1 ] && [ $qemu = 0 ] && { emulator=$ROOT/_build5/default/raspberry/hosts/unix/Main.exe; ocaml5="opam exec --switch=${OCAML5:-5.5.1} -- "; args+=(-cores-parallel); }
+ocaml5=; [ $parallel = 1 ] && [ $qemu = 0 ] && { emulator=$ROOT/_build5/default/machine/raspberry/hosts/unix/Main.exe; ocaml5="opam exec --switch=${OCAML5:-5.5.1} -- "; args+=(-cores-parallel); }
 QEMU64=${QEMU64:-/media/pad/extradrive1/pad/work/TOOLCHAINS/qemu/build/qemu-system-aarch64}
 [ -x $QEMU64 ] || QEMU64=$(command -v qemu-system-aarch64)
 qemu_exe=$(command -v qemu-system-arm); case $1 in xv6-pi4|mini-xv6-pi4|mini-9pi4|mini-9pi4-principia|mini-oberon4|mini-singularity4|mini-squeak) qemu_exe=$QEMU64;; esac
@@ -318,7 +318,7 @@ if [ $qemu = 1 ]; then
   cd $dir && exec $qemu_exe "${args[@]}"
 fi
 if [ $build = 1 ]; then
-  step mini-qemu sh -c "cd $ROOT && ${ocaml5}dune build $( [ -n "$ocaml5" ] && echo --build-dir _build5 ) --profile release ./raspberry/hosts/unix/Main.exe" || exit 1
+  step mini-qemu sh -c "cd $ROOT && ${ocaml5}dune build $( [ -n "$ocaml5" ] && echo --build-dir _build5 ) --profile release ./machine/raspberry/hosts/unix/Main.exe" || exit 1
 fi
 [ $debug = 1 ] && args+=(-d)
 # claude: -v: where the guest is every 2s, its PCs named from the

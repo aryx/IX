@@ -1,4 +1,4 @@
-# Plan: WiFi, the protocol in OCaml and a radio simple enough to teach it (`lib_networking/wifi/`, `tiny/`, `raspberry/`, `kernels/9pi/network/`)
+# Plan: WiFi, the protocol in OCaml and a radio simple enough to teach it (`lib_networking/wifi/`, `tiny/`, `machine/raspberry/`, `kernels/9pi/network/`)
 
 The author (2026-10-20), after asking whether mini-9pi, principia, Plan 9
 or 9front had a driver for a Realtek USB dongle: "I have a Pi4. Does it
@@ -33,7 +33,7 @@ as a model of that chip (section 4).
   wrap (RFC 3394), CCM.
 - **The emulators have a wire each.** tiny-machine's four words at
   `-48(r0)` with `-net`, `-net-out`, `-net-pcap`; mini-qemu's
-  `raspberry/usb/Usernet.ml`, a user network behind a USB adapter.
+  `machine/raspberry/usb/Usernet.ml`, a user network behind a USB adapter.
 
 ## 2. The idea: two layers, and the device that hides neither
 
@@ -137,7 +137,7 @@ t-ix's radio stays the simple one below, if t-ix gets WiFi at all.
   Times counted in instructions, so a session is the same each run
   and `make check` can keep one.
 
-### m-ix: mini-qemu's USB radio, about 200 lines in `raspberry/usb/`
+### m-ix: mini-qemu's USB radio, about 200 lines in `machine/raspberry/usb/`
 
 - **A USB device of mini-qemu's own** (`Usbwifi.ml`), on the DWC bus
   as `Usernet`'s adapter is: one bulk endpoint each way carrying
@@ -167,7 +167,7 @@ In this order, each a step that can be seen to work:
 
 1. **SDIO.** On a real Pi 4 the SD card is on EMMC2 and the WiFi chip
    on the older Arasan EMMC at 0xfe300000 (GPIO 34 to 39, alt3), the
-   controller that `raspberry/boards/Pi4.ml` emulates for the card,
+   controller that `machine/raspberry/boards/Pi4.ml` emulates for the card,
    as QEMU's raspi4b does. So mini-9pi's SD driver, given SDIO's
    commands 52 and 53, may be most of the host's half. To check first:
    does mini-9pi boot on a real Pi 4 today, and from which controller.

@@ -93035,3 +93035,19 @@ Claude committed `d0f0435b` locally, not pushed, containing only its own changes
 Claude left the other session's new chapter and its files (`TinyUtilities`, `TinyLibRegex`, `tIX_extra.nw`) uncommitted and untouched in the working tree.
 `make test` passed with 233 jobs, 0 failures and 1 skipped, but took 198 s, over its 180 s budget.
 Claude has not rebuilt the books' PDFs.
+
+------------------------------------------------------------------------
+
+## 2026-12-29 08:53
+
+**Yoann:**
+
+> I'm thinking of moving apps/office to the toplevel, and maybe move raspberrey/ under machine/, to be more consistent with what we do in tiny/ and micro/, what do you think? analyze and report inconsistencies between m-IX, t-IX and u-IX
+
+**Claude (summary):**
+
+Claude recommended moving raspberry/ to machine/raspberry/, since m-IX's machine/ holds no board code.
+It kept the raspberry/ subfolder name so another board, such as a RISC-V one, could sit beside it.
+Claude proposed moving apps/office/ to office/ to match TinyOffice and micro/office, keeping mini-pim in apps/.
+It flagged about 118 outside files to update, and said to commit the pending mkfile change first.
+Claude also listed host-folder, compat, test and README inconsistencies, deferring them until after the two moves.

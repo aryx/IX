@@ -1,4 +1,4 @@
-# Plan: ix in a web page (`raspberry/`, `machine/`, `kernels/lib_machine/`, `lib_playground/platforms/`)
+# Plan: ix in a web page (`machine/raspberry/`, `machine/`, `kernels/lib_machine/`, `lib_playground/platforms/`)
 
 The author (2026-10-10): "how hard would it be to make the whole IX
 OS testable from the web? To have IX in the browser, like copy.sh/v86
@@ -70,7 +70,7 @@ What is known besides:
   (`machine/tests/dune`), and the cores and devices call nothing of
   `Unix`. To link mini-5i for the benchmark one primitive was missing,
   `unix_environment` (`bench_js_stubs.js`).
-- **What of `raspberry/` calls `Unix`**: Main (the terminal, the
+- **What of `machine/raspberry/` calls `Unix`**: Main (the terminal, the
   clock, sleeping), Storage (the card's file), Usernet (the host's
   sockets), Status (the clock), Qmp; and Sdl_display links tsdl. Status
   and Usernet are in `ix_raspberry`, which names `unix`.
@@ -128,7 +128,7 @@ The machine as it is, compiled by js_of_ocaml.
 - `ix_raspberry` without `unix`: Status's clock and Usernet's sockets
   behind records of functions as the rest (or in a library of their
   own, the web's build without them).
-- `raspberry/web/` (new): a `Display` on a canvas (the framebuffer's
+- `machine/raspberry/web/` (new): a `Display` on a canvas (the framebuffer's
   RGB16 to an `ImageData`), the keyboard's and mouse's events to
   `Usb`, the card's bytes fetched and kept in memory (`Storage`'s two
   functions; what is written is lost with the page), the UART on a
@@ -244,7 +244,7 @@ wasm last.
   page is served from;
 - which card: the full one (documents, pictures, ix's sources: 12.9 MB
   by gzip), or a smaller one for the page;
-- `raspberry/web/` for stage 1's directory, `tiny/web/` or one more
+- `machine/raspberry/web/` for stage 1's directory, `tiny/web/` or one more
   `tiny/TinyMachine/web/TinyMachineWeb.ml` for stage 0's;
 - `TinyMachineCPU`'s few lines more for 32-bit ints, in a file whose
   lines are counted;
@@ -346,18 +346,18 @@ the plan_web.md plan"): mini-9pi boots from its card in a page, to
 the shell's prompt on the serial line, and rio on the canvas by the
 USB keyboard.
 
-- Nothing of `raspberry/` or `machine/` was changed: the board
+- Nothing of `machine/raspberry/` or `machine/` was changed: the board
   (`Board`) is already apart from its host (`Main`), and what
   `ix_raspberry` calls of `Unix` (Status's clock, Usernet's sockets)
   links by js_of_ocaml, the sockets missing and never called without a
   usb-net. (The library still names `unix`: not separated.)
-- `raspberry/tests/Boot_bench.ml` and `boot_bench.sh` (new): the board
+- `machine/raspberry/tests/Boot_bench.ml` and `boot_bench.sh` (new): the board
   alone, the card in memory, a session on the console; natively and
   under node. **The same 301 million instructions to the prompt both
   ways**; release: native 20.4 million a second (14.7 s), node 18 5.9
   (51.5 s). Dune's default profile compiles the JavaScript file by
   file: 3.3 (91 s).
-- `raspberry/web/MiniQemuWeb.ml` (new, 270 lines) and
+- `machine/raspberry/web/MiniQemuWeb.ml` (new, 270 lines) and
   `MiniQemuWeb.html`: the framebuffer on a canvas (RGB565 through a
   table), the UART as the page's text, the keys the UART's or, the
   screen clicked, the USB keyboard's by the event's code; the mouse
@@ -366,7 +366,7 @@ USB keyboard.
   `mini_qemu`), a `.gz` undone by DecompressionStream; a frame's
   instructions by the board's clock, `ips` 6 here (`?ips=`) where a
   terminal's is 30. 163 KB of JavaScript.
-- `raspberry/tests/MiniQemuWeb_test.py` (new): Chrome 151 without a
+- `machine/raspberry/tests/MiniQemuWeb_test.py` (new): Chrome 151 without a
   screen. **The prompt 87 s after the page is opened** (the card's 13 MB
   by gzip fetched from this machine in it), `ls /bin | wc` on the
   serial line, the screen clicked and `rio` typed on the USB keyboard:
@@ -400,7 +400,7 @@ The live page (https://aryx.github.io/IX/m-ix.html), Chrome 151
 without a screen: the prompt after 115 s, rio's screen 23 s after it
 is typed, 3.4 million instructions a second. The author, in a
 browser of his own: "ok it works! But it is super slow as we
-expected." Next: stage 2 on `machine/` and `raspberry/` (the profile
+expected." Next: stage 2 on `machine/` and `machine/raspberry/` (the profile
 above), measured by `boot_bench.sh` and the page's test.
 
 2026-10-10, **stage 2 on mini-qemu, begun** (the author: "go, let's
@@ -408,10 +408,10 @@ make it faster"; "but let's try to keep the original working and
 simple code intact", "so do those optimization in a separated way if
 possible, behind a flag when possible", "like we usually do").
 
-- `raspberry/tests/boot_prof.sh` (new): node's profile of the boot,
+- `machine/raspberry/tests/boot_prof.sh` (new): node's profile of the boot,
   the functions' own time, then the JavaScript's lines that take the
   most, each with its text.
-- **No bounds checked in release** (`machine/dune`, `raspberry/dune`:
+- **No bounds checked in release** (`machine/dune`, `machine/raspberry/dune`:
   `-unsafe` under dune's release profile, what mini-pi and the website
   build; the tests are dune's default and keep them): the profile's
   lines had `caml_check_bound` at a tenth of the time. Under node 5.9
@@ -462,7 +462,7 @@ code intact"):
   (`Memory.direct`, `Framebuffer.direct`, `Board.frame_direct`, new;
   `MiniQemuWeb.copied` is the way of before), where a string of its
   megabyte made 20 times a second was a quarter of the page's time
-  (`raspberry/tests/page_alloc.py`, new: Chrome's profile and its
+  (`machine/raspberry/tests/page_alloc.py`, new: Chrome's profile and its
   sampling of allocations, which keeps what was collected); a frame's
   budget 14 ms, where 12 left a sixth of the time idle. 3.6 to 4.6 for
   the screen, then 4.9.
@@ -587,7 +587,7 @@ and in Chrome):
    `cursor_show`): 0.6 million. A move is given 15 times a second, 30
    with a button down: under rio each is 60,000 instructions (half
    of them rio's own, not looked at). `?input=usb`: the way of before.
-3. **memdraw's general loop by the host** (`raspberry/web/draw`:
+3. **memdraw's general loop by the host** (`machine/raspberry/web/draw`:
    `Hostdraw`). A menu of rio's was 20 million instructions, its
    place saved and put back by the loop that composes each pixel.
    That loop is now a file of its own in the kernel
@@ -598,7 +598,7 @@ and in Chrome):
    RAM: 1.9 million, and the same screens (`Boot_bench -nodraw`:
    three screens of rio's compared byte for byte).
 4. **The instructions translated to JavaScript**
-   (`raspberry/web/jit`: `Jit`, its .mli says how). Runs of ARM
+   (`machine/raspberry/web/jit`: `Jit`, its .mli says how). Runs of ARM
    reached often become functions of JavaScript's, on the
    emulator's own state; the interpreter runs everything else and is
    untouched; `Board.run` asks at each instruction (`Board.blocks`,
@@ -658,8 +658,8 @@ Checked:
   kernel of 2026-10-10 15:43 and the tree's, a session at a time
   (four at once on a busy machine, a session's last screens were
   taken before it had drawn them: 3 differed, none alone).
-- mini-ml compiles the 19 files of raspberry/ and the 78 of
-  kernels/ (`compile_ix.sh`); `dune build ./raspberry` (the default
+- mini-ml compiles the 19 files of machine/raspberry/ and the 78 of
+  kernels/ (`compile_ix.sh`); `dune build ./machine/raspberry` (the default
   profile).
 - Chrome without a screen (`MiniQemuWeb_test.py -game cameltry`: the
   prompt, a command, rio, the mouse moved, the cursor's shape, the
@@ -669,7 +669,7 @@ Checked:
   screen (`MiniQemuWeb_firefox.py`, new: the prompt after 29 s there, a
   command, rio waiting at 0.5 million instructions a second).
 - To try a build by hand before it is published:
-  `raspberry/tests/MiniQemuWeb_test.py -serve 8765`.
+  `machine/raspberry/tests/MiniQemuWeb_test.py -serve 8765`.
 - What the page's address may say (`?jit=0`, `?draw=kernel`,
   `?input=usb`, `?screen=whole`, `?show=N`, `?run=frames`, `?ips=N`,
   `?hot=N`, `?kernel=`, `&card=`): a table in `MiniQemuWeb.ml`'s
@@ -754,7 +754,7 @@ author to say which first):
    is not translated), about 10% blocks made again (1,459 put back).
 2 to 4 together: a frame shown perhaps 1.5 times cheaper; 1 is what
 could bring the game near the clock.
-`raspberry/tests/game_profile.sh` and `guest_profile.py` are how the
+`machine/raspberry/tests/game_profile.sh` and `guest_profile.py` are how the
 numbers above were made.
 `jit_check.sh` (the translator against the interpreter: the console,
 JIT_CHECK, cameltry in a window) and `jit_profile.sh` (node's profile
@@ -763,7 +763,7 @@ by function) are the night's, kept there too.
 2026-10-14: the page did not build since 571a997e (mini-9pi's images
 outside OCaml's heap): Memimage, the kernel's file that Hostdraw
 compiles for the host, asks the kernel's `Machine.Imag` and has a
-data's `keep`. `raspberry/web/draw/Machine` (new) is that module for
+data's `keep`. `machine/raspberry/web/draw/Machine` (new) is that module for
 the host: what the host makes is in OCaml's heap and never given
 back, as it draws only on the guest's images. Checked by Boot_bench
 with the web kernel of 2026-10-12: rio's menu opened and chosen, the

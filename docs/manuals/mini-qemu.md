@@ -1,6 +1,6 @@
 # mini-qemu: a user's manual
 
-mini-qemu (`raspberry/`, `machine/`) emulates a Raspberry Pi 1 (ARMv6,
+mini-qemu (`machine/raspberry/`, `machine/`) emulates a Raspberry Pi 1 (ARMv6,
 32-bit), a Raspberry Pi 2 (ARMv7, 32-bit, four cores) and a Raspberry
 Pi 4 (ARMv8, 64-bit, one to four cores). It
 understands the part of QEMU's command line that the Pi kernels'
@@ -163,7 +163,7 @@ usage and examples):
   kernel's lock first is up to the host's scheduler). This needs a
   mini-qemu built by OCaml 5:
 
-      opam exec --switch=5.5.1 -- dune build --build-dir _build5 --profile release ./raspberry/hosts/unix/Main.exe
+      opam exec --switch=5.5.1 -- dune build --build-dir _build5 --profile release ./machine/raspberry/hosts/unix/Main.exe
 
   or `./mini-pi -P mini-9pi2`, which does that build for you. A
   mini-qemu built by OCaml 4.14 says it cannot run the cores in
@@ -228,7 +228,7 @@ For example:
 
 Because mini-qemu and QEMU speak the same protocol, the same script
 drives both, and their screens can be compared byte for byte. That is
-how the graphics are tested: `raspberry/tests/graphics.py` for xv6,
+how the graphics are tested: `machine/raspberry/tests/graphics.py` for xv6,
 `kernels/9pi/tests/graphics.py` for rio, and `kernels/lib_machine/session.py
 --usb --screendump` for a typed session.
 
@@ -269,7 +269,7 @@ in [notes_performance.md](../notes/notes_performance.md).
 
 When a boot stops printing, is the kernel stuck in a loop, waiting for
 a device, or only slow? `-status N` prints a line on standard error
-every N seconds of the host's time (`raspberry/observe/Status.mli`);
+every N seconds of the host's time (`machine/raspberry/observe/Status.mli`);
 `-symbols ELF` names the PCs from the kernel's ELF. `mini-pi -v`
 passes both (`-status 2`), and also shows each build step's output
 and time (the first build of ocaml-light takes about 5 minutes, and it
@@ -338,7 +338,7 @@ Both show the last half second.
 writes the line each second on standard error (do not use it under a
 script that waits for a prompt: the line would come in between). The
 numbers are the emulator's, not the guest's, so a wedged kernel shows
-as a full dark column. `raspberry/tests/Monitor_strip.exe W out.ppm`
+as a full dark column. `machine/raspberry/tests/Monitor_strip.exe W out.ppm`
 draws the strip from made-up samples.
 
 [plan_monitor.md](../plans/plan_monitor.md) describes the rest: the

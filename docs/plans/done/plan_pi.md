@@ -1,4 +1,4 @@
-# Plan: mini-qemu, a Raspberry Pi emulator for 9pi and xv6's Pi kernels (`raspberry/`)
+# Plan: mini-qemu, a Raspberry Pi emulator for 9pi and xv6's Pi kernels (`machine/raspberry/`)
 
 Companions: [`notes_pi.md`](../tutorials/notes_pi.md), the tutorial
 (the SoC and its buses; ARM's privileged state: modes, banked
@@ -178,7 +178,7 @@ machine/ (extended)
   Mmu32.ml(i)              short descriptors, ARMv6 legacy (XP=0) and
                            ARMv7 (XP=1, TTBR0/TTBR1 split by TTBCR.N)
   Mmu64.ml(i)              4 KB granule, 39- and 48-bit VAs, ASIDs
-raspberry/                 library ix_raspberry; the mini-qemu executable
+machine/raspberry/                 library ix_raspberry; the mini-qemu executable
   Board.ml(i)              the boards: RAM, the bus's map, the cores,
                            QEMU's loader conventions
   Smp.ml(i)                cores interleaved, the exclusive monitor
@@ -538,7 +538,7 @@ own acceptance test under mini-qemu**: `test-xv6.py`, unchanged,
 run with `QEMU=mini-qemu`, boots, runs `usertests`, "ALL TESTS PASSED",
 in 2 min 9 s (QEMU 8.2: 22 s; the harness allows 300). The boot's
 console, to the shell's prompt, is byte for byte QEMU's
-(`raspberry/tests/xv6.sh`); the aborts usertests provokes print the
+(`machine/raspberry/tests/xv6.sh`); the aborts usertests provokes print the
 same addresses and status registers as under QEMU.
 
 What it took (a survey of the port first, 2026-09-25: its boot path,
@@ -554,7 +554,7 @@ hanging, read against QEMU 11.1's sources):
   writes monitor mode and counts on it staying SVC);
 - `Mmu32`: ARMv6's short descriptors, the legacy subpage format this
   kernel uses and the ARMv6 one, domains, the FSR's codes, a TLB;
-- `raspberry/`: `Board` (CP15, 512MB, QEMU's loader, the loop: a decode
+- `machine/raspberry/`: `Board` (CP15, 512MB, QEMU's loader, the loop: a decode
   cache by virtual address and privilege flushed with the TLB, aborts
   and undefined instructions as exceptions, the system timer's
   microsecond every 30 instructions), `Intc`, `Systimer`, `Pl011`,
@@ -569,7 +569,7 @@ hanging, read against QEMU 11.1's sources):
 needed nothing arm-pi1-bis had not. Its hard-float build has no VFP
 instruction in the kernel or the programs (the census said so,
 `census_xv6.txt`): VFP moves to phase C, for 9pi's programs.
-`raspberry/tests/xv6.sh` checks both boots against QEMU (`-u`: and
+`machine/raspberry/tests/xv6.sh` checks both boots against QEMU (`-u`: and
 both usertests).
 
 **Phase B done** (2026-09-25): the Pi1's graphics and USB keyboard.
@@ -577,7 +577,7 @@ xv6's own graphical test (`scripts/test_qemu_graphics.py`: a
 screen with pixels, more after typing "ls" by QMP, the command on the
 serial console), unchanged with `MAKEFLAGS=QEMU_ARM=mini-qemu`, **passes
 for arm-pi1-bis and arm-pi1**; and headless
-(`raspberry/tests/graphics.py`) both ports' serial output (the USB
+(`machine/raspberry/tests/graphics.py`) both ports' serial output (the USB
 devices enumerated, the typed command, its listing) and QMP
 screendumps before and after typing are **byte for byte QEMU's**.
 
@@ -602,7 +602,7 @@ screendumps before and after typing are **byte for byte QEMU's**.
 mini-qemu as under QEMU**: run as principia's `mkfile-target-pi`
 runs it (`-device loader` at 0x8000, the SD card image, `-serial null
 -serial mon:stdio`: the mini UART the console), it reaches rc's prompt
-and a session of commands (`raspberry/tests/9pi.py`: ls, cat, wc, a
+and a session of commands (`machine/raspberry/tests/9pi.py`: ls, cat, wc, a
 pipe, the card's control file, a file written to the card and read
 back, a floating point program) prints **byte for byte QEMU's
 console**, the program's death included (5c's code is FPA, which 9pi
@@ -615,7 +615,7 @@ on both). A survey first (2026-09-25; principia's own notes,
   FPSCR, FPEXC; `vldr`/`vstr` of the double registers), granted by
   CPACR, FPEXC.EN required but for the control registers (the lazy
   switch's trap).
-- `raspberry/`: `Miniuart` (QEMU's AUX), `Sdhost` (the Arasan
+- `machine/raspberry/`: `Miniuart` (QEMU's AUX), `Sdhost` (the Arasan
   controller and QEMU's SD card: its CID, a standard capacity CSD, OCR
   80ffff00, RCA 4567, version word 0x2402), `Dma` (control blocks run
   at once, IRQ 16 + channel), FIQ in `Intc` (USB's, line 9), the
@@ -637,7 +637,7 @@ on it.
 **Phase G, G1-G3 done; G4 under way** (2026-09-25): **xv6 arm64-pi4
 boots under mini-qemu on one core**, its console to the shell's prompt
 the same as QEMU 11.1's raspi4b (less its other cores' "hart N
-starting"; `raspberry/tests/xv6.sh arm64-pi4`), and `ls` and the
+starting"; `machine/raspberry/tests/xv6.sh arm64-pi4`), and `ls` and the
 programs run. usertests' faults are reported as QEMU reports them
 (MAXVAplus's 64: the same ESR, with the fault's level, FAR and ELR).
 
@@ -654,7 +654,7 @@ programs run. usertests' faults are reported as QEMU reports them
 - machine/'s `Mmu64`: the 4 KB granule, TTBR0/TTBR1 by T0SZ/T1SZ,
   levels 0-3, blocks and pages, AP/UXN/PXN, the access flag, the fault
   codes with their level; a TLB as Mmu32's.
-- `raspberry/`: `Gic` (the GIC-400, one core's view), `Pi4` (the board:
+- `machine/raspberry/`: `Gic` (the GIC-400, one core's view), `Pi4` (the board:
   RAM from 0, the PL011 at 0xfe201000 on SPI 153, GPIO, the GIC, the
   generic timer's CNTV and CNTP at 62.5 MHz on PPIs 27 and 30, QEMU's
   ELF loading at EL3), `Main`: `-M raspi4b`, `-m`, `-smp 1`, `-cpu`,
@@ -677,7 +677,7 @@ would reduce the tests for the pi ... maybe lowering some test
 constants". The constant is xv6's PHYSTOP: both the boot (kinit) and
 every usertests run (countfree, before and after its tests, even for
 one) touch each page of it with byte loops, 21s and 70s at 128MB. So
-`raspberry/tests/xv6_pi4.py` builds a copy of the kernel with 4MB (in
+`machine/raspberry/tests/xv6_pi4.py` builds a copy of the kernel with 4MB (in
 a mirror of ~/xv6, which stays untouched) and runs its boot and 16 of
 usertests' tests one by one (`usertests NAME`, about 4s each) under
 QEMU and mini-qemu in parallel, each test's output byte for byte the
@@ -758,7 +758,7 @@ principia's graphical `mk run` (a USB keyboard; headless here, QMP on
 a Unix socket), 9pi draws its "Plan 9 Console" in the framebuffer; the
 boot's screen, and the screens after `ls /` and `echo hi` typed by
 QMP's send-key, are **byte for byte QEMU's**, and so is the console
-(`raspberry/tests/9pi_graphics.py`, in `make test-pi`).
+(`machine/raspberry/tests/9pi_graphics.py`, in `make test-pi`).
 
 The one difference before: `usb/hub... usb/kb... kb: exiting`. Plan 9's
 keyboard driver reads the keyboard's **interrupt endpoint** (1);

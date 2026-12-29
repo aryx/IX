@@ -13,7 +13,8 @@
 ;             system calls), Proc9 (another process's /proc, for a
 ;             debugger), Host (Host_calls by Unix)
 ; compat/ (the printer of an instruction) and tests/ have their own
-; stanzas and are not of the folders.
+; stanzas and are not of the folders; nor is raspberry/, mini-qemu: a
+; library over this one, the Raspberry Pi's devices around these CPUs.
 (include_subdirs unqualified)
 
 (library

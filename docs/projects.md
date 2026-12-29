@@ -194,7 +194,7 @@ globals) is not told apart by piece.
   it, its output the original's byte for byte (`builder/`, `shell/`,
   `editors/`, `assembler/`, `linker/`, `languages/`, `database/`,
   `version_control/`, `utilities/`, `windows/`, `machine/`,
-  `raspberry/`); and, under the same name scheme, larger programs
+  `machine/raspberry/`); and, under the same name scheme, larger programs
   that are twins of what one sees and uses, not of a source
   (`apps/`, `browsers/`, `games/`, `typesetting/`, `networking/`), and
   the systems of `kernels/`.
@@ -216,7 +216,7 @@ of our own, designed to teach, whose guest code ix writes itself:
 
 |                      | CPU, user mode                        | machine, with devices, for a kernel |
 |----------------------|---------------------------------------|-------------------------------------|
-| real ARM, faithful   | mini-5i (`machine/`: arm32, arm64)    | mini-qemu (`raspberry/`: the Pi1, the Pi2, the Pi4; `./mini-pi`) |
+| real ARM, faithful   | mini-5i (`machine/`: arm32, arm64)    | mini-qemu (`machine/raspberry/`: the Pi1, the Pi2, the Pi4; `./mini-pi`) |
 | our own, free        | tiny-cpu (`TinyCPU.ml`, `TinyMachineCPU.ml`) | tiny-machine (`TinyMachineMain.ml`; `./tiny-machine tiny-kernel`, `t6`, `v0`) |
 
 Each machine, with what makes its guest code and what runs on it:

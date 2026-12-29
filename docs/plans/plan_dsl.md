@@ -45,7 +45,7 @@ A DSL earns its place in IX only if it passes three tests.
 | TinyCPU encoding | `tiny/TinyLibMachine.ml` already holds encode, decode and print together (old: `TinyMachineISA.ml`, 141 lines) | about 150 | 1 |
 | byte layouts | about 160 `.ml` files read or write bytes by hand: 9P (`lib_networking/9p/P9.ml`, `kernels/9pi/files/P9.ml`, `kernels/9pi/devices/sys/Devmnt.ml`), a.out and ELF, FAT, TCP/IP, USB descriptors, image headers, the doom WAD | spread out | 2 (read and write) |
 | parsers written by hand | `browsers/javascript/parsing/Js_parse.ml` 862, `tiny/TinyML/Parser.ml` 643, `tiny/TinyC/Parser.ml` 530, `languages/dotnet/csc/Csc_parser.ml` 435, `assembler/Parser_asm.ml` 349, `languages/smalltalk/compiler/St_parse.ml` 326, `shell/Parser.ml` 251 | about 3,400 | 1, but the grammar is hidden in the code |
-| device registers | `raspberry/boards/Board.ml` 1010, `Emmc`, `Usbdwc`, `Devaudio`, tiny-machine's devices | to measure | 2 (the driver and the emulated device) |
+| device registers | `machine/raspberry/boards/Board.ml` 1010, `Emmc`, `Usbdwc`, `Devaudio`, tiny-machine's devices | to measure | 2 (the driver and the emulated device) |
 
 IX already has `generators/lex` and `generators/yacc`, and m-ix already
 uses `.mll` and `.mly` files for C, ML, Tiger, SQL and acid.
@@ -155,7 +155,7 @@ approach pays off in IX.
 
 | candidate | where | why it might pay | expected gain |
 |---|---|---|---|
-| device register tables, like ARM's SVD files | `raspberry/boards/Board.ml`, `Emmc`, `Usbdwc`, `Devaudio`, tiny-machine's devices | offsets, fields and access modes written once, for the driver and for the emulated device | modest |
+| device register tables, like ARM's SVD files | `machine/raspberry/boards/Board.ml`, `Emmc`, `Usbdwc`, `Devaudio`, tiny-machine's devices | offsets, fields and access modes written once, for the driver and for the emulated device | modest |
 | more Datalog | mk's and tiny-build's dependency closure, the linker's reachable symbols, a VCS merge base | the engine is already in IX, and a merge base is a two-rule program | small in lines, larger in clarity |
 | BURG-style instruction selection | mini-cc's backend, TinyC's and TinyML's lowering | tree patterns with costs replace hand-ordered `match` cases | only if a backend grows (arm64, more peepholes) |
 | one stack machine for tiny-cc and tiny-ml | `tiny/TinyC/Machine.ml` 472 and `tiny/TinyML/Machine.ml` 573: two stack machines turned into the same CPU's assembly, each with its stack slots in registers | tiny-cc's `Lower` would emit tiny-ml's `ir`; one `Machine` left | 300 to 400 lines, if their differences (C's variables in registers, ML's value stack for the collector) fit one `ir`; to measure by reading both side by side |

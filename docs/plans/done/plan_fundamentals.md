@@ -36,7 +36,7 @@ to restrict what users can do ... and definitely not bypass secure
 mechanism put in place by the kernel"): Board.user_may(), CP15 in user
 mode an undefined instruction but for the barriers and the thread
 registers (and the board's host calls, which check the asking mode);
-raspberry/tests/User_cp15.ml, a make test job. ix's user code used
+machine/raspberry/tests/User_cp15.ml, a make test job. ix's user code used
 none: make self-quick under mini-9pi as before. Then 1 (2026-12-06;
 the author: "yes let's do the shared text one"): a text's pages read
 only, a store into them the program's trap (Fault.map_seg()), and a
@@ -125,7 +125,7 @@ where LaTeX may leave a sheet blank).
    a write the program's trap; the debugger's breakpoints go through
    /proc/n/mem (Usermem), which can copy the page. About 15-30 lines.
 2. **(done)** **mini-qemu's 32-bit boards: user mode runs CP15's MCR/MRC.**
-   `Board.coproc` and `mcr` (raspberry/boards/Board.ml) do not check
+   `Board.coproc` and `mcr` (machine/raspberry/boards/Board.ml) do not check
    the mode: a user program can turn the MMU off or set DACR to
    manager, which bypasses every check of Mmu32. The rest checks
    privilege (Arm32's CPSR, CPS, VFP; Arm64's system registers by

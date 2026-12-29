@@ -290,7 +290,7 @@ lines, and `-net-lose n` is the button.
 
 So one file does three jobs: the kernel's stack, the host's test of
 it, and the other end of the wire. mini-qemu needed a separate
-program for that last job (`raspberry/Usernet.ml`), written against
+program for that last job (`machine/raspberry/Usernet.ml`), written against
 the kernel's stack and not with it.
 
 ### Time
@@ -321,7 +321,7 @@ leaves out:
 | the program's library | `lib_networking/tcp` 143 (with names by DNS), `http` 889 | none: a request is a name, an answer the file |
 | secrecy | `lib_networking/tls` 931, `lib_crypto` 1,485 | none |
 | the program | `Curl` 137; `browsers/lynx` and `netscape` for a picture | `get`, about 20 lines; `wiki`, about 40 |
-| the other end, in the emulator | `raspberry/Usernet` 254, a second small stack | the peer: `TinyNetwork.ml` again, and about 40 lines |
+| the other end, in the emulator | `machine/raspberry/Usernet` 254, a second small stack | the peer: `TinyNetwork.ml` again, and about 40 lines |
 
 About 5,500 lines for m-ix with https, 3,100 without (the table's
 sum, the tests not counted). The tiny one I guessed at 600. Measured

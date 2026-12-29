@@ -106,7 +106,7 @@ FAT), mini-git's index and packs, mini-chidb's pages.
   `kernels/lib_machine`'s own `Machine.le32`), `tiny/`'s (one file each),
   `lib_core/system/Unix` (below `commons`). Left, within reach:
   `lib_graphics/Display`, `machine/Plan9`, `machine/Elf`,
-  `raspberry/Usernet`, about 15 lines. So `Binary` doesn't pay in lines;
+  `machine/raspberry/Usernet`, about 15 lines. So `Binary` doesn't pay in lines;
   what it gives is the 31-bit rule said once.
 - **The linker's** (the author, 2026-10-05: "lots of place dealing
   with little/big endian in the linker and 8, 16, 32, 64 int output,

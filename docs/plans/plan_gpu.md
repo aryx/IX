@@ -1,4 +1,4 @@
-# Plan: the 3D playground on mini-9pi, and TinyVirtuaRacing fast on the Pi1 by its 3D processor: `Playground3d` as 2D shapes, with a depth for each pixel, then by the processor; a 2D platform on the processor (`lib_playground/`, `lib_graphics/`, `kernels/9pi/`, `raspberry/`)
+# Plan: the 3D playground on mini-9pi, and TinyVirtuaRacing fast on the Pi1 by its 3D processor: `Playground3d` as 2D shapes, with a depth for each pixel, then by the processor; a 2D platform on the processor (`lib_playground/`, `lib_graphics/`, `kernels/9pi/`, `machine/raspberry/`)
 
 The author (2026-10-08): "do the Pi1 and Pi4 GPU have 3d
 capabilities?"; then: "would it be possible to get the ~/playground
@@ -295,7 +295,7 @@ stage 4):
 - **QEMU**: `hw/arm/bcm2835_peripherals.c` has
   `create_unimp(s, &s->v3d, "bcm2835-v3d", V3D_OFFSET, 0x1000)`: a
   name, reads of zero. Its mailbox answers none of the tags above. And
-  **mini-pi** (`raspberry/`): no file names v3d; its mailbox answers
+  **mini-pi** (`machine/raspberry/`): no file names v3d; its mailbox answers
   28 tags, none of these.
 - **ix**: no file of `kernels/` names v3d. The screen is 640 by 480,
   16 bits (`Swconsole`).

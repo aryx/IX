@@ -259,7 +259,7 @@
  * This machine is not a real board, so it lacks what mini-qemu gains by
  * being like one. No kernel written for another machine runs here,
  * whereas mini-qemu boots xv6's Pi ports and principia's 9pi unchanged,
- * and their output is checked against QEMU's (raspberry/tests/xv6.sh,
+ * and their output is checked against QEMU's (machine/raspberry/tests/xv6.sh,
  * 9pi.py). What a kernel learns here about
  * devices does not carry over to real ones either: there is no SD
  * card's protocol, no DMA controller, no interrupt controller of its
@@ -281,7 +281,7 @@
  * the halt, so a graphical session is a test whose result is a file,
  * the same on every run. mini-qemu's sessions are driven from outside,
  * through QMP's input-send-event and screendump, by a script that
- * sleeps between them (raspberry/tests/9pi_graphics.py).
+ * sleeps between them (machine/raspberry/tests/9pi_graphics.py).
  *
  * archi:
  * The machine itself is in TinyMachineDevices.ml (the control

@@ -1056,11 +1056,11 @@ tests as each analysis is written.
   should run both on pi1 and pi4. what is in lib_machine/pi4 is meant
   only for pi4 I think"). No mkfile is read: every unit is taken to run
   on the Pi 1 too, except those named in a file of the units meant for
-  64 bits only: `kernels/lib_machine/pi4/`, and for now `raspberry/`
+  64 bits only: `kernels/lib_machine/pi4/`, and for now `machine/raspberry/`
   (mini-qemu) and `machine/` (mini-5i, mini-7i), which run on the
-  author's arm64 machine (the author: "let's skip raspberry/ too then
+  author's arm64 machine (the author: "let's skip machine/raspberry/ too then
   and machine/ for now since yes we are mostly running this code from
-  this machine (an arm64)"). So `raspberry/boards/Pi4.ml`'s 29 literals
+  this machine (an arm64)"). So `machine/raspberry/boards/Pi4.ml`'s 29 literals
   are not reported.
 
 ## Open questions

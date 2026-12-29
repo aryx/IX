@@ -7,7 +7,7 @@
  * argument its address, an int its value *)
 external syscall : int -> Obj.t array -> int = "unix_syscall"
 
-(* the device's, as raspberry/accel/Tinycpu.ml has them: its size, where
+(* the device's, as machine/raspberry/accel/Tinycpu.ml has them: its size, where
  * its memory starts, the control page's words, its magic ("tcpu") *)
 let size = 0x10100000
 let memory_at = 0x100000

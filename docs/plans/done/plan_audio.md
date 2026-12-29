@@ -1,4 +1,4 @@
-# Plan: sound on mini-9pi: `/dev/audio` on the Pi's own jack, a synthesizer in OCaml, the games' sounds, `.mod` `.mid` `.mp3` played, a studio (`kernels/9pi/devices/audio/`, `raspberry/`, `lib_audio/`)
+# Plan: sound on mini-9pi: `/dev/audio` on the Pi's own jack, a synthesizer in OCaml, the games' sounds, `.mod` `.mid` `.mp3` played, a studio (`kernels/9pi/devices/audio/`, `machine/raspberry/`, `lib_audio/`)
 
 The author (2026-10-07), of [`plan_playground.md`](plan_playground.md)'s
 question on Tetris's sound: "does the pi1 and pi4 have an audio device?
@@ -57,7 +57,7 @@ lines, and it is on both boards. The author has a Pi1, a Pi2, a Pi4.
   driver moves its words polled, and says principia uses DMA there).
   The GPIO's functions are set somewhere for the UART and the card: to
   find.
-- **mini-qemu** (`raspberry/`): no PWM, no clock manager's PWM clock;
+- **mini-qemu** (`machine/raspberry/`): no PWM, no clock manager's PWM clock;
   the GPIO is registers that remember. It has the DMA controller
   (`Dma`), whose transfers are immediate: "the DREQ pacing [is] not
   modelled". A sound is exactly what paces.
@@ -149,7 +149,7 @@ What they change, beyond more files copied:
 2. **Plan 9's interface as it is**: `/dev/audio` (written: 16 bits,
    two channels, 44,100) and `/dev/volume`. A WAV's samples copied to
    it play; nothing in it knows the playground.
-3. **mini-qemu first**: the PWM and its clock in `raspberry/`, the DMA
+3. **mini-qemu first**: the PWM and its clock in `machine/raspberry/`, the DMA
    paced by the PWM's request, and two places for the samples: a WAV
    file (an option of the command line: what a test compares, no SDL),
    and SDL's audio device where the window is SDL's. Then the real
@@ -421,12 +421,12 @@ to say.
 2026-10-11, **stage 2 done** (the author: "let's commit and move
 forward!"). mini-qemu's Pi 1 has the jack:
 
-- `raspberry/Pwm` (new): the PWM's registers, its FIFO of 8 words, the
+- `machine/raspberry/Pwm` (new): the PWM's registers, its FIFO of 8 words, the
   two channels by turns, and the clock manager's two registers for it
   (source and divisor: the rate is the clock over the range). A
   sample is its word over its range, as 16 bits; it does not draw the
   pulses.
-- `raspberry/Dma`: a block to a peripheral that asks (DEST_DREQ, a
+- `machine/raspberry/Dma`: a block to a peripheral that asks (DEST_DREQ, a
   PERMAP said by `Dma.pace`) is no longer moved at once: its words
   are `Dma.pull`'s, the channel active to its last, then its
   interrupt and the next block. `Board` moves the PWM's time with the
@@ -446,22 +446,22 @@ forward!"). mini-qemu's Pi 1 has the jack:
   45 (left) and 40 on the A+ and after, 41 (left) and 40 on the Pi 4,
   all alternate function 0; the rate of a range of 5,669 is
   44,099.49.
-- The check: `raspberry/tests/pwm/tone.c`, bare-metal, by mini-cc
+- The check: `machine/raspberry/tests/pwm/tone.c`, bare-metal, by mini-cc
   (over step 0's start): a tenth of a second of square wave written
   to the FIFO by hand, then one of sawtooth by DMA, each timed by the
   board's clock: **100 ms and 100 ms**; the WAV has the 4,410 periods
   of each, the right ear upside down in the first.
-  `raspberry/tests/pwm.sh` holds the two lines and the WAV's MD5.
+  `machine/raspberry/tests/pwm.sh` holds the two lines and the WAV's MD5.
 - One thing found: time passes a batch of 4,096 instructions at a
   time (136 microseconds: 12 words), and the FIFO is 8: a guest
   writing by hand could not keep up (151 ms for the 100). The PWM now
   ends the batch when the guest finds the FIFO full.
 
-Checked too: xv6's boot as under QEMU (`raspberry/tests/xv6.sh
+Checked too: xv6's boot as under QEMU (`machine/raspberry/tests/xv6.sh
 arm-pi1-bis`), mini-9pi's boot to its banner, with the changed `Dma`.
 Not run: `make -C kernels/9pi check` (principia's kernel reads its
 card by DMA: that path is the old one, a block moved at once, but it
-was not run); the page (`raspberry/web`) built, not opened. Not
+was not run); the page (`machine/raspberry/web`) built, not opened. Not
 heard: the SDL queue was run (no error, with a card and with SDL's
 dummy driver), by nobody with ears. Not done: the Pi 4's board
 (stage 7); the pins' function looked at; `pwm.sh` in `make test` (it

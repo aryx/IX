@@ -102,7 +102,7 @@ ENC encoder/codegen dropped or misplaced information, LOGIC plain logic
 | C50 mini-asm List.map over 278k lines | ML | assembler Lexer_asm.preprocess | List.map over file lines: a frame per line | singularity images.s; rev_map | INTER: List.map on input-sized list | STACK |
 | C51 mini-git repack loses annotated tag | ML | version_control Packer | object walk missed a kind (tag objects); loose objects then deleted | git fsck; fixed | NO (missing case in graph walk); SYN weak: match on object kind lacking Tag | LOGIC |
 | C52 Docker-only compile_ix failures | test | - | moved paths | - | - | (infra) |
-| C53 framebuffer red/blue swapped | ML | raspberry/video/Framebuffer.ml, Sdl_display | pixel format bit layout | QMP dump vs QEMU | DYN | HW |
+| C53 framebuffer red/blue swapped | ML | machine/raspberry/video/Framebuffer.ml, Sdl_display | pixel format bit layout | QMP dump vs QEMU | DYN | HW |
 | C54 int literal too large silently wraps | ML compiler | mini-ml lexer | literal is host int, truncated to target width without error | Lehmer 2^31-1, Tetris died; not fixed (later fixed via Fold D?) | NUM/SYN: int literal ≥ 2^30 in code built for arm | INTW |
 | C55 arm int / 0 segfault | C/runtime | mini-ml arm, libc divide | division by zero not checked before libc routine | with C54; not fixed | NUM: divisor possibly 0 | SEM |
 | C56 kernel ticks undercounted | ML kernel | Main.devices | counts one tick per poll instead of elapsed time | Tetris slow; timer microseconds | NO | LOGIC |

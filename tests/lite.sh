@@ -444,7 +444,7 @@ job "lib_crypto: the vectors, by OCaml" sh_ '_build/default/lib_crypto/tests/Vec
 job "mini-git: objects against git's" version_control/tests/objects.sh
 job "mini-git: git9's tests" version_control/tests/git9_tests.sh
 job "mini-git: clone, fetch, push against git's servers" version_control/tests/net.sh
-job "mini-qemu's Pi 1: user mode may not write CP15 (turn the MMU off), only its barriers and thread register" _build/default/raspberry/tests/User_cp15.exe
+job "mini-qemu's Pi 1: user mode may not write CP15 (turn the MMU off), only its barriers and thread register" _build/default/machine/raspberry/tests/User_cp15.exe
 job "mini-5i: decoders, random blocks" sh_ 'machine/tests/decode_check.py && machine/tests/decode_check.py -64 && machine/tests/random_blocks.py 300 30 && machine/tests/random_blocks.py -64 300 30 && machine/tests/random_blocks.py -vfp 100 30'
 
 family "mini-ml code runs as OCaml's" reference
@@ -470,7 +470,7 @@ else skip "mini-ml on arm: the runtime from C" "no qemu-arm"; fi
 # a line a group, named by what it compiles (-v: a failing file's error
 # in the log, the part's lines)
 compiles() { languages/ml/tests/compile_ix.sh -v "$@" | tee /dev/stderr | tail -1 | grep -q '^\([1-9][0-9]*\) of \1 compile'; }
-for d in lib_core assembler linker languages/c languages/ml languages/scheme languages/prolog languages/datalog languages/forth languages/dotnet languages/tiger "languages/pascal lib_terminal" generators database builder shell editors machine raspberry version_control kernels; do
+for d in lib_core assembler linker languages/c languages/ml languages/scheme languages/prolog languages/datalog languages/forth languages/dotnet languages/tiger "languages/pascal lib_terminal" generators database builder shell editors machine version_control kernels; do
   case $d in
     lib_core) group shared; family "mini-ml compiles lib_core" build;;
     *) group m-ix; family "mini-ml compiles m-ix" build;;

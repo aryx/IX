@@ -29,8 +29,8 @@
 % design:
 % Every unit is taken to run on the Pi 1 too, but those of wide_dir (the
 % author: "assume all of it should run both on pi1 and pi4. what is in
-% lib_machine/pi4 is meant only for pi4"; raspberry/ and machine/ run on
-% the author's arm64 for now). A function only reached under a test of
+% lib_machine/pi4 is meant only for pi4"; machine/, mini-qemu's
+% raspberry/ in it, runs on the author's arm64 for now). A function only reached under a test of
 % Sys.int_size (Poly1305's mac_limbs, Chacha20's block_wide) is not
 % reported: narrow(F) is what the other calls reach. What a value is
 % used for is not looked at (Delta's gear hash, 32-bit constants tested
@@ -50,7 +50,6 @@
 wide_dir('kernels/lib_machine/pi4').
 % (mini-9pi's arm64 registers, its arm build's syscalls/arm instead)
 wide_dir('kernels/9pi/syscalls/arm64').
-wide_dir(raspberry).
 wide_dir(machine).
 wide_unit(U) :- unit_dir(U, D), wide_dir(D).
 

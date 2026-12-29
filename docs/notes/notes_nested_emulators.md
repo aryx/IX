@@ -17,7 +17,7 @@ machine (an Ampere Altra, arm64, which also runs arm32 programs).
 ## The stack
 
     Linux or macOS
-      mini-qemu (raspberry/), a Raspberry Pi in OCaml      or QEMU, or a real Pi
+      mini-qemu (machine/raspberry/), a Raspberry Pi in OCaml      or QEMU, or a real Pi
         mini-9pi (kernels/9pi/), m-IX's Plan 9 kernel
           tiny-machine, built by mini-ml for Plan 9        (tiny/TinyMachine/hosts/mix/)
             tiny-kernel, t-IX
@@ -40,7 +40,7 @@ and runs one instruction of the level above at a time.
 
 | level | the machine | its CPU | the code that runs the CPU | built by |
 |---|---|---|---|---|
-| m-IX | mini-qemu | ARM (a Pi 1's ARMv6, a Pi 2's ARMv7) | `raspberry/` (Board.turn, Arm32_fast) | dune, for the host |
+| m-IX | mini-qemu | ARM (a Pi 1's ARMv6, a Pi 2's ARMv7) | `machine/raspberry/` (Board.turn, Arm32_fast) | dune, for the host |
 | t-IX | tiny-machine | tiny-cpu, a RISC of ix's own | TinyMachineCPU, TinyMachineDevices | dune for the host; mini-ml for Linux arm32 or Plan 9 |
 | u-IX | micro-machine | micro-cpu, a stack machine | micro/machine/Machine.ml | dune for the host; tiny-ml for t-IX |
 
@@ -81,7 +81,7 @@ There are two ways out, and ix uses both:
 mini-qemu is still an interpreter of ARM32, 5 to 6.5 times slower
 than QEMU, but it can run tiny-cpu itself for tiny-machine:
 
-- `/dev/tinycpu` (`mini-qemu -tinycpu`, `raspberry/accel/Tinycpu`): a
+- `/dev/tinycpu` (`mini-qemu -tinycpu`, `machine/raspberry/accel/Tinycpu`): a
   device of mini-qemu's, a control page then tiny-machine's 256 MB. A
   store to its run word runs TinyMachineCPU natively, in OCaml on the
   host, for k instructions in a stretch's window, through the same

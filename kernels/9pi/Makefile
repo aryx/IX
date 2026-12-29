@@ -33,7 +33,7 @@
 #                   qemu-sd.img: its FAT, served by dossrv, is the root,
 #                   and its writes are kept in memory (snapshot=on).
 #   make run-principia, make qemu-principia   run it
-#   make check      runs stage C's session (raspberry/tests/9pi.py's,
+#   make check      runs stage C's session (machine/raspberry/tests/9pi.py's,
 #                   typed at the boot's rc: tests/session-c.cmds) under
 #                   mini-qemu and QEMU, and compares the console with
 #                   tests/session-c. That is the C 9pi's console under
@@ -52,7 +52,7 @@
 #                   after the USB mouse moved, under mini-qemu and QEMU,
 #                   against mini-9pi's pixels (tests/screen*-mini.ppm.gz).
 #                   Then it checks rio: tests/graphics.py runs the steps
-#                   of raspberry/tests/9pi_graphics.py with the USB
+#                   of machine/raspberry/tests/9pi_graphics.py with the USB
 #                   keyboard and mouse (the console, rio started, its
 #                   menu, a window swept out, a command in it). Every
 #                   screen must be mini-9pi's (tests/rio-mini.md5) and
@@ -577,7 +577,7 @@ check-audio-play: ix card
 # instruction costs and memory does not. Reaching rc's prompt under
 # mini-qemu took 386 million instructions with ix-usb, 244 with
 # WEB=1's moves, and 125 with these settings too, by ocaml-light
-# (raspberry/tests/boot_bench.sh). It is built by ix's tools as the
+# (machine/raspberry/tests/boot_bench.sh). It is built by ix's tools as the
 # other kernels are (mkkernel's WEB=1: web/l.s, shim.c's memmove and
 # memset, the young generation's size); WEB_GC is for make ix-web
 # COMPILER=light, ocaml-light's, where the old generation's 400% is
@@ -1307,7 +1307,7 @@ ifdef WEB_CARD
 CARD = $(BUILD)/card-web.img
 CARD_FS = $(BUILD)/card-web-fs.img
 CARD_KERNELS =
-# (the page is the proxy: boot.rc's https_proxy, raspberry/hosts/web)
+# (the page is the proxy: boot.rc's https_proxy, machine/raspberry/hosts/web)
 CARD_PROXY = proxy.txt=conf/proxy.txt
 CARD_games := $(filter-out quake=% virtua=%,$(CARD_games))
 CARD_QUAKE =

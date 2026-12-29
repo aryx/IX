@@ -12,7 +12,7 @@ mini-9pi is a twin: for every behavior there is an answer, the C 9pi's.
 So the first move for any doubt is not to reason about what Plan 9
 "should" print but to ask it. A small script boots the C kernel under
 QEMU, types a file of commands at rc's prompt, and saves the console
-(the scratchpad's c9pi.py, cut from raspberry/tests/9pi.py: its SESSION
+(the scratchpad's c9pi.py, cut from machine/raspberry/tests/9pi.py: its SESSION
 read from argv[1], its output written to argv[2]); session.py
 --lines does the same for mini-9pi. Then diff:
 
@@ -172,7 +172,7 @@ stacks from 16KB to 64KB: same crash, same address. Not an overflow
 of each USB transfer (Usbdwc.debug) showed the last transfer before the
 crash: a control read of 4096 bytes, the size of the DMA page. Another
 hypothesis (the DMA writing past its page), checked in the emulator's
-source (raspberry/usb/Dwc2.ml writes the device's bytes only): out.
+source (machine/raspberry/usb/Dwc2.ml writes the device's bytes only): out.
 
 **A theory that explained too much.** Reading kernels/lib_machine's runtime.c,
 I found what looked like a latent bug (after a return to user mode from

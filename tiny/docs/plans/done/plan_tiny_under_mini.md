@@ -24,7 +24,7 @@ then in a rio window. With `micro/docs/plans/done/plan_micro_under_tiny.md`
 2026-12-09: u-IX inside t-IX, inside m-IX, inside Linux or macOS:
 
     Linux or macOS
-      mini-qemu (raspberry/), a Raspberry Pi in OCaml
+      mini-qemu (machine/raspberry/), a Raspberry Pi in OCaml
         mini-9pi (kernels/9pi/), m-IX's Plan 9 kernel
           tiny-machine, built by mini-ml for Plan 9
             tiny-kernel, t-IX

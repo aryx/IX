@@ -8,13 +8,13 @@
       name: 'Where the counts come from',
       bones: [
         { at: '../machine/', role: 'mini-5i -prof: every instruction counted' },
-        { at: '../raspberry/', role: 'mini-qemu -prof: a whole system, sampled' },
+        { at: '../machine/raspberry/', role: 'mini-qemu -prof: a whole system, sampled' },
         { at: 'misc/', role: 'mini-prof and mini-stats' },
         { at: '../tiny/TinyProfiler.ml', role: 'its tiny twin' },
       ],
       joints: [
         { from: '../machine/', to: 'misc/', say: 'a profile' },
-        { from: '../raspberry/', to: 'misc/', say: 'a profile' },
+        { from: '../machine/raspberry/', to: 'misc/', say: 'a profile' },
         { from: '../tiny/TinyProfiler.ml', to: 'misc/', say: 'the essentials of' },
       ],
     },

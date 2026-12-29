@@ -391,7 +391,7 @@ external font_base : unit -> int = "font_base"
  * asked by the mailbox's property tags; the emulators answer 50 MHz
  * for 1. *)
 external clock_rate : int -> int = "clock_rate"
-(* where mini-qemu's Tinycpu is (raspberry/accel/Tinycpu.mli), its
+(* where mini-qemu's Tinycpu is (machine/raspberry/accel/Tinycpu.mli), its
  * physical address, or 0 when the board has none (a Pi, QEMU) *)
 external tinycpu_base : unit -> int = "tinycpu_base"
 (* What the board says of its processor now, or 0 when it does not say

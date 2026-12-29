@@ -22,7 +22,7 @@ local env_color = '#e173eb';
     'languages/': '#d07020', 'generators/': '#d07020', 'assembler/': '#d07020',
     'linker/': '#d07020', 'builder/': '#d07020', 'analyzers/': '#c08030',
     'debuggers/': '#c08030', 'profilers/': '#c08030',
-    'kernels/': '#c03030', 'raspberry/': '#a02860', 'machine/': '#a02860',
+    'kernels/': '#c03030', 'machine/raspberry/': '#a02860', 'machine/': '#a02860',
     'shell/': '#30a050', 'editors/': '#30a050', 'utilities/': '#30a050',
     'typesetting/': '#30a050', 'version_control/': '#30a050', 'database/': '#30a050',
     'windows/': '#40b070', 'browsers/': '#40b070', 'apps/': '#40b070',
@@ -36,7 +36,7 @@ local env_color = '#e173eb';
     {
       name: 'm-IX, layer on layer',
       bones: [
-        { at: 'raspberry/', role: 'mini-qemu: the Pi, emulated' },
+        { at: 'machine/raspberry/', role: 'mini-qemu: the Pi, emulated' },
         { at: 'kernels/', role: 'the kernels: mini-9pi, mini-xv6, and others after them' },
         { at: 'lib_core/', role: 'what every program is written with, and mini-ml\'s libc' },
         { at: 'lib_graphics/', role: 'the graphics stack: images, fonts, the display' },
@@ -47,7 +47,7 @@ local env_color = '#e173eb';
         { at: 'languages/', role: 'the compilers that build it all, mini-ml first' },
       ],
       joints: [
-        { from: 'kernels/', to: 'raspberry/', say: 'runs on' },
+        { from: 'kernels/', to: 'machine/raspberry/', say: 'runs on' },
         { from: 'lib_core/', to: 'kernels/', say: 'system calls' },
         { from: 'lib_graphics/', to: 'lib_core/', say: 'stands on' },
         { from: 'windows/', to: 'lib_graphics/', say: 'draws with' },
@@ -76,14 +76,14 @@ local env_color = '#e173eb';
     {
       name: 'A computer, booted',
       bones: [
-        { at: 'raspberry/', role: 'mini-qemu: a Raspberry Pi 1 and 4, devices and all' },
+        { at: 'machine/raspberry/', role: 'mini-qemu: a Raspberry Pi 1 and 4, devices and all' },
         { at: 'kernels/', role: "mini-9pi and mini-xv6: Plan 9's and xv6's kernels in OCaml" },
         { at: 'shell/', role: 'mini-rc: the shell, the first program run' },
         { at: 'editors/ed/', role: 'mini-ed: the line editor' },
         { at: 'lib_core/', role: 'what every program is written with: files, processes, the console' },
       ],
       joints: [
-        { from: 'raspberry/', to: 'kernels/', say: 'boots' },
+        { from: 'machine/raspberry/', to: 'kernels/', say: 'boots' },
         { from: 'kernels/', to: 'shell/', say: 'runs' },
         { from: 'shell/', to: 'editors/ed/', say: 'runs' },
       ],

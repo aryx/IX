@@ -1159,7 +1159,7 @@ read's error) and starts one that comes.
   `graphics.py` has the two steps ("unplug", "plug"). **Under QEMU
   only**: mini-qemu's QMP has no device_add nor device_del (its
   devices are made once, at its start: some 50 lines over
-  raspberry/'s Usb, Board, Qmp and Main to change that, not done).
+  machine/raspberry/'s Usb, Board, Qmp and Main to change that, not done).
 - The other checks: check-windows (18 sessions), check-ix,
   check-card pass. `make test-lite`: 33 of 34: `mini-ml -pp` fails on
   generators/tests/trees/lists.ml (`[@@deriving eq]`), a file of

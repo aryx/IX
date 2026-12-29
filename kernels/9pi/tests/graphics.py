@@ -5,7 +5,7 @@
 #
 # mini-9pi's graphics against the C 9pi's (plan_9pi.md, stage D): a
 # kernel booted with QEMU's USB keyboard and mouse, then
-# raspberry/tests/9pi_graphics.py's steps -- lines typed at the console,
+# machine/raspberry/tests/9pi_graphics.py's steps -- lines typed at the console,
 # the mouse moved, rio started from it, its menu (button 3 on "New"), a
 # window swept out, a command typed in it -- each followed by a still
 # screen (screendumps every few seconds until three alike), written to

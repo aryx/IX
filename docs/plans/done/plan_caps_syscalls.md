@@ -93,7 +93,7 @@ reads the pid and already holds `env` (the shell's and the builder's
 The census is of what runs: `gettimeofday` is written 84 times in ix,
 in files the 44 programs do not reach or that the sweep does not read.
 Those are apps/ (pim, maps), utilities/process (sleep, spin),
-raspberry/, lib_playground's platforms, and tiny/'s host side, about
+machine/raspberry/, lib_playground's platforms, and tiny/'s host side, about
 40 files by `git grep`. They come in step 5.
 
 ## Steps
@@ -155,7 +155,7 @@ raspberry/, lib_playground's platforms, and tiny/'s host side, about
    Checked by `dune build`, by mini-mk for Linux (all of ix) and for
    Plan 9 (mini-acid, usbd, dossrv, rio, the draw hosts of emacs,
    turbopascal and smalltalk), and mini-squeak's kernel.
-5. **Outside the sweep.** apps/, utilities/process, raspberry/,
+5. **Outside the sweep.** apps/, utilities/process, machine/raspberry/,
    lib_playground: by `git grep`, then by OCaml once their calls are
    `CapUnix`'s. Or the sweep is taught their mkfiles; the units of
    some are computed (`sweep.sh`'s "computed units"). tiny/ is left

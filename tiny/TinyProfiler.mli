@@ -90,7 +90,7 @@
  *
  * twin:
  * mini-qemu has the same pair, with sampling: -prof F counts every
- * 1024th pc (raspberry/observe/Prof.ml), and a script maps them to a
+ * 1024th pc (machine/raspberry/observe/Prof.ml), and a script maps them to a
  * kernel's functions (scripts/pcprof.py).
  *
  * Plan 9's emulators had the idea first: vi and 5i count every
@@ -136,7 +136,7 @@
  * references:
  *  - plan_tiny_browser.md: the profile that found where www's time
  *    went, before this program existed
- *  - raspberry/observe/Prof.mli
+ *  - machine/raspberry/observe/Prof.mli
  *  - D. E. Knuth, "An Empirical Study of FORTRAN Programs" (Software:
  *    Practice and Experience, 1971): statements counted as they run,
  *    and most of the time in a few of them

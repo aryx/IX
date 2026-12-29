@@ -1,4 +1,4 @@
-# A Raspberry Pi emulator, from scratch: a tutorial for `raspberry/`
+# A Raspberry Pi emulator, from scratch: a tutorial for `machine/raspberry/`
 
 What a system emulator adds to a user-mode one, and how to build a
 Raspberry Pi good enough to boot principia's kernel, 9pi, and xv6's
@@ -161,7 +161,7 @@ function call into the device's model.
 
 The Pi4 (BCM2711, four Cortex-A72 cores) as QEMU's raspi4b models it
 and xv6 arm64-pi4 uses it: `machine/Arm64`'s privileged state,
-`machine/Mmu64`, and `raspberry/`'s `Gic` and `Pi4` (plan_pi.md, phase
+`machine/Mmu64`, and `machine/raspberry/`'s `Gic` and `Pi4` (plan_pi.md, phase
 G). Its peripherals are at 0xFE000000 (the PL011 at 0xFE201000), its
 interrupt controller at 0xFF841000.
 
@@ -341,7 +341,7 @@ behaviour is kept too, for comparing with QEMU (plan_pi.md, decision
 ## 9. How mini-qemu is tested
 
 Against QEMU, byte for byte, on the kernels' own consoles
-(`raspberry/tests/`): 9pi's boot and a session of commands (`9pi.py`);
+(`machine/raspberry/tests/`): 9pi's boot and a session of commands (`9pi.py`);
 the xv6 ports' boots and, with `-u`, their own harnesses running
 `usertests` to "ALL TESTS PASSED" (`xv6.sh`); the Pi1's framebuffer
 and keyboard through QMP screendumps (`graphics.py`). For the first

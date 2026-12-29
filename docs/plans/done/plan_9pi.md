@@ -116,7 +116,7 @@ The proposals as written before:
 2. **Fidelity.** A mini twin: principia's 40 system calls and their
    semantics, its a.out, its devices' file trees and their text formats
    (`/dev/sysstat`, `/proc/n/status`...), so that the boot's console and
-   a session print what 9pi prints, byte for byte (`raspberry/tests/
+   a session print what 9pi prints, byte for byte (`machine/raspberry/tests/
    9pi.py`'s session), and the screens are 9pi's (`9pi_graphics.py`).
    What 9pi has and a one-core, non-preemptive kernel with no disk
    swap does not need -- locks, swap, EDF scheduling, the page cache's
@@ -498,7 +498,7 @@ collector may run inside a drawing: a primitive takes its arguments'
 ints, and copies of their strings, first). Not as 9pi: no flushes (on
 the Pi, 9pi's do nothing), no blanking, the colormap's colours 0.
 **`colors` draws the C 9pi's screen pixel for pixel**, and **rio**:
-`graphics.py` (raspberry/tests/9pi_graphics.py's steps: lines typed at
+`graphics.py` (machine/raspberry/tests/9pi_graphics.py's steps: lines typed at
 the console, the mouse moved, rio started, its menu, a window swept
 out, `echo hello from rio` typed in it) gives the C 9pi's 11 screens and
 console, under mini-qemu and QEMU (`make check`: `tests/rio-c.md5`,

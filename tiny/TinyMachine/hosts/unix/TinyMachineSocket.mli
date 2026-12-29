@@ -40,7 +40,7 @@
  * it (address translation), one connection at a time, and what Plan
  * 9's machines needed a gateway for when the world did not speak IL.
  *
- * mini-qemu has the same way out inside itself (Usernet in raspberry/,
+ * mini-qemu has the same way out inside itself (Usernet in machine/raspberry/,
  * which is like QEMU's slirp: it answers the guest's TCP and opens a socket of
  * the host's for each of its connections). Here it is a separate
  * program, so that tiny-machine links no socket code.

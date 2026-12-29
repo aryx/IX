@@ -208,7 +208,7 @@ website:
 	@echo "website: $(ASSETS)/js/ix and $(ASSETS)/ix written (git -C $(ASSETS) status)"
 
 # m-IX's page (docs/m-ix.html; plan_web.md, stage 1). make website-mini
-# compiles mini-qemu's board to JavaScript (raspberry/hosts/web, in release
+# compiles mini-qemu's board to JavaScript (machine/raspberry/hosts/web, in release
 # mode, where the whole program is compiled at once). It builds
 # mini-9pi's kernel for a page (ix-web, which has mini-usbd in it; the
 # emulator moves its bytes) and its SD card (card-web: the everyday
@@ -220,9 +220,9 @@ website:
 # (website-mini-js makes the board's JavaScript alone, for when only
 # the emulator changed; the card is not written again.)
 website-mini-js:
-	dune build --profile release ./raspberry/hosts/web/MiniQemuWeb.bc.js 2> /dev/null
+	dune build --profile release ./machine/raspberry/hosts/web/MiniQemuWeb.bc.js 2> /dev/null
 	mkdir -p $(ASSETS)/js/ix
-	install -m 644 _build/default/raspberry/hosts/web/MiniQemuWeb.bc.js $(ASSETS)/js/ix/
+	install -m 644 _build/default/machine/raspberry/hosts/web/MiniQemuWeb.bc.js $(ASSETS)/js/ix/
 website-mini: website-mini-js
 	$(MAKE) -C kernels/9pi BOARD=pi1 ix-web card-web > /dev/null
 	mkdir -p $(ASSETS)/ix/mini-9pi
@@ -331,7 +331,7 @@ test-vs-ocaml: host
 # and 3 of them on its four cores. It runs mini-xv6's steps too
 # (kernels/test.sh: OCaml bare-metal on the Pi1, under mini-qemu and
 # QEMU, with ocaml-light cross-built once). It needs ~/principia, ~/xv6
-# and the QEMUs (see raspberry/tests/). With XV6_USERTESTS=-u, it also
+# and the QEMUs (see machine/raspberry/tests/). With XV6_USERTESTS=-u, it also
 # runs the Pi1 ports' full usertests.
 # (They run side by side in tests/pi.sh, which has the list.)
 test-vs-qemu: host

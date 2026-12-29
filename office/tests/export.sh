@@ -8,10 +8,12 @@
 # and each page must be near ours (as lib_graphics/pdf/tests/write.sh,
 # which says why near; a picture is the exception: the screen draws
 # its box, grey, until the office's stage 7). Linux's, dune's build, a
-# machine with poppler: not the build's, not make test's.
-# usage: office/tests/export.sh [dir]   (dir: where the files are left)
+# machine with poppler: not the build's, not make test's but
+# make test-long's.
+# usage: office/tests/export.sh [dir]   (dir: where the files are left;
+# without it they are removed)
 cd "$(dirname "$0")/../.."
-D=${1:-$(mktemp -d)}
+D=${1:-}; [ -n "$D" ] || { D=$(mktemp -d); trap 'rm -rf $D' EXIT; }
 S=_build/default/office/tests/Export_sample.exe
 [ -x $S ] || { echo "no $S: dune build ./office"; exit 1; }
 command -v pdftoppm > /dev/null || { echo "no pdftoppm"; exit 1; }
@@ -48,5 +50,5 @@ done
 O=$PWD/_build/default/office/Office.exe
 (cd $D && PLAYGROUND_STORE=$D/store $O -dump-frame 12 $D/menu.ppm -fixed-time 1000 -script 'at(-360;30):1-2,click:1,at(-410;472):3-5,click:4,at(-410;257):6-8,click:7,at(600;-600):9-12' seed=1 > /dev/null) || r=1
 if cmp -s $D/untitled.pdf $D/document.pdf; then echo "File > Export: untitled.pdf, the same bytes"; else echo "File > Export: untitled.pdf is not document.pdf  FAIL"; r=1; fi
-echo "left in $D"
+[ $# = 0 ] || echo "left in $D"
 exit $r

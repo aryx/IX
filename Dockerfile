@@ -41,8 +41,11 @@ RUN sed -i -E "s,//(archive|security)\.ubuntu\.com/ubuntu/,//$APT_MIRROR/ubuntu/
 # - qemu-system-arm for make test's m-ix built in mini-9pi (QEMU's Pi 2:
 #   kernels/9pi/tests/smoke.sh; its kernel by ix's tools since 3fc9d624,
 #   no ocaml-light), and make self-mix's
+# - dosfstools and mtools for the kernel's FAT (its lib_fat/tests/fat.sh),
+#   poppler-utils for mini-office's PDF files (office/tests/export.sh),
+#   both make test-long's
 # (noninteractive: a package QEMU pulls in, tzdata, asks no question)
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y build-essential git opam 9base libsdl2-dev libffi-dev pkg-config python3 curl binutils-arm-linux-gnueabihf binutils-aarch64-linux-gnu bc qemu-user qemu-system-arm
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y build-essential git opam 9base libsdl2-dev libffi-dev pkg-config python3 curl binutils-arm-linux-gnueabihf binutils-aarch64-linux-gnu bc qemu-user qemu-system-arm dosfstools mtools poppler-utils
 
 # OCaml
 RUN opam init --disable-sandboxing -y  # (no sandboxing in Docker)

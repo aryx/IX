@@ -93199,3 +93199,35 @@ Claude proposed profiling `tetris` in a window against the bare screen, and runn
 Claude suggested lost keys be recorded as a separate bug in `docs/plans/bugs/`, and noted the Pi 2's 17 sessions share one boot screen.
 Claude also proposed running screen checks more often, moving `make test` (already at 182 s of a 180 s budget) into `make test-long` or CI.
 Claude proposed renaming `machine/compat/` to `show/` and `tiny/TinyMachine/compat/` to `arm64/`, to be done in a quiet moment.
+
+------------------------------------------------------------------------
+
+## 2026-12-29 15:13
+
+**Yoann:**
+
+> ok CI is green, so why we have to deal with the Pi 2 recorded session? CI is passing.
+
+**Claude (summary):**
+
+Claude checked the workflows and test scripts and found no call to check-windows for either board.
+Claude pointed out the Pi 1 and Pi 2 screen sessions only run when someone types them.
+Claude noted CI stayed green even while all 18 Pi 1 recordings had gone stale, so green proved nothing.
+Claude flagged the bigger gap: nothing automatic checks mini-9pi's windows, so a broken mini-rio could pass CI.
+Claude suggested a short QEMU session in make test-long or nightly, plus a solo drscheme-win rerun.
+
+------------------------------------------------------------------------
+
+## 2026-12-29 15:17
+
+**Yoann:**
+
+> is there many things that are not run by any CI test (make test, test-all, or the self.yml) ? and why?
+
+**Claude (summary):**
+
+Claude took an inventory of the test scripts and `check` targets, and which suites reach them.
+Claude proposed running the several quick, self-contained loose scripts to see how many had gone stale.
+Claude planned to check whether `make test` reaches those loose scripts through a wildcard rule.
+Claude also planned to read the CI logs to see what the last green run actually skipped.
+Claude's answer stopped at these plans, with no results yet for the scripts or the wildcard check.

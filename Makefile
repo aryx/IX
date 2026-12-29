@@ -102,7 +102,12 @@ TINY_W = /tmp/ix-tiny
 # (micro-ml run there, u-IX resumed, its window: micro/tests/
 # tiny_long.sh, some 4 minutes), t-IX in m-IX (tiny-machine booting
 # tiny-kernel on mini-9pi's card under QEMU, some 2 minutes), and make
-# check. A step
+# check. It also runs eight short checks that no suite ran until
+# 2026-12-29 (under a minute together): the kernel's USB mice and its
+# two file systems, on the host; mini-qemu's sound; tiny-utils against
+# m-IX's utilities; the playground's path finding by mini-ml;
+# mini-office's PDF files read by poppler; a game for two over UDP. A
+# step
 # that fails does not stop the others: their failures are listed at the
 # end, where test-all shows a suite's last FAIL lines.
 test: test-lite
@@ -126,6 +131,14 @@ LONG = \
 	'./machine/tests/random_blocks.py -64 3000 30' \
 	'./machine/tests/random_blocks.py -vfp 1000 30' \
 	'./machine/tests/random_blocks.py -64fp 1000 30' \
+	'./kernels/9pi/buses/lib_usb/tests/hid.sh' \
+	'./kernels/9pi/filesystems/lib_fat/tests/fat.sh' \
+	'./kernels/9pi/filesystems/lib_xv6fs/tests/xv6fs.sh' \
+	'$(IXPATH) ./machine/raspberry/tests/pwm.sh' \
+	'./tiny/tests/TinyUtilities_test.sh' \
+	'./lib_playground/ai/tests/mini_ml.sh' \
+	'./office/tests/export.sh' \
+	'./games/tests/network.sh' \
 	'$(MAKE) -C micro test-long' \
 	'$(MAKE) -C kernels/9pi check-card-tiny' \
 	'$(MAKE) -C kernels/9pi check-card-tiny-window' \

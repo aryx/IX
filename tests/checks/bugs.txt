@@ -55,8 +55,6 @@ apps/music/rebirth/ReBirth.ml:506: evalorder: operands at 506:4 and 508:4, both 
 apps/music/rebirth/ReBirth.ml:508: evalorder: operands at 508:26 and 509:4, both with an effect: their order the compiler's
 apps/music/rebirth/ReBirth.ml:508: evalorder: operands at 508:4 and 508:26, both with an effect: their order the compiler's
 apps/music/rebirth/Skin.ml:79: int31: in Skin.noise, 0x4bf19f61: not on the Pi 1's 31 bits
-apps/office/document/Saved.ml:6: sharing: in Saved.to_string, Marshal without No_sharing: its bytes the compiler's
-apps/office/document/Undo.ml:26: stack: Undo.keep calls itself, not a tail call, over a list
 apps/page/Pageview.ml:644: swallowed: in mkdir, Unix.Unix_error silenced, a constant answered
 apps/pim/Maild.ml:133: swallowed: in Maild:fun at line 130, Sys_error or Unix.Unix_error silenced, a constant answered
 apps/pim/store/Items.ml:27: swallowed: in Items.mkdir_p, Unix.Unix_error silenced, a constant answered
@@ -686,6 +684,8 @@ machine/process/Plan9.ml:814: evalorder: operands at 815:21 and 815:69, both wit
 machine/process/Plan9.ml:814: evalorder: operands at 815:45 and 815:69, both with an effect: their order the compiler's
 networking/Curl.ml:91: stack: go calls itself, not a tail call, over a list
 networking/Httpd.ml:207: swallowed: in Httpd.serve, Sys_error or Unix.Unix_error silenced, a constant answered
+office/document/Saved.ml:6: sharing: in Saved.to_string, Marshal without No_sharing: its bytes the compiler's
+office/document/Undo.ml:26: stack: Undo.keep calls itself, not a tail call, over a list
 shell/CLI.ml:156: swallowed: in finish, Sys_error or Unix.Unix_error silenced, a constant answered
 shell/Eval.ml:188: evalorder: operands at 188:41 and 188:57, both with an effect: their order the compiler's
 shell/Eval.ml:189: evalorder: operands at 189:45 and 189:61, both with an effect: their order the compiler's

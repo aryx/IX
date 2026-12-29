@@ -163,7 +163,7 @@ Five parts of m-ix have no twin, and one has half of one:
 
 ### 3.4 Applications: apps/
 
-- **m-ix**: `apps/office/` (6,943 lines: a sheet, a document, draw,
+- **m-ix**: `office/` (6,943 lines: a sheet, a document, draw,
   paint), `apps/music/` (2,652), `apps/page/` (293), `apps/misc/` (257).
 - **The idea to keep**: for a spreadsheet, cells holding formulas,
   and a change propagated through the cells that depend on it. That is

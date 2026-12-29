@@ -8,7 +8,7 @@
 # only: a file has others behind it), the constructs mini-ml has not,
 # counted, how long mini-chrome's own build takes to draw each page of
 # its test files, and Plan 9's page, counted.
-# As apps/office/survey.sh.
+# As office/survey.sh.
 # usage: scripts/stats/pdf_survey.sh [mini-chrome] [playground] [principia]
 
 cd "$(dirname "$0")"
@@ -126,4 +126,4 @@ if [ -d $S/typesetting/page ]; then
 fi
 echo "== what ix has for the other direction, a file written"
 echo "  Zlib.deflate: $(grep -c '^val deflate' $T/lib_compression/Zlib.mli); Playground's forms: $(sed -n '/^and form/,/Group of/p' $T/lib_playground/Playground.ml | grep -o '^ *| *[A-Z][a-z]*' | tr -d '| ' | tr '\n' ' ')"
-echo "  the office's Export today: $(grep -c 'Store.export' $T/apps/office/file_menu/File_menu.ml) call, of $(grep -c 'Saved.to_string' $T/apps/office/file_menu/File_menu.ml) Saved.to_string"
+echo "  the office's Export today: $(grep -c 'Store.export' $T/office/file_menu/File_menu.ml) call, of $(grep -c 'Saved.to_string' $T/office/file_menu/File_menu.ml) Saved.to_string"

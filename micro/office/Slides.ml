@@ -17,7 +17,7 @@
  * {{Calc.element ()}} a calculator on the slide.
  *
  * dropped:
- * t-IX's office has no slides. Against m-IX's (apps/office/, its show
+ * t-IX's office has no slides. Against m-IX's (office/, its show
  * and its slides of parts placed on them): the boxes placed on a
  * slide, the large letters, the show filling the screen, and the
  * slides drawn small in a row to pick one.

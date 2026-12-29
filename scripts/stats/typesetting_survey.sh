@@ -99,7 +99,7 @@ echo "  the macros the books share (docs/latex): \\newcommand $(cat $S/docs/late
 echo "  the smallest: $(for f in $nw; do printf "%d %s\n" $(lines $f) $(echo $f | sed "s|$S/||"); done | sort -n | head -6 | awk '{printf "%s (%s)  ", $2, $1}')"
 
 echo "== what ix has (lines of .ml, of .mli)"
-for u in apps/office/richtext/Page apps/office/richtext/Rich lib_graphics/pdf/Pdf_write lib_graphics/fonts/Standard_widths lib_playground/platforms/Shape_render_pdf lib_graphics/pdf/Pdf_render browsers/html/Line_mode lib_graphics/images/Png lib_graphics/images/Jpeg apps/page/Pageview; do
+for u in office/richtext/Page office/richtext/Rich lib_graphics/pdf/Pdf_write lib_graphics/fonts/Standard_widths lib_playground/platforms/Shape_render_pdf lib_graphics/pdf/Pdf_render browsers/html/Line_mode lib_graphics/images/Png lib_graphics/images/Jpeg apps/page/Pageview; do
   printf "  %5d %5d %s\n" $(lines $T/$u.ml) $(lines $T/$u.mli) $u
 done
 echo "  ix's own documents in Markdown: $(cd $T; git ls-files '*.md' | wc -l) files, $(cd $T; git ls-files '*.md' | xargs cat | wc -l) lines"

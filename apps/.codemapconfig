@@ -3,10 +3,9 @@
 local skeletons = import '../skeletons.libsonnet';
 {
   generated: { by: 'claude-opus-5-5', on: '2026-11-04' },
-  summary: "m-IX's applications, most the playground's Tiny programs on ix: office, mail and PIM, maps, files, media.",
+  summary: "m-IX's applications, most the playground's Tiny programs on ix: mail and PIM, maps, files, media.",
   skeletons: [
     skeletons.parts('The applications and what they are written with', [
-      ['office/', 'mini-office: documents of parts'],
       ['pim/', 'mini-pim: mail, calendar, money'],
       ['maps/', 'mini-maps: tiles, places, routes'],
       ['files/', 'mini-files: folders, opened by kind'],
@@ -18,9 +17,7 @@ local skeletons = import '../skeletons.libsonnet';
       ['../lib_gui/', 'widgets, layout, text editing'],
       ['../lib_graphics/', 'the draw device, images, PDF, video'],
     ], [
-      ['office/', '../lib_gui/', 'widgets, text'],
       ['pim/', '../lib_gui/', 'text editing'],
-      ['office/', '../lib_playground/', 'runs on'],
       ['pim/', '../lib_playground/', 'runs on'],
       ['maps/', '../lib_playground/', 'runs on'],
       ['files/', '../lib_playground/', 'runs on'],

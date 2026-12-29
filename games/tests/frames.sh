@@ -30,7 +30,7 @@
 # (mini-rebirth's running: 7 pixels of a million, each a level apart).
 # RECORD=2 on OCaml 5's build adds it, after a second sum is there.
 # FRAMES=file: another list than the games' (editors/drscheme/tests/frames.sh,
-# lib_gui/examples/tests/frames.sh, apps/office/tests/frames.sh: the same test of
+# lib_gui/examples/tests/frames.sh, office/tests/frames.sh: the same test of
 # their programs).
 # The sessions run side by side, J at a time (16; J=1 one after the
 # other), their lines printed after in the list's order.

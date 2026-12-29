@@ -96,10 +96,10 @@ copy lib_gui libs/gui
 copy lib_playground/apis playground/apis
 copy lib_playground/ways playground/ways
 copy editors/drscheme apps/devtools
-copy apps/office/formula languages/formula
-copy apps/office/document appkits/document | grep -v "ix's own"
-copy apps/office/sheet appkits/sheet appkits/sheet_view | grep -v "ix's own"
-copy apps/office/sheet appkits/sheet_view appkits/sheet | grep -v "ix's own"
+copy office/formula languages/formula
+copy office/document appkits/document | grep -v "ix's own"
+copy office/sheet appkits/sheet appkits/sheet_view | grep -v "ix's own"
+copy office/sheet appkits/sheet_view appkits/sheet | grep -v "ix's own"
 copy lib_gui/examples examples
 copy lib_gui/examples/gui4 examples/gui4
 copy lib_gui/examples/gui4/tests examples/gui4/tests

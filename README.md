@@ -189,7 +189,7 @@ not in Principia Softwarica).
 
 | program | what it is | lines | original | code |
 |---|---|---:|---|---|
-| **mini-office** | an office suite on lib_gui: rich text, a sheet with its formulas, drawing and painting | 5,000 | the author's playground's TinyOffice | [`apps/office/`](apps/office/) ([map](https://aryx.github.io/IX/codemap.html?focus=apps/office)) |
+| **mini-office** | an office suite on lib_gui: rich text, a sheet with its formulas, drawing and painting | 5,000 | the author's playground's TinyOffice | [`office/`](office/) ([map](https://aryx.github.io/IX/codemap.html?focus=office)) |
 | **mini-pim** | mail, calendar, people, tasks, notes and money, in one store where each item refers to the others | 10,200 | `upas`, `acme Mail` | [`apps/pim/`](apps/pim/) ([map](https://aryx.github.io/IX/codemap.html?focus=apps/pim)) |
 | **mini-files**, **mini-page**, **mini-play**, **mini-maps**, **mini-rebirth** | a file manager; a PDF's pages or a picture; a sound file played; a map moved and zoomed; a music studio | 7,000 | `page`, `play` | [`apps/`](apps/) ([map](https://aryx.github.io/IX/codemap.html?focus=apps)) |
 | **the games** | on lib_playground, Tetris, Breakout and others; and by renderers of their own, **Doom**, **Quake** and **Virtua Racing** | 22,800 | `games/` | [`games/`](games/) ([map](https://aryx.github.io/IX/codemap.html?focus=games)) |

@@ -48,7 +48,7 @@ local bigbang(file, handlers) = {
     'Gui7Timer.ml': { summary: '7GUIs 4, Timer: a bar filling with time, a slider for the duration.', digest: 'ba1bcd548522' },
     'Gui7Crud.ml': { summary: '7GUIs 5, CRUD: a list of names filtered by prefix, created, updated, deleted.', digest: '562c3b015099' },
     'Gui7Circles.ml': {
-      summary: "7GUIs 6, Circle Drawer: a canvas, a menu, a live dialog, undo over apps/office's Undo.",
+      summary: "7GUIs 6, Circle Drawer: a canvas, a menu, a live dialog, undo over office's Undo.",
       digest: 'a6aae5c5d45f',
       important: [
         { at: 'type:model', say: 'circles, the dialog, and the history', weight: 2 },
@@ -56,7 +56,7 @@ local bigbang(file, handlers) = {
       ],
     },
     'Gui7Cells.ml': {
-      summary: "7GUIs 7, Cells: a spreadsheet, apps/office's Sheet and its formulas in a grid.",
+      summary: "7GUIs 7, Cells: a spreadsheet, office's Sheet and its formulas in a grid.",
       digest: 'd2bf1fd06dd9',
       important: [{ at: 'def:form', say: "the sheet in the office's grid of widgets", weight: 2 }],
     },

@@ -14,7 +14,7 @@ docs/manuals/t-ix.md §7.7 to §7.10. What is left are section 4's and
 5's choices: other people's documents (.docx, .xlsx), ovals and
 slanted lines in the drawing, fonts and sizes, spelling.
 
-m-ix has mini-office (`apps/office/`, about 5,200 lines): a document of
+m-ix has mini-office (`office/`, about 5,200 lines): a document of
 parts (text, sheet, picture, drawing, chart), each "a record of
 functions" (Office.ml's header), on lib_gui and the playground. t-ix
 has none. This plan is how to get its idea, every kind of document in

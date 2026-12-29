@@ -362,7 +362,7 @@ job "the JITs' arm instructions: the words mini-asm and mini-ld make of their te
 job "mini-prolog: unit tests" _build/default/languages/prolog/tests/Test.exe
 job "mini-emacs: unit tests" _build/default/editors/emacs/tests/Test.exe
 job "gui4: unit tests" _build/default/lib_gui/examples/gui4/tests/Test.exe
-job "mini-office: unit tests" _build/default/apps/office/tests/Test.exe
+job "mini-office: unit tests" _build/default/office/tests/Test.exe
 job "lib_mime, mini-open: a file's kind by its bytes, the program for it" sh_ '_build/default/lib_mime/tests/Test.exe && apps/files/tests/open.sh'
 job "lib_graphics/videos, mini-play's window: Y4M, FLI, AVI, GIF, the sound's clock" sh_ '_build/default/lib_graphics/videos/tests/Test.exe && apps/media/tests/film.sh'
 job "mini-files: the window's recorded frames, what it starts, its changes to a scratch tree" sh_ 'apps/files/tests/frames.sh && apps/files/tests/changes.sh'
@@ -385,7 +385,7 @@ job "games: recorded sounds" games/tests/audio.sh
 job "mini-music: recorded frames and sounds" sh_ 'apps/music/tests/frames.sh && apps/music/tests/audio.sh'
 job "mini-drscheme: recorded frames" editors/drscheme/tests/frames.sh
 job "lib_gui's examples: recorded frames" lib_gui/examples/tests/frames.sh
-job "mini-office: recorded frames" apps/office/tests/frames.sh
+job "mini-office: recorded frames" office/tests/frames.sh
 job "mini-lynx: a recorded session" browsers/lynx/tests/session.sh
 job "mini-netscape: recorded frames, the profile, the helpers" sh_ 'browsers/netscape/tests/frames.sh && browsers/netscape/tests/profile.sh && browsers/netscape/tests/helpers.sh'
 job "mini-rc: recorded cases" shell/tests/differential.sh
@@ -407,7 +407,7 @@ job "mini-acid with ix's acid library on a process under mini-5i: new, breakpoin
 job "mini-acid on Linux by ptrace: a program of gcc's stopped at a breakpoint, its stack, its C values printed by their types" debuggers/tests/acid_linux.sh
 job "mini-turbopascal: recorded screens" editors/turbopascal/tests/keys.sh
 job "mini-page: recorded frames" apps/page/tests/frames.sh
-job "mini-office: pictures" apps/office/tests/image.sh
+job "mini-office: pictures" office/tests/image.sh
 family "vs real tools (gcc, git...)" reference
 job "libc: ix's fmt and vlrt against glibc and gcc" lib_core/libc/tests/check.sh 1000
 job "libc: memmove, memset and arm's division, the machines' assembly" lib_core/libc/tests/mem_check.sh
@@ -507,7 +507,7 @@ compiles_parts "lib_compression lib_crypto lib_networking networking browsers" \
   browsers/javascript "browsers/engine browsers/webapi" \
   "browsers/netscape browsers/css browsers/html"
 compiles_parts \
-  "games lib_playground lib_graphics lib_gui apps" \
+  "games lib_playground lib_graphics lib_gui apps office" \
   games/fps "games/racing apps" "lib_graphics lib_playground"
 family "m-ix builds part of itself" system
 
@@ -562,7 +562,7 @@ ix() {
   # mini-git's SHA-1 and zlib, and below mini-emacs mini-ml's parser)
   local pids=() d bad=0
   for d in languages/c languages/prolog languages/datalog languages/forth generators/lex generators/yacc database builder shell editors/ed machine kernels/steps/step3 $xv6; do mk $d & pids+=($!); done
-  (mk games && mk editors/drscheme && mk lib_gui/examples && mk apps/office && mk apps/music/rebirth) & pids+=($!)
+  (mk games && mk editors/drscheme && mk lib_gui/examples && mk office && mk apps/music/rebirth) & pids+=($!)
   mk linker/tools & pids+=($!)
   (mk version_control && mk tiny) & pids+=($!)
   mk lib_crypto/tests & pids+=($!)
@@ -693,7 +693,7 @@ if [ -n "$runs7" ]; then
   job $a "mini-music built by ix: frames, sounds" sh_ "! { apps/music/tests/frames.sh $K/apps; apps/music/tests/audio.sh $K/apps; } | grep '^FAIL'"
   job $a "mini-drscheme built by ix: recorded frames" nofail editors/drscheme/tests/frames.sh $K/editors
   job $a "lib_gui's examples built by ix: recorded frames" nofail lib_gui/examples/tests/frames.sh $K/lib_gui/examples
-  job $a "mini-office built by ix: recorded frames" nofail apps/office/tests/frames.sh $K/apps
+  job $a "mini-office built by ix: recorded frames" nofail office/tests/frames.sh $K
   job $a "examples built by ix: what they print, two frames" nofail examples/tests/run.sh $K/examples
   job $a "mini-play built by ix" by_ix_play
   job $a "lib_crypto built by ix: the vectors" by_ix_vectors

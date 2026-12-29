@@ -53,7 +53,7 @@ not the measure.
 
 | What | In ix | On m-ix (the card) | Missing |
 |---|---|---|---|
-| Write, calculate, draw, present | mini-office (`apps/office/`), slides and their show included | yes: `office` | spelling |
+| Write, calculate, draw, present | mini-office (`office/`), slides and their show included | yes: `office` | spelling |
 | Read a document | mini-page (`apps/page/`): PDF and pictures | yes: `page` | |
 | Listen | mini-play (`apps/media/play/`), mini-rebirth | yes: `play`, `rebirth` | a player with a library and playlists |
 | Watch | mini-play's films (`apps/media/play/Film`: Y4M, FLI, AVI, GIF, MPEG-1); mini-netscape hands YouTube's to `mpv` on Linux | yes: `play` | today's formats (H.264), on purpose |

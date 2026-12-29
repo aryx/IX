@@ -33,11 +33,11 @@ SCHEMELIB=`{~ $WITH *scheme* && echo languages/scheme}
 LIBDIRS=lib_compression lib_graphics lib_playground/random lib_playground lib_playground/physics lib_playground/juice lib_gui lib_audio lib_networking \
  lib_playground/netcode lib_playground/ai lib_playground/apis lib_playground/platforms lib_playground/platforms/$PLATFORM $SCHEMELIB
 <$TOP/mkfiles/mklibs
-M=$TOP/apps/office/formula
+M=$TOP/office/formula
 MO=$B/lib_playground/formula
 X=$TOP/lib_gui/examples/gui4
 XO=$B/lib_playground/gui4
-Q=$TOP/apps/office
+Q=$TOP/office
 QO=$B/lib_playground/office
 K=$TOP/games/shmup/kit
 KO=$B/lib_playground/shmup
@@ -49,7 +49,7 @@ DRO=$B/lib_playground/drscheme
 # not)
 # old: mkdir -p of each in its rule's recipe, at each unit
 MADE=`{mkdir -p $D $RBO $KO $DRO $MO $XO $QO}
-# (apps/office's folders: a unit is compiled from the one that has it)
+# (office's folders: a unit is compiled from the one that has it)
 OFFICEDIRS=document richtext paint draw sheet shapes parts file_menu suite
 OFFICEI=${OFFICEDIRS:%=-I $Q/%}
 # (lib_playground before lib_core: its Cmd is Elm's, not commons/'s)
@@ -57,9 +57,9 @@ INCLUDES=-I . -I $K -I $R -I $DR -I $M -I $X $OFFICEI $LIBI $STDI
 # (what only some programs ask, other programs' units: a directory's
 # mkfile says WITH=scheme. scheme, the language, a library (above);
 # formula, a sheet's formulas
-# (apps/office/formula); undo, apps/office's Undo alone; gui4, the tasks
+# (office/formula); undo, office's Undo alone; gui4, the tasks
 # written four ways (lib_gui/examples/gui4); office, what mini-office stands on
-# (apps/office's folders: a text with looks and its page, a picture as
+# (office's folders: a text with looks and its page, a picture as
 # bits, one as objects, a document's bytes, their shapes, the parts);
 # sheet, a sheet and how it is drawn, alone, for Gui7Cells; rebirth,
 # mini-rebirth's studio and its two voices, apps/music/rebirth's units

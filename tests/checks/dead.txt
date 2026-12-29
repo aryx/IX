@@ -1,4 +1,4 @@
-# 2026-11-25: ix's build as mini-ld links it (check.sh ix, its manifests): 140 programs, not 44: 155 more (games/fps, browsers/javascript, apps/office...), not read yet; 68 gone, called by a program the 44 did not have (the linker's tools, Asm's)
+# 2026-11-25: ix's build as mini-ld links it (check.sh ix, its manifests): 140 programs, not 44: 155 more (games/fps, browsers/javascript, office...), not read yet; 68 gone, called by a program the 44 did not have (the linker's tools, Asm's)
 # 2026-12-07: fields named by their record's type (fld:M.t.x, Closure_facts): 71 field lines say the type now, 27 new, hidden before by another type's field of the same label read. Read: Memfont.t.ascent, Ip.conv.proto, Wad.t.kind, Css.rule.declarations/important real; Pcode's (Pascal_compile) read by mini-turbopascal's Pdebug, a program that does not own the file (dead_union_plan's ownership vote); Asm.instr.args written by mini-cc to an object file and read by mini-ld (a value given to Marshal is not counted as read). Charset.decode not recorded (Lynx, f876703a)
 # 2026-12-07: never set, a mutable field read and never set by live code (dead.dl's never_set): 19, read by grep, none set elsewhere but by tests or dead setters
 # 2026-12-07: constructors by their type: never matched, built and never told apart by a pattern or a comparison (23); never built, a constant one matched (15). Read: Dbmfile.expected, Page.align, Usbhost.result, ocamlyacc's tokens the lexer never makes real; TinyLibMachine.place (tiny-lk reads it in the object file) and Pcode.vtype (mini-turbopascal) another program's
@@ -159,30 +159,6 @@ apps/music/rebirth/Voice_tr808.ml:89: dead: Voice_tr808:fun at line 89, nothing 
 apps/music/rebirth/Voice_tr808.ml:91: dead: Voice_tr808:fun at line 91, nothing names it
 apps/music/rebirth/Voice_tr808.ml:95: dead: Voice_tr808.steps_to_string, in init but no call goes through the pointer
 apps/music/rebirth/Voice_tr808.ml:98: dead: Voice_tr808.to_string, nothing names it
-apps/office/document/Undo.ml:49: dead: Undo.redo_name, nothing names it
-apps/office/draw/Drawing.ml:19: dead: Drawing.within, nothing names it
-apps/office/draw/Drawing.ml:38: dead: Drawing.group, nothing names it
-apps/office/draw/Drawing.ml:49: dead: Drawing.ungroup, nothing names it
-apps/office/draw/Drawing.ml:57: dead: Drawing.duplicate, nothing names it
-apps/office/draw/Drawing.ml:66: dead: Drawing.bounds, in init but no call goes through the pointer
-apps/office/draw/Drawing.ml:73: dead: Drawing.align, nothing names it
-apps/office/file_menu/File_menu.ml:77: dead: File_menu.menu_in, nothing names it
-apps/office/file_menu/File_menu.ml:81: dead: File_menu.autosave, nothing names it
-apps/office/formula/Formula.ml:204: dead: Formula.to_string, nothing names it
-apps/office/formula/Formula.ml:219: dead: Formula.shift, nothing names it
-apps/office/paint/Bitmap.ml:35: dead: Bitmap.sub, nothing names it
-apps/office/paint/Bitmap.ml:44: dead: Bitmap.blit, nothing names it
-apps/office/paint/Bitmap.ml:51: dead: Bitmap.count, nothing names it
-apps/office/paint/Paint.ml:39: dead: Paint.fill_rect, nothing names it
-apps/office/paint/Paint.ml:47: dead: Paint.frame_rect, nothing names it
-apps/office/parts/Component.ml:46: dead: Component.fitted_height, nothing names it
-apps/office/richtext/Page.ml:122: never built: Page.align.Justify, matched in Page.aligned
-apps/office/richtext/Page.ml:122: never built: Page.align.Right, matched in Page.aligned
-apps/office/richtext/Rich.ml:125: dead: Rich.delete_forward, nothing names it
-apps/office/richtext/Rich.ml:34: dead: Rich.edit, nothing names it
-apps/office/richtext/Style.ml:14: dead: Style.toggle_strike, nothing names it
-apps/office/sheet/Sheet.ml:253: dead: Sheet.recalculate, nothing names it
-apps/office/sheet/Sheet_view.ml:53: dead: Sheet_view.name_of, nothing names it
 apps/pim/money/Ledger.ml:35: dead: Ledger.sort, nothing names it
 apps/pim/time/Ics.ml:30: dead: Ics.occurrences, nothing names it
 assembler/Asm.ml:183: dead: Asm.invert, nothing names it
@@ -1002,6 +978,30 @@ micro/machine/Opcode.ml:47: dead: Opcode.of_code, nothing names it
 micro/machine/Opcode.ml:51: dead: Opcode.find, in init but no call goes through the pointer
 micro/machine/Opcode.ml:58: dead: Opcode.of_name, nothing names it
 micro/machine/Opcode.ml:79: dead: Opcode.relative, nothing names it
+office/document/Undo.ml:49: dead: Undo.redo_name, nothing names it
+office/draw/Drawing.ml:19: dead: Drawing.within, nothing names it
+office/draw/Drawing.ml:38: dead: Drawing.group, nothing names it
+office/draw/Drawing.ml:49: dead: Drawing.ungroup, nothing names it
+office/draw/Drawing.ml:57: dead: Drawing.duplicate, nothing names it
+office/draw/Drawing.ml:66: dead: Drawing.bounds, in init but no call goes through the pointer
+office/draw/Drawing.ml:73: dead: Drawing.align, nothing names it
+office/file_menu/File_menu.ml:77: dead: File_menu.menu_in, nothing names it
+office/file_menu/File_menu.ml:81: dead: File_menu.autosave, nothing names it
+office/formula/Formula.ml:204: dead: Formula.to_string, nothing names it
+office/formula/Formula.ml:219: dead: Formula.shift, nothing names it
+office/paint/Bitmap.ml:35: dead: Bitmap.sub, nothing names it
+office/paint/Bitmap.ml:44: dead: Bitmap.blit, nothing names it
+office/paint/Bitmap.ml:51: dead: Bitmap.count, nothing names it
+office/paint/Paint.ml:39: dead: Paint.fill_rect, nothing names it
+office/paint/Paint.ml:47: dead: Paint.frame_rect, nothing names it
+office/parts/Component.ml:46: dead: Component.fitted_height, nothing names it
+office/richtext/Page.ml:122: never built: Page.align.Justify, matched in Page.aligned
+office/richtext/Page.ml:122: never built: Page.align.Right, matched in Page.aligned
+office/richtext/Rich.ml:125: dead: Rich.delete_forward, nothing names it
+office/richtext/Rich.ml:34: dead: Rich.edit, nothing names it
+office/richtext/Style.ml:14: dead: Style.toggle_strike, nothing names it
+office/sheet/Sheet.ml:253: dead: Sheet.recalculate, nothing names it
+office/sheet/Sheet_view.ml:53: dead: Sheet_view.name_of, nothing names it
 profilers/misc/Stats.ml:61: never raised: Sys_error, caught in Stats.reader, nothing live raises it
 shell/Env.ml:41: dead: Env.vars, nothing names it
 shell/Process.ml:80: dead: Process.wait_any, nothing names it

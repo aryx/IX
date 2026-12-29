@@ -18,7 +18,7 @@ local skeletons = import '../../skeletons.libsonnet';
         { at: 'def:page_mouse', say: 'select, drag, resize by a corner', weight: 2 },
         { at: 'def:view', say: 'a box a group: run_canvas draws what changed', weight: 3 },
       ],
-      related: ['Model.ml', '../user/office.ml', '../TinyLibGUI.ml', '../TinyTroff.ml', '../tests/TinyOffice_test.sh', '../../apps/office/'],
+      related: ['Model.ml', '../user/office.ml', '../TinyLibGUI.ml', '../TinyTroff.ml', '../tests/TinyOffice_test.sh', '../../office/'],
     },
     'TinyOffice.mli': { digest: '2357d2359850',
       summary: "The compound document cut down: a shell, parts, and data that is always text; the file mini-troff's.",

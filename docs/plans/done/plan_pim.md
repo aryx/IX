@@ -194,7 +194,7 @@ postings, whatever else the item is.
 
 An item names others: `with: contact:alice`, `re: mail:<id@host>`,
 `for: event:e17`. The store keeps the reverse too, as `Sheet` keeps
-"read by" beside "reads" (`apps/office/sheet/Sheet.mli`). So every
+"read by" beside "reads" (`office/sheet/Sheet.mli`). So every
 item has a page of what refers to it, and the most useful page of the
 suite is a **person's**: their addresses, and below, the mail with
 them, the next events with them, the tasks for them, the money paid

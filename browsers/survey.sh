@@ -8,7 +8,7 @@
 # by where it would go in ix, what mini-ml says of each of its files
 # (its first refusal only: a file has others behind it), the constructs
 # mini-ml has not, counted, and what ix has already.
-# As apps/office/survey.sh, which is TinyOffice's.
+# As office/survey.sh, which is TinyOffice's.
 # usage: browsers/survey.sh [-ml] [-net] [-log] [-files F] [mini-chrome [playground]]
 #   -ml:  also mini-ml's first refusal of each file (a minute)
 #   -net: also the article itself, asked of Wikipedia by mini-curl

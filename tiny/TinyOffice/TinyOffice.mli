@@ -134,7 +134,7 @@
  * key would take seconds on tiny-machine.
  *
  * twin:
- * Its full-size counterpart in m-ix is mini-office (apps/office/, about
+ * Its full-size counterpart in m-ix is mini-office (office/, about
  * 5,200 lines). Its document is made of parts (text, sheet, picture,
  * drawing, chart), and each part is a record of functions.
  *

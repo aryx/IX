@@ -58,7 +58,7 @@ lib_playground/ai libs/ai
 lib_playground/netcode libs/networking/netcode
 lib_playground/juice libs/juice
 lib_terminal libs/terminal
-apps/office appkits/document appkits/richtext appkits/paint appkits/draw appkits/sheet appkits/sheet_view apps/office/embed apps/office/stroke_text apps/office/file_menu apps/graphics/draw_view languages/formula
+office appkits/document appkits/richtext appkits/paint appkits/draw appkits/sheet appkits/sheet_view apps/office/embed apps/office/stroke_text apps/office/file_menu apps/graphics/draw_view languages/formula
 languages/scheme languages/scheme languages/sexpr
 languages/pascal languages/pascal
 languages/smalltalk languages/smalltalk

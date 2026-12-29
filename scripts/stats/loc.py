@@ -377,7 +377,7 @@ GROUPS = [
               # to count the apps and raise the budget to 10000, and then
               # t-ix to 50 000, and then m-ix to 250 000"; the games apart
               # since, in APART)
-              "apps",
+              "office", "apps",
               # the libraries, in the same group: m-ix's budget is their
               # sum (the author, 2026-12-09: "for m-ix, let's group the
               # libraries with the programs, in the listing, instead of
@@ -789,7 +789,7 @@ README_SYSTEM = [
     ("lib_code, lib_mime", ["lib_code/", "lib_mime/"]),
 ]
 README_BEYOND = [
-    ("mini-office", ["apps/office/"]),
+    ("mini-office", ["office/"]),
     ("mini-pim", ["apps/pim/"]),
     ("mini-files, mini-page...", ["apps/"]),
     ("the games", ["games/"]),
@@ -861,8 +861,8 @@ def readme_tables():
             if where in ("sdl/", "tty/"):
                 continue
             table, rows = "tiny", README_TINY
-        # (apps/ counts in m-ix's budget, but its rows are in the second table)
-        elif where or path.startswith(("analyzers/", "apps/")):
+        # (office/ and apps/ count in m-ix's budget, but their rows are in the second table)
+        elif where or path.startswith(("analyzers/", "office/", "apps/")):
             table, rows = "beyond", README_BEYOND
         else:
             table, rows = "system", README_SYSTEM

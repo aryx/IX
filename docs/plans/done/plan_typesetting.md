@@ -125,7 +125,7 @@ In ix (lines of .ml, of .mli):
 | `lib_graphics/pdf/Pdf_render` | 369, 130 | the file read back: `Pdf_render.text`, a page's words, for the tests |
 | `apps/page/Pageview` | 290 | mini-page: the PDF shown, on Linux and on mini-9pi |
 | `lib_graphics/images/Png`, `Jpeg` | 282, 449 | a book's screenshots (`Gif` is there too) |
-| `apps/office/richtext/Page` | 333, 200 | greedy lines, justified, round boxes: **not reused** (decision 9) |
+| `office/richtext/Page` | 333, 200 | greedy lines, justified, round boxes: **not reused** (decision 9) |
 | `browsers/html/Line_mode` | 181, 74 | mini-lynx's text from a DOM: the HTML way, later |
 
 And 164 Markdown files of ix's own (82,699 lines): the manuals, the
@@ -1080,7 +1080,7 @@ two compilers.
 ### The folders
 
 `typesetting/troff/` had 30 files: its parts are in folders, as
-`apps/office`'s (folders only, one library): `doc/` (Doc, Layout,
+`office`'s (folders only, one library): `doc/` (Doc, Layout,
 To_text, To_pdf), `roff/` (Roff, Fill, Man, Ms, Tbl), `pic/`,
 `ixdoc/`, `latex/`; CLI and Main at the top. Decision 14's names, inside the
 program's directory and not beside it.

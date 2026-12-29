@@ -1,4 +1,4 @@
-# Plan: TinyOffice in ix: the playground's office suite and the kits under it, on Linux and on mini-9pi (`apps/office/`)
+# Plan: TinyOffice in ix: the playground's office suite and the kits under it, on Linux and on mini-9pi (`office/`)
 
 The author (2026-10-09): "let's try to port TinyOffice and its many
 compoments in the ~/playground to ix under apps/office (and
@@ -14,11 +14,11 @@ nothing here names), `Gui`, `lib_gui`'s seven modules, `Hershey`,
 requires beyond the copy: the files made what mini-ml takes (11
 optional arguments, a polymorphic variant, 2 functions of OCaml's
 stdlib that lib_core has not), four functions in each platform for a
-document saved and opened, a build for `apps/office/` as
+document saved and opened, a build for `office/` as
 `editors/drscheme/` has, and, on mini-9pi, a page of text drawn stroke
 by stroke: its speed is not known.
 
-Its numbers are `apps/office/survey.sh`'s (run 2026-10-09, against the
+Its numbers are `office/survey.sh`'s (run 2026-10-09, against the
 playground at `028d8abf`, 2026-10-06), which gives mini-ml's **first**
 refusal of a file: a file has others behind it, found when the first
 is gone.
@@ -26,7 +26,7 @@ is gone.
 **Status: done** (2026-10-26, moved to done/; see Status at the
 end): stages 1 to 6 (the kits; what draws and the parts; a document
 saved; mini-office on Linux; on mini-9pi, on the bare screen and in a
-window of mini-rio's; the docs, `apps/office/README.md`). Left: a
+window of mini-rio's; the docs, `office/README.md`). Left: a
 recorded session of it in a mini-rio window (`check-office` is the
 bare screen's); 7d below; the speed of a page of text, in
 [`plan_playground_speed.md`](../plan_playground_speed.md). **Stage 7, a picture from a file (PNG, JPEG):
@@ -66,33 +66,33 @@ the refusal is in a file before it).
 
 | the playground's | .ml | .mli | here | mini-ml's first refusal |
 |---|---:|---:|---|---|
-| `appkits/document/Saved` | 21 | 33 | `apps/office/document/` | none |
-| `appkits/richtext/Style` | 19 | 26 | `apps/office/richtext/` | none |
-| `appkits/richtext/Rich` | 149 | 100 | `apps/office/richtext/` | `?(style = Style.plain)` |
-| `appkits/richtext/Page` | 334 | 129 | `apps/office/richtext/` | `?(align = Left) ?(around = [])` |
-| `appkits/paint/Bitmap` | 119 | 97 | `apps/office/paint/` | `Hashtbl.filter_map_inplace` |
-| `appkits/paint/Pattern` | 39 | 33 | `apps/office/paint/` | none |
-| `appkits/paint/Seed_fill` | 55 | 35 | `apps/office/paint/` | `Stack.is_empty` |
-| `appkits/paint/Paint` | 83 | 49 | `apps/office/paint/` | none |
-| `appkits/draw/Figure` | 130 | 96 | `apps/office/draw/` | `Option.value o ~default:d` |
-| `appkits/draw/Drawing` | 100 | 80 | `apps/office/draw/` | none |
+| `appkits/document/Saved` | 21 | 33 | `office/document/` | none |
+| `appkits/richtext/Style` | 19 | 26 | `office/richtext/` | none |
+| `appkits/richtext/Rich` | 149 | 100 | `office/richtext/` | `?(style = Style.plain)` |
+| `appkits/richtext/Page` | 334 | 129 | `office/richtext/` | `?(align = Left) ?(around = [])` |
+| `appkits/paint/Bitmap` | 119 | 97 | `office/paint/` | `Hashtbl.filter_map_inplace` |
+| `appkits/paint/Pattern` | 39 | 33 | `office/paint/` | none |
+| `appkits/paint/Seed_fill` | 55 | 35 | `office/paint/` | `Stack.is_empty` |
+| `appkits/paint/Paint` | 83 | 49 | `office/paint/` | none |
+| `appkits/draw/Figure` | 130 | 96 | `office/draw/` | `Option.value o ~default:d` |
+| `appkits/draw/Drawing` | 100 | 80 | `office/draw/` | none |
 | `libs/compression/Packbits` (Bitmap's rows) | 65 | 37 | `lib_compression/` | not surveyed |
-| `apps/graphics/draw_view/Figure_shapes` | 55 | 14 | `apps/office/shapes/` | its `Page.mli` |
-| `apps/office/stroke_text/Stroke_text` | 51 | 34 | `apps/office/shapes/` | its `Page.mli` |
-| `apps/office/file_menu/File_menu` | 137 | 88 | `apps/office/file_menu/` | `?(items = items)` |
-| `apps/office/embed/Component` | 78 | 88 | `apps/office/parts/` | none |
-| `apps/office/Part_text` | 133 | 12 | `apps/office/parts/` | its `Rich.mli` |
-| `apps/office/Part_sheet` | 98 | 11 | `apps/office/parts/` | `?(cols = 3) ?(rows = 5)` |
-| `apps/office/Part_picture` | 107 | 8 | `apps/office/parts/` | none |
-| `apps/office/Part_drawing` | 141 | 22 | `apps/office/parts/` | `?(max_height = 220.)` |
-| `apps/office/Part_chart` | 69 | 28 | `apps/office/parts/` | none |
-| `apps/office/TinyOffice` | 1,083 | 0 | `apps/office/Office.ml` | `` `Header `` |
+| `apps/graphics/draw_view/Figure_shapes` | 55 | 14 | `office/shapes/` | its `Page.mli` |
+| `apps/office/stroke_text/Stroke_text` | 51 | 34 | `office/shapes/` | its `Page.mli` |
+| `apps/office/file_menu/File_menu` | 137 | 88 | `office/file_menu/` | `?(items = items)` |
+| `apps/office/embed/Component` | 78 | 88 | `office/parts/` | none |
+| `apps/office/Part_text` | 133 | 12 | `office/parts/` | its `Rich.mli` |
+| `apps/office/Part_sheet` | 98 | 11 | `office/parts/` | `?(cols = 3) ?(rows = 5)` |
+| `apps/office/Part_picture` | 107 | 8 | `office/parts/` | none |
+| `apps/office/Part_drawing` | 141 | 22 | `office/parts/` | `?(max_height = 220.)` |
+| `apps/office/Part_chart` | 69 | 28 | `office/parts/` | none |
+| `apps/office/TinyOffice` | 1,083 | 0 | `office/Office.ml` | `` `Header `` |
 | **21 files** | **3,066** | **1,020** | | |
 
 Already here, and not copied again: `appkits/document/Undo`,
 `appkits/sheet/Sheet`, `appkits/sheet_view/Sheet_view`
-(`apps/office/sheet/` since stage 2), `languages/formula/Formula`
-(`apps/office/formula/` since stage 2), `libs/gui`'s `Focus`, `Immediate`, `Look`,
+(`office/sheet/` since stage 2), `languages/formula/Formula`
+(`office/formula/` since stage 2), `libs/gui`'s `Focus`, `Immediate`, `Look`,
 `Text`, `Text_edit`, `Theme`, `Widget` (`lib_gui/`), `Gui`
 (`lib_playground/apis/`), `Hershey` (`lib_graphics/software/`). Every
 value of theirs that these 21 files name, ix's interfaces have.
@@ -139,9 +139,9 @@ after this one: the kits under them are the same.
    9): the files of a directory of mini-9pi's. Each takes its
    capability (`Cap.open_out`, `Cap.open_in`, `Cap.readdir`), as the
    playground's do.
-3. **A build**: dune's (`apps/office/dune`, the program with the `ppm`
-   platform; `apps/office/sdl/`, the one with a window, as
-   `editors/drscheme/sdl/`), and mini-mk's (`apps/office/mkfile` over
+3. **A build**: dune's (`office/dune`, the program with the `ppm`
+   platform; `office/sdl/`, the one with a window, as
+   `editors/drscheme/sdl/`), and mini-mk's (`office/mkfile` over
    `games/mkgames`, with a `WITH=` for the kits, as mini-drscheme's
    `WITH=scheme gui ways`). `bin/mini-office`.
 4. **Tests**: the playground's 16 golden frames of TinyOffice, each a
@@ -149,7 +149,7 @@ after this one: the kits under them are the same.
    `drag`, `active`, `spreadsheet`, `presentation`, `picture`,
    `drawing`, `chart`, `wrap`, `both`, `push`, `header`, `scroll`,
    `show`, `reopened`, and the start screen), as lines of
-   `apps/office/tests/frames.expected` run by `games/tests/frames.sh`:
+   `office/tests/frames.expected` run by `games/tests/frames.sh`:
    the frame's sum, and the playground's PNG pixel by pixel where it
    is there. And its unit tests of the kits copied (Testo, for dune
    only: `Unit_rich`, `Unit_page`, `Unit_flow`, `Unit_paint`,
@@ -166,10 +166,10 @@ The author (2026-10-09): "I agree with your plan and your decisions".
 `Page.layout`'s options, the first of the open questions, are a record
 then.
 
-1. **The name**: `apps/office/Office.ml`, the program `mini-office`,
+1. **The name**: `office/Office.ml`, the program `mini-office`,
    as TinyDrScheme became `DrScheme` and `mini-drscheme`. The parts
    keep their names.
-2. **`apps/office/` in folders, and what only mini-office uses under
+2. **`office/` in folders, and what only mini-office uses under
    it** (the author, 2026-10-09, stage 2 under way: "we can probably
    better organize apps/office/ in further subfolders, and maybe move
    some of the apps/kits/ files that are relevant really only for
@@ -226,9 +226,9 @@ then.
    `Physics` is the face of) and `games/`, in "other"; the software
    platform and `lib_graphics/software/` (Hershey's strokes among
    them), apart.
-7. **A README in `apps/office/`** (copied, changed, remains), its
+7. **A README in `office/`** (copied, changed, remains), its
    numbers `scripts/playground_copies.sh`'s, with a group for
-   `apps/office` added to its table; `apps/kits/README.md` updated.
+   `office` added to its table; `apps/kits/README.md` updated.
    Each copied `.ml` says its origin in one `ix:` line.
 
 ## The stages (each checked before the next)
@@ -362,7 +362,7 @@ edited, not shown).
      and should be written with it in mind, not beside it.
    - `Playground.Image` (a URL) stays a grey rectangle: it needs the
      network, and is the browser's.
-3. **`Part_image`** in `apps/office/parts/` (about 80 lines by
+3. **`Part_image`** in `office/parts/` (about 80 lines by
    `Part_picture`'s 107), a `Component.part` of kind `"image"`:
    - its state: the file's bytes as read, the `Rgba_image.t` decoded
      from them once, quarter turns (0 to 3);
@@ -491,7 +491,7 @@ and not run** (2026-10-10; the author, of what was left after
   mini-ml's (arm64), the same frame; not timed on arm.
 - *7b.* `Unit_blit` (above). No example was written: mini-page and
   the office's sessions draw a picture.
-- *7c.* `Part_image` (`apps/office/parts/`, 64 lines): the file's
+- *7c.* `Part_image` (`office/parts/`, 64 lines): the file's
   bytes kept and saved after a digit, the turns; the picture decoded
   and turned once, the same value shown frame after frame; its menu,
   Image: Rotate Left, Rotate Right (Original Size is Arrange > Natural
@@ -506,7 +506,7 @@ and not run** (2026-10-10; the author, of what was left after
   object whose natural size its own command changed keeps its scale,
   its frame taking the new shape (`Office_edit.commanded`). Checked:
   `Unit_parts`'s test of the part (saved, read back, turned four
-  times, what is no picture kept whole); `apps/office/tests/image.sh`
+  times, what is no picture kept whole); `office/tests/image.sh`
   (new; a store with a picture in it, which `frames.sh` has not):
   the picture inserted, then turned and the document exported, the
   two frames' sums, the PDF read back by mini-page, by dune's build
@@ -516,7 +516,7 @@ and not run** (2026-10-10; the author, of what was left after
 - *7d.* The draw platform's `Bitmap` is `plan_pdf.md`'s C2, seen on
   the Pi 1 by mini-page. The card has two pictures in the store
   (`/usr/pad/lib/documents/shapes.png` and `aldrin.jpg`,
-  `apps/office/pictures/`). **Not run**: the card not built again,
+  `office/pictures/`). **Not run**: the card not built again,
   Insert > Image... not tried on mini-9pi; a frame's time with a
   picture there.
 - Not done: any angle; a picture not opaque on the draw platform
@@ -532,11 +532,11 @@ the readers, a decoding's time. Left of 7b: `Unit_blit`, the
 example. 7c and 7d whole. And `lib_graphics/software/` is four
 folders now (`core/`, `geometry/`, `images/`, `software/`).
 
-2026-10-09: the survey (`apps/office/survey.sh`) and this plan, its
+2026-10-09: the survey (`office/survey.sh`) and this plan, its
 decisions agreed.
 
 **Stage 1, the kits: done** (2026-10-09). The ten modules (first in
-`apps/kits/`, then in `apps/office/`'s folders: decision 2) and
+`apps/kits/`, then in `office/`'s folders: decision 2) and
 `Packbits` in `lib_compression/`, built by dune and compiled by
 mini-ml. What changed is each file's `ix:` line; against what the
 plan said:
@@ -552,12 +552,12 @@ plan said:
   `Bitmap`'s call is the second, kept as the playground's.
 - **`Packbits` had a `for _`**, which mini-ml refuses: `for _i`.
 - **Five of the six unit tests**, 50 tests, pass
-  (`apps/office/tests/`, in `make test` and `tests/lite.sh`).
+  (`office/tests/`, in `make test` and `tests/lite.sh`).
   `Unit_flow` is `Flow`'s, a module TinyOffice does not use (a text
   through columns): not copied. `Unit_document` has `Undo`'s and
   `Saved`'s tests, not `Document`'s nor `Clipboard`'s.
 - **mini-mk**: `games/mkgames` has `WITH=office` (the units of
-  `apps/office/`'s folders, each compiled from the folder that has
+  `office/`'s folders, each compiled from the folder that has
   it, and `Packbits` from `lib_compression/`).
 - Checked beyond the tests: a program over the kits (an oval drawn
   and flood-filled, its rectangles, the picture saved and read; a
@@ -570,7 +570,7 @@ plan said:
 
 **Stage 2, what draws and the parts: done** (2026-10-09).
 `Stroke_text`, `Figure_shapes`, `Component` and the five parts in
-`apps/office/`'s `shapes/` and `parts/`, with the kits one library
+`office/`'s `shapes/` and `parts/`, with the kits one library
 (`ix_office`), built by dune and compiled by mini-ml (`compile_ix.sh
 apps`: 23 of 23). Against what the plan said:
 
@@ -586,10 +586,10 @@ apps`: 23 of 23). Against what the plan said:
   and saved again to the same text (the text's looks line by line,
   since their reader was rewritten), and a kind no program knows kept
   whole. 7 tests; with stage 1's, 57 in one program
-  (`apps/office/tests/Test.exe`).
+  (`office/tests/Test.exe`).
 - **The folders** (decision 2), `languages/formula/` moved to
-  `apps/office/formula/` and `apps/kits/`'s `Sheet` and `Sheet_view`
-  to `apps/office/sheet/` (decision 3; `git mv`; `games/mkgames`, `compile_ix.sh`,
+  `office/formula/` and `apps/kits/`'s `Sheet` and `Sheet_view`
+  to `office/sheet/` (decision 3; `git mv`; `games/mkgames`, `compile_ix.sh`,
   `playground_copies.sh`, the two surveys, `loc.py`, whose row for it
   is gone: it is `apps/`'s now).
 - Checked: dune's build whole, the 57 tests, `compile_ix.sh apps
@@ -600,8 +600,8 @@ apps`: 23 of 23). Against what the plan said:
   recorded frames the same by dune's programs and by mini-mk's.
   Not run: `tests/lite.sh` whole (another session's linker is in the
   shared tree, half way).
-- Left for stage 6: `apps/office/README.md`,
-  `playground_copies.sh`'s group for `apps/office`, `docs/loc.md`.
+- Left for stage 6: `office/README.md`,
+  `playground_copies.sh`'s group for `office`, `docs/loc.md`.
 
 **Stage 3, a document saved: done** (2026-10-09). Against what the
 plan said:
@@ -626,7 +626,7 @@ plan said:
   `$HOME/.ix-playground/documents` (`$home` on Plan 9: stage 5 says
   where on mini-9pi). Not the playground's `~/.elm-playground`: a
   document there is another program's.
-- **`File_menu`** in `apps/office/file_menu/`: `menu_in`'s items
+- **`File_menu`** in `office/file_menu/`: `menu_in`'s items
   said, an `Option.value` a `match`, `Gui.button_in`'s `~enabled`
   said (ix's `Gui` has it so).
 - **Tests** (`Unit_store`, ix's own, 2; 59 with the others): a
@@ -645,10 +645,10 @@ plan said:
   across those two is still open.
 
 **Stage 4, mini-office on Linux: done but for the window looked at**
-(2026-10-09). `apps/office/Office.ml` (1,099 lines for TinyOffice's
-1,083), built by dune (`apps/office/dune`: the ppm platform;
-`apps/office/sdl/`: `bin/mini-office`, the window) and by mini-mk
-(`apps/office/mkfile`, `WITH=gui kits formula office`; the top
+(2026-10-09). `office/Office.ml` (1,099 lines for TinyOffice's
+1,083), built by dune (`office/dune`: the ppm platform;
+`office/sdl/`: `bin/mini-office`, the window) and by mini-mk
+(`office/mkfile`, `WITH=gui kits formula office`; the top
 `mkfile`'s `AFTER`). Against what the plan said:
 
 - **The bands are `Head` and `Foot`** (a type `band`), not `Header`
@@ -662,8 +662,8 @@ plan said:
   (`with_part`, `with_parts`): the 16 lines more.
 - Its main is ix's (`Cap.main`, the capabilities to `run_app` and to
   `File_menu`).
-- **The 16 sessions** (`apps/office/tests/frames.expected`, run by
-  `apps/office/tests/frames.sh`; in `tests/lite.sh`'s frames job and
+- **The 16 sessions** (`office/tests/frames.expected`, run by
+  `office/tests/frames.sh`; in `tests/lite.sh`'s frames job and
   its build by ix): by dune's program, each frame is the playground's
   golden frame, **0 pixels of a million apart, the 16**; `reopened`
   among them, which saves a document, goes back to the start screen
@@ -712,7 +712,7 @@ plan said:
 
 **Stage 5, mini-office on mini-9pi: begun** (2026-10-09).
 
-- On the card (`kernels/9pi/Makefile`: `apps/office` in the
+- On the card (`kernels/9pi/Makefile`: `office` in the
   directories built for Plan 9, `office` in the card's `bin/arm`),
   2.3 MB. Documents: `$home/lib/documents` (`Store`), a directory of
   the card's second partition, which the kernel writes (Kfs): they
@@ -835,7 +835,7 @@ session, and `check-windows` has none of it. The frame's time, stage
 5's first question, is measured above; what is left of it is
 `plan_playground_speed.md`'s. The office's rows of `bugs/ix.md` (the
 menus, the Enter lost, the strokes missing, `Redraw`'s picture and
-its 4 s a frame) are fixed. Stage 6: `apps/office/README.md` (copied,
+its 4 s a frame) are fixed. Stage 6: `office/README.md` (copied,
 changed, ix's own, what remains; `playground_copies.sh`'s group was
 there, its numbers against the playground at `ff335663`); the ledger
 has stages 1 to 4, `make loc` counts `apps/` since 2026-10-09

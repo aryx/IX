@@ -1,5 +1,5 @@
 ; claude: principia's lib_strings/libflate: zlib's inflate and deflate;
-; and the playground's Packbits (MacPaint's rows: apps/office's Bitmap)
+; and the playground's Packbits (MacPaint's rows: office's Bitmap)
 ; Huffman (canonical codes read: a JPEG's, lib_graphics/images) and
 ; Lzw (a GIF's pixels, there too); Bitstream and Vlc (MPEG's bits, sound's
 ; and pictures', lib_audio and lib_graphics/videos)

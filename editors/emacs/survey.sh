@@ -8,7 +8,7 @@
 # own; and the playground's highlighters. (Not mini-ml's refusal of
 # each file, as the other surveys: efuns stands on semgrep's Common,
 # which ix has not, and every file is refused at its first line.) As apps/survey.sh
-# and apps/office/survey.sh.
+# and office/survey.sh.
 # usage: editors/emacs/survey.sh [efuns [playground]]
 #   (default: ~/efuns, ~/playground)
 

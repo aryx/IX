@@ -13,7 +13,7 @@
 
    and the store knows the reverse, so every item has its page of what
    refers to it: alice's lists the task, and the mail with her. As
-   Sheet keeps "read by" beside "reads" (apps/office/sheet).
+   Sheet keeps "read by" beside "reads" (office/sheet).
 
    The reverse is computed when asked, over the items, not kept in a
    file of its own: nothing to keep in step when ed or mini-git

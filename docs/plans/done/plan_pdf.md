@@ -446,7 +446,7 @@ written, read back by `Pdf_render`, held to
 to the screen's).
 
 Checked, the last state: `lib_graphics/pdf/tests/Test.exe` 29 of 29,
-`apps/office/tests/Test.exe` 63 of 63, `apps/page/tests/frames.sh` 12
+`office/tests/Test.exe` 63 of 63, `apps/page/tests/frames.sh` 12
 of 12 by dune's build and by mini-ml's (five sessions a level apart
 on a few pixels, their second sum recorded), the office's and the
 games' and the examples' sessions by both builds (mini-mk in a copy of
@@ -538,7 +538,7 @@ Checked:
   form read by poppler, 67 pixels of 120,000 far from
   `Shape_render_software`'s, the two pictures looked at; a picture
   turned, with its transparency, looked at.
-- `apps/office/tests`: 2 unit tests (62 of 62 with the others);
+- `office/tests`: 2 unit tests (62 of 62 with the others);
   `export.sh`: a document of each kind and one of four pages, ten
   pages read by poppler and each near the screen's (a page of text:
   1.2% of its pixels far apart, the strokes being a pixel and a third

@@ -1,6 +1,6 @@
 (* The platforms' store of documents, which are saved and opened
  * again. The documents are named, each one is a string of bytes (what
- * apps/office's Saved writes), and they are the files of one
+ * office's Saved writes), and they are the files of one
  * directory. A name is the document's own ("budget.sheet"); a '/' in
  * it is not a directory. One module serves every platform, and it is
  * synchronous, so an update can call it as it goes.

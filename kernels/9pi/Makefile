@@ -763,7 +763,7 @@ check-ix: ix
 #             still when the program waits
 #   drscheme-win   the same in a window of mini-rio's
 #             (not in check-windows, but in make check-drscheme)
-#   office-bare  mini-office (../../apps/office, plan_office.md's stage
+#   office-bare  mini-office (../../office, plan_office.md's stage
 #             5) on the bare screen: its start screen, Document clicked,
 #             and a line typed in its text. It runs under QEMU only
 #             (make check-office), because a page of text drawn stroke
@@ -1134,7 +1134,7 @@ endef
 #              the everyday card has none, its sources to read and
 #              build are /examples
 #   tmp
-CARD_apps = colors=$(IX9)/apps/misc/mini-colors files=$(IX9)/apps/files/files open=$(IX9)/apps/files/open pim=$(IX9)/apps/pim/mini-pim stats=$(IX9)/profilers/misc/mini-stats office=$(IX9)/apps/office/office page=$(IX9)/apps/page/pageview play=$(IX9)/apps/media/play/mini-play rebirth=$(IX9)/apps/music/rebirth/rebirth
+CARD_apps = colors=$(IX9)/apps/misc/mini-colors files=$(IX9)/apps/files/files open=$(IX9)/apps/files/open pim=$(IX9)/apps/pim/mini-pim stats=$(IX9)/profilers/misc/mini-stats office=$(IX9)/office/office page=$(IX9)/apps/page/pageview play=$(IX9)/apps/media/play/mini-play rebirth=$(IX9)/apps/music/rebirth/rebirth
 CARD_system = rio=$(IX9)/windows/rio/mini-rio panel=$(IX9)/windows/desktop/panel startmenu=$(IX9)/windows/desktop/startmenu desk=$(IX9)/windows/desktop/desk settings=$(IX9)/windows/desktop/settings expose=$(IX9)/windows/desktop/expose ps=$(IX9)/utilities/process/mini-ps free=$(IX9)/utilities/process/mini-free
 CARD_devtools = emacs=$(IX9)/editors/emacs/hosts/draw/emacs drscheme=$(IX9)/editors/drscheme/drscheme turbopascal=$(IX9)/editors/turbopascal/hosts/draw/turbopascal \
   squeak=$(IX9)/languages/smalltalk/hosts/draw/squeak scheme=$(IX9)/languages/scheme/mini-scheme pascal=$(IX9)/languages/pascal/mini-pascal \
@@ -1223,7 +1223,7 @@ CARD_LIB = lib/desktop/apps=../../windows/desktop/apps.table lib/desktop/desk=..
   lib/tls/ca.pem=$(CA_PEM) \
   lib/doom/freedoom.wad=../../games/fps/doom/data/freedoom.wad \
   $(CARD_QUAKE) $(CARD_TINY) \
-  usr/pad/lib/documents/shapes.png=../../lib_graphics/pdf/tests/data/shapes-1.png usr/pad/lib/documents/aldrin.jpg=../../apps/office/pictures/aldrin.jpg
+  usr/pad/lib/documents/shapes.png=../../lib_graphics/pdf/tests/data/shapes-1.png usr/pad/lib/documents/aldrin.jpg=../../office/pictures/aldrin.jpg
 # t-IX's image and disks, as make in tiny/ made them (make images, which
 # make test's lite tests also run, so they follow tiny/'s sources): 22
 # MB, the disks at their smallest, 12 MB and 8. tiny-machine writes the

@@ -36,7 +36,7 @@ BOTH=linker/tools languages/c builder shell editors/ed generators/lex generators
  utilities/process utilities/text utilities/byte utilities/archive utilities/calc/hoc utilities/calc/dc \
  utilities/calc/bc utilities/text/awk kernels/9pi/filesystems/user/dossrv \
  kernels/9pi/devices/storage/user/fdisk lib_graphics/tests windows/rio windows/rio/tests windows/desktop \
- apps/misc apps/files apps/maps apps/pim profilers/misc games editors/drscheme apps/office tiny
+ apps/misc apps/files apps/maps apps/pim profilers/misc games editors/drscheme office tiny
 LINUX=database languages/datalog languages/forth languages/dotnet/csc editors/turbopascal/hosts/tty \
  editors/emacs/hosts/tty machine version_control kernels/tools debuggers/where debuggers/acid lib_gui/examples \
  kernels/steps/step0 kernels/steps/step1 kernels/steps/step2 kernels/steps/step3
@@ -65,7 +65,7 @@ programs:V: ${DIRS:%=%.dir} examples
 # What a directory waits for: a program for the libraries (the
 # assembler's and the linker's among them, each with its program); and
 # seven for another directory's objects (mini-emacs: mini-ml's parser).
-# lib_gui/examples also waits for apps/office: both make Formula, Undo,
+# lib_gui/examples also waits for office: both make Formula, Undo,
 # Sheet and Sheet_view in lib_playground's directories, and built at the
 # same time, one could read an object the other was still writing.
 # old: the assembler after the libraries, every program after it, and
@@ -73,8 +73,8 @@ programs:V: ${DIRS:%=%.dir} examples
 ${DIRS:%=%.dir}:V: libs
 editors/emacs/hosts/tty.dir editors/emacs/hosts/draw.dir:V: languages/ml.dir
 utilities/calc/bc.dir:V: utilities/calc/dc.dir
-editors/drscheme.dir lib_gui/examples.dir apps/office.dir:V: games.dir
-lib_gui/examples.dir:V: apps/office.dir
+editors/drscheme.dir lib_gui/examples.dir office.dir:V: games.dir
+lib_gui/examples.dir:V: office.dir
 languages/smalltalk/hosts/draw.dir:V: languages/smalltalk.dir
 
 # (tiny-machine-jit, on the card for t-IX under m-IX: tiny/'s units. A

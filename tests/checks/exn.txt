@@ -81,9 +81,6 @@ apps/misc/mini-colors: Colors.ml: the toplevel may let Failure escape, raised in
 apps/music/rebirth/rebirth: ReBirth.ml: the toplevel may let Failure escape, raised in Pitch_effect.factor, Playground_platform.run_app, ReBirth.step_on, ReBirth.click_drum, ReBirth.update/2, ReBirth:fun at line 157, ReBirth:fun at line 261, ReBirth:fun at line 424, init, ReBirth.with_pattern, Sequencer.lock_value, Shape_render_software.rgb_of_color, Voice_tr808:fun at line 147
 apps/music/rebirth/rebirth: Studio_rebirth.ml: the toplevel may let Not_found escape, raised in Studio_rebirth.tb303, Studio_rebirth.tr808
 apps/music/rebirth/rebirth: Voice_tr808.ml: the toplevel may let Failure escape, raised in Pitch_effect.factor, Voice_tr808:fun at line 147
-apps/office/office: Office.ml: the toplevel may let Not_found escape, raised in Page.caret_at
-apps/office/office: Office.ml: the toplevel may let Stack.Empty escape
-apps/office/office: Office.ml: the toplevel may let Zlib.Corrupt escape
 apps/page/pageview: Pageview.ml: the toplevel may let Zlib.Corrupt escape
 apps/pim/mini-maild: Maild.ml: the toplevel may let Failure escape, raised in Mail.date_to_string, fields, Maild.main
 apps/pim/mini-maild: Maild.ml: the toplevel may let Not_found escape, raised in Maild:fun at line 130
@@ -280,6 +277,9 @@ networking/mini-curl: Curl.ml: the toplevel may let Failure escape, raised in Co
 networking/mini-httpd: Httpd.ml: the toplevel may let Failure escape, raised in Httpd.main
 networking/mini-httpd: Httpd.ml: the toplevel may let Sys_error escape, raised in Httpd.main
 networking/mini-timesync: Timesync.ml: the toplevel may let Failure escape, raised in Timesync.main
+office/office: Office.ml: the toplevel may let Not_found escape, raised in Page.caret_at
+office/office: Office.ml: the toplevel may let Stack.Empty escape
+office/office: Office.ml: the toplevel may let Zlib.Corrupt escape
 profilers/misc/mini-prof: Prof.ml: the toplevel may let Elf.Bad escape
 profilers/misc/mini-prof: Prof.ml: the toplevel may let Failure escape, raised in options, Profiler.main
 profilers/misc/mini-prof: Prof.ml: the toplevel may let Not_found escape, raised in Arm64.sysreg_name, Arm64.sysop

@@ -38,9 +38,9 @@ reimplemented faithfully, and <a href="t-ix.html"><em>tiny</em></a>, a free vari
 file. And the whole system comes a third time, <a href="u-ix.html"><em>micro</em></a>,
 smaller still: one language, a subset of OCaml, one address space, and
 the toplevel as the shell, after <a href="https://en.wikipedia.org/wiki/Niklaus_Wirth">Wirth</a> and <a href="https://en.wikipedia.org/wiki/J%C3%BCrg_Gutknecht">Gutknecht</a>'s <a href="https://en.wikipedia.org/wiki/Oberon_(operating_system)">Oberon</a>.
-All the minis together are about 250,000 lines (OCaml mostly,
+All the minis together are about 200,000 lines (OCaml mostly,
 with their libraries and the C under them), all the tinies about
-50,000, and micro about 10,000: three whole systems, each about five
+40,000, and micro about 10,000: three whole systems, each about four to five
 times smaller than the one before, and each small enough to read.
 </p>
 
@@ -55,7 +55,7 @@ that one person can understand (<a href="#goal">the goal</a>).
 
 <ul>
 <li><strong>Dec 22, 2026</strong> &mdash; Three systems, one inside the other, on a real Raspberry Pi 2: m-IX runs t-IX in a window, which runs u-IX in a window of its own.</li>
-<li><strong>Dec 16, 2026</strong> &mdash; <a href="u-ix.html">u-IX runs in your browser</a>: a third and smallest IX, of about 7,800 lines in one language, after <a href="https://en.wikipedia.org/wiki/Oberon_(operating_system)">Oberon</a> and <a href="https://en.wikipedia.org/wiki/Alan_Kay">Kay</a>'s <a href="https://vpri.org/pdf/tr2012001_steps.pdf">STEPS</a>.</li>
+<li><strong>Dec 16, 2026</strong> &mdash; <a href="u-ix.html">u-IX runs in your browser</a>: a third and smallest IX, of about 10,000 lines in one language, after <a href="https://en.wikipedia.org/wiki/Oberon_(operating_system)">Oberon</a> and <a href="https://en.wikipedia.org/wiki/Alan_Kay">Kay</a>'s <a href="https://vpri.org/pdf/tr2012001_steps.pdf">STEPS</a>.</li>
 <li><strong>Nov 30, 2026</strong> &mdash; mini-9pi uses the Raspberry Pi 2's four cores, and m-IX builds itself on them in 42 minutes under QEMU, where it took 176.</li>
 <li><strong>Nov 1, 2026</strong> &mdash; <code>mini-analyze</code> checks <span class="ix"><span class="mt"><sup>m</sup><sub>t</sub><sub>u</sub></span>IX</span>'s own code, by static analyses in OCaml and Datalog: dead code, capabilities, exceptions.</li>
 <li><strong>Oct 30, 2026</strong> &mdash; <code>mini-dotnet</code>, a small .NET in OCaml: it runs assemblies made by Microsoft's compiler, with a verifier and a JIT for ARM.</li>

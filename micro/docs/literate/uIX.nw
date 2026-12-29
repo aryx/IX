@@ -840,7 +840,7 @@ lines does not include the comment at the top of each file.
 {\bf Function} & {\bf Ch.} & {\bf Files} & {\bf LOC} \\
 \otoprule
 the machine & \ref{chap:machine} & [[machine/]] [[Opcode]] [[Machine]] & 579 \\
-examples & \ref{chap:overview} & [[examples/]] [[Hello]] [[Counter]] [[Ball]] [[Echo]] & 138 \\
+examples & \ref{chap:overview} & [[examples/]] [[Hello]] [[Counter]] [[Ball]] [[Echo]] & 95 \\
 core library & \ref{chap:library} & [[lib/]] [[Stdlib]] [[Char]] [[List]] [[String]] [[Bytes]] [[Array]] [[Buffer]] [[Hashtbl]] & 667 \\
 \midrule
 syntax trees & \ref{chap:ast} & [[compiler/]] [[Tree]] & 63 \\
@@ -865,7 +865,7 @@ panes, editing & \ref{chap:panes} & [[ui/]] [[UI]] [[Panes]] [[Edit]] & 297 \\
 main loop & \ref{chap:desktop} & [[system/]] [[Desktop]] & 412 \\
 \midrule
 IP, UDP, names & \ref{chap:ip} & [[net/]] [[Ip]] [[Udp]] [[Dns]] & 212 \\
-TCP & \ref{chap:tcp} & [[net/]] [[Tcp]] & 328 \\
+TCP & \ref{chap:tcp} & [[net/]] [[Tcp]] & 331 \\
 packets, connections & \ref{chap:net} & [[net/]] [[Net]] & 82 \\
 web pages & \ref{chap:web} & [[net/]] [[Http]] [[Html]] [[apps/]] [[Web]] & 476 \\
 \midrule
@@ -873,11 +873,11 @@ shell, commands & \ref{chap:shell} & [[apps/]] [[Shell]] [[Utils]] [[system/]] [
 version control & \ref{chap:vcs} & [[apps/]] [[Vcs]] & 108 \\
 small applications & \ref{chap:calc} & [[apps/]] [[Calc]] [[Time]] [[Music]] & 355 \\
 office & \ref{chap:office} & [[office/]] [[Sheet]] [[Chart]] [[Paint]] [[Word]] [[Slides]] [[Office]] & 846 \\
-games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wolfenstein]] [[WolfensteinArt]] & 1495 \\
+games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wolfenstein]] [[WolfensteinArt]] & 1450 \\
 \midrule
-profiling & \ref{chap:profiling} & [[kernel/]] [[Usage]] [[apps/]] [[Memory]] & 267 \\
+profiling & \ref{chap:profiling} & [[kernel/]] [[Usage]] [[apps/]] [[Memory]] & 227 \\
 \otoprule
-Total & & & 11854 \\
+Total & & & 11729 \\
 \bottomrule
 \end{tabular}
 }
@@ -13432,6 +13432,8 @@ protocol: [<Tcp.output()>], which sends what can be sent, [<Tcp.input()>], which
 
 \section{A connection}
 
+A connection is between two programs. Each of them is identified by the address of its machine and a {port}, a number chosen by the program or known in advance, such as 80 for the Web:
+
 <<type [[Tcp.conn]]>>=
 type conn = {
   me : string;
@@ -13440,75 +13442,52 @@ type conn = {
   pport : int;
   out : string -> unit;  (* a packet to the wire *)
   mutable state : state;
-  iss : int * int;  (* my first sequence number, its two halves *)
-  mutable irs : int * int;  (* the peer's *)
-  (* what I send, relative to iss: SYN is 0, the data from 1 *)
-  mutable una : int;  (* the first not acknowledged *)
-  mutable nxt : int;  (* the next to send *)
-  mutable high : int;  (* the next after all ever sent: an ack goes up to it *)
-  mutable pending : string;  (* the data from max una 1, not acknowledged *)
-  mutable total : int;  (* the bytes written *)
-  mutable closing : bool;  (* close was called: a FIN after them *)
-  mutable wnd : int;  (* the peer's window *)
-  mutable pmss : int;  (* the peer's MSS *)
-  (* what I receive, relative to irs *)
-  mutable rcv : int;  (* the next expected *)
-  mutable inbox : string;  (* received, not read yet *)
-  mutable got_fin : bool;
-  mutable ack_now : bool;
-  (* the timer *)
-  mutable idle : int;
-  mutable rto : int;
-  mutable tries : int;
-  mutable failed : bool;  (* a reset, or no answer *)
+  <<[[Tcp.conn]] first numbers fields>>
+  <<[[Tcp.conn]] sending fields>>
+  <<[[Tcp.conn]] receiving fields>>
+  <<[[Tcp.conn]] peer's limits fields>>
+  <<[[Tcp.conn]] end fields>>
+  <<[[Tcp.conn]] timer fields>>
 }
 @
+
+The function [[out]] sends a packet, and the [[state]] is one of those of the figure above:
 
 <<type [[Tcp.state]]>>=
 type state = Syn_sent | Syn_received | Open | Closed
 @
 
-The main variables are positions in the stream of bytes. Here are those of the sender:
-\begin{vdiagram}
-      1                una            nxt        high      total
-      |                 |              |          |          |
-      +-----------------+--------------+----------+----------+
-      | received by the | sent, no     |  to send again, or  |
-      | other side      | answer yet   |  never sent         |
-      +-----------------+--------------+----------+----------+
-                        |<------------- pending ------------>|
-\end{vdiagram}
-
-Usually [[nxt]] and [[high]] are equal. They differ when the sender has gone back to send something again.
-
-<<constants [[Tcp]] flags and sizes>>=
-let fin : int = 1
-let syn : int = 2
-let rst : int = 4
-let psh : int = 8
-let ack : int = 16
-
-let mss : int = 1400  (* mine: a segment fits in a packet of 1,440 *)
-let capacity : int = 16384  (* the bytes received a reader may leave unread *)
-let rto0 : int = 3  (* ticks before the first time a segment is sent again *)
-@
+This is only the identity of the connection. The rest of the structure is divided into six groups of fields, and I will present each group with the code that needs it. The function that creates a connection is divided in the same way:
 
 <<function [[Tcp.conn]]>>=
 let conn (st : stack) (me : string) (mport : int) (peer : string)
     (pport : int) (state : state) : conn =
   st.serial <- st.serial + 1;
-  { me = me; mport = mport; peer = peer; pport = pport; out = st.send;
-    state = state; iss = ((st.serial * 4099) land 0xffff, 0xff00);
-    irs = (0, 0); una = 0; nxt = 0; high = 0; pending = ""; total = 0;
-    closing = false; wnd = 1; pmss = 536; rcv = 0; inbox = "";
-    got_fin = false; ack_now = false; idle = 0; rto = rto0; tries = 0;
-    failed = false }
+  {
+    me = me; mport = mport; peer = peer; pport = pport; out = st.send;
+    state = state;
+    <<[[Tcp.conn()]] first numbers>>
+    <<[[Tcp.conn()]] sending>>
+    <<[[Tcp.conn()]] receiving>>
+    <<[[Tcp.conn()]] peer's limits>>
+    <<[[Tcp.conn()]] end>>
+    <<[[Tcp.conn()]] timer>>
+  }
 @
 
 \subsection{Numbers of 32 bits}
 
 The numbers of TCP have 32 bits, and do not start from 0. Each side chooses its first number, so that a late packet of an old connection is not taken for one of the new connection. But u-ML has integers of 30 bits. The solution is
-to count from 0 inside the program, as in the figures, and to add the first number only when a segment is written:
+to count from 0 inside the program, as in the figures, and to add the first number only when a segment is written. So the connection remembers the two first numbers:
+
+<<[[Tcp.conn]] first numbers fields>>=
+iss : int * int;  (* my first sequence number, its two halves *)
+mutable irs : int * int;  (* the peer's *)
+@
+
+<<[[Tcp.conn()]] first numbers>>=
+iss = ((st.serial * 4099) land 0xffff, 0xff00); irs = (0, 0);
+@
 
 <<function [[Tcp.add32]]>>=
 let add32 (base : int * int) (rel : int) : int * int =
@@ -13530,7 +13509,66 @@ let diff32 (n : int * int) (base : int * int) : int =
 
 The big numbers are pairs of two halves of 16 bits. The second function makes the subtraction, and the result must be small, positive or negative. If it is not, the segment does not belong to this connection.
 
+\subsection{Two streams of bytes}
+
+All the other numbers are positions in the two streams of bytes. For the stream that we send, the connection keeps:
+
+<<[[Tcp.conn]] sending fields>>=
+(* what I send, relative to iss: SYN is 0, the data from 1 *)
+mutable una : int;  (* the first not acknowledged *)
+mutable nxt : int;  (* the next to send *)
+mutable high : int;  (* the next after all ever sent: an ack goes up to it *)
+mutable pending : string;  (* the data from max una 1, not acknowledged *)
+mutable total : int;  (* the bytes written *)
+@
+
+<<[[Tcp.conn()]] sending>>=
+una = 0; nxt = 0; high = 0; pending = ""; total = 0;
+@
+
+Here is what they mean:
+\begin{vdiagram}
+      1                una            nxt        high      total
+      |                 |              |          |          |
+      +-----------------+--------------+----------+----------+
+      | received by the | sent, no     |  to send again, or  |
+      | other side      | answer yet   |  never sent         |
+      +-----------------+--------------+----------+----------+
+                        |<------------- pending ------------>|
+\end{vdiagram}
+
+Usually [[nxt]] and [[high]] are equal. They differ when the sender has gone back to send something again.
+
+The other stream is simpler, because we only accept the bytes in order:
+
+<<[[Tcp.conn]] receiving fields>>=
+(* what I receive, relative to irs *)
+mutable rcv : int;  (* the next expected *)
+mutable inbox : string;  (* received, not read yet *)
+mutable ack_now : bool;  (* an ack is due *)
+@
+
+<<[[Tcp.conn()]] receiving>>=
+rcv = 0; inbox = ""; ack_now = false;
+@
+
+The program has not yet read the bytes of [[inbox]]. The number [[rcv]] is the confirmation that we send, and [[ack_now]] says that the other side is waiting for it.
+
 \section{Segments}
+
+A segment contains some bytes of the stream, with a few flags. The most important ones are SYN and FIN, for the beginning and the end of a stream, and ACK, for a confirmation:
+
+<<constants [[Tcp]] flags and sizes>>=
+let fin : int = 1
+let syn : int = 2
+let rst : int = 4
+let psh : int = 8
+let ack : int = 16
+
+let mss : int = 1400  (* mine: a segment fits in a packet of 1,440 *)
+let capacity : int = 16384  (* the bytes received a reader may leave unread *)
+let rto0 : int = 3  (* ticks before the first time a segment is sent again *)
+@
 
 <<function [[Tcp.segment]]>>=
 (* [segment c flags seq data]: the packet of a segment of c's: its
@@ -13584,20 +13622,31 @@ let put (c : conn) (flags : int) (seq : int) (data : string) : unit =
     String.length data + (if flags land (syn lor fin) <> 0 then 1 else 0) in
   c.nxt <- seq + n;
   c.ack_now <- false;
+  <<[[Tcp.put()]] start the timer>>
   c.high <- max c.high (seq + n)
 @
 
-The segments SYN and FIN count as one byte in the numbers. So they are confirmed and sent again by the same mechanism as the data.
+The segments SYN and FIN count as one byte in the numbers. So they are confirmed and sent again by the same mechanism as the data. The nested chunk is for the timer, which comes at the end of this chapter.
 
 \section{Sending}
 
-[<Tcp.output()>] is called each time that something has changed. It compares the state of the connection to what was sent, and sends the difference:
+[<Tcp.output()>] is called each time that something has changed. It compares the state of the connection to what was sent, and sends the difference. How much can it send? This depends on two numbers given by the other side, its window and its {MSS}, for {maximum segment size}, the biggest segment that it accepts:
+
+<<[[Tcp.conn]] peer's limits fields>>=
+mutable wnd : int;  (* the peer's window *)
+mutable pmss : int;  (* the peer's MSS *)
+@
+
+<<[[Tcp.conn()]] peer's limits>>=
+wnd = 1; pmss = 536;
+@
+
+Until the other side says more, we suppose very little: a window of one byte, and segments of 536 bytes, the value given by the standard.
 
 <<function [[Tcp.output]]>>=
 (* [output c]: what c has to send: its SYN, its data up to the window,
  * its FIN, or at least an ack when one is due. *)
 let output (c : conn) : unit =
-  let before = c.high in
   (match c.state with
    | Syn_sent | Syn_received when c.nxt = 0 -> put c syn 0 ""
    | Open ->
@@ -13606,18 +13655,16 @@ let output (c : conn) : unit =
          let n = min (min c.pmss (c.total + 1 - c.nxt)) (limit - c.nxt) in
          put c psh c.nxt (String.sub c.pending (c.nxt - max c.una 1) n)
        done;
-       if c.closing && c.nxt = c.total + 1 then put c fin c.nxt "";
-       if c.ack_now then put c 0 c.nxt "";
-       if c.got_fin && c.closing && c.una = c.total + 2 then c.state <- Closed
+       <<[[Tcp.output()]] the end>>
+       if c.ack_now then put c 0 c.nxt ""
    | _ -> ());
-  c.ack_now <- false;
-  if c.high > before then c.idle <- 0
+  c.ack_now <- false
 @
 
 In the state [[Open]], the loop sends segments up to a limit, which is the smallest of the window of the other side and of four segments. The [[max 1]] is for the case where the
 window is 0. One must still send one byte from time to time, because the message that says that the window is open again could be lost, and the two sides would wait for each other forever.
 
-Then come the end of the data, if the program has closed the connection, and an empty segment if a confirmation is due and nothing else was sent.
+After the loop, if a confirmation is due and no segment has carried it, an empty one does.
 
 \section{Receiving}
 
@@ -13626,8 +13673,7 @@ Then come the end of the data, if the program has closed the connection, and an 
 let input (c : conn) (s : seg) : unit =
   let acks_syn = s.flags land ack <> 0 && diff32 s.ackn c.iss = 1 in
   match c.state with
-  | _ when s.flags land rst <> 0 ->
-      if c.state = Syn_sent || diff32 s.seq c.irs = c.rcv then fail c
+  <<[[Tcp.input()]] case of a reset>>
   | Syn_sent when acks_syn && s.flags land syn <> 0 ->
       c.irs <- s.seq;
       c.rcv <- 1;
@@ -13643,13 +13689,7 @@ let input (c : conn) (s : seg) : unit =
   | _ -> ()
 @
 
-Before the connection is open, only the expected answers are accepted. A segment RST, for {reset}, means that the other side does not know this connection:
-
-<<function [[Tcp.fail]]>>=
-let fail (c : conn) : unit =
-  c.state <- Closed;
-  c.failed <- true
-@
+Before the connection is open, only the expected answers are accepted. The segment with the SYN of the other side gives its first number and its MSS.
 
 When the connection is open, a segment has two independent parts. The first one confirms what we sent, and the second one brings new data:
 
@@ -13663,23 +13703,19 @@ let established (c : conn) (s : seg) : unit =
       c.pending <- String.sub c.pending drop (String.length c.pending - drop);
     c.una <- a;
     c.nxt <- max c.nxt a;
-    c.idle <- 0;
-    c.tries <- 0;
-    c.rto <- rto0
+    <<[[Tcp.established()]] reset the timer>>
   end;
   if s.flags land ack <> 0 then c.wnd <- s.swnd;
   let n = String.length s.sdata in
-  let ends = s.flags land fin <> 0 in
-  if n > 0 || ends || s.flags land syn <> 0 then begin
-    if diff32 s.seq c.irs = c.rcv && not c.got_fin
-       && String.length c.inbox + n <= capacity
-    then begin
+  if n > 0 || s.flags land (syn lor fin) <> 0 then begin
+    let next =
+      diff32 s.seq c.irs = c.rcv && String.length c.inbox + n <= capacity
+    in
+    <<[[Tcp.established()]] nothing after the end>>
+    if next then begin
       c.inbox <- c.inbox ^ s.sdata;
       c.rcv <- c.rcv + n;
-      if ends then begin
-        c.got_fin <- true;
-        c.rcv <- c.rcv + 1
-      end
+      <<[[Tcp.established()]] the end>>
     end;
     c.ack_now <- true
   end
@@ -13697,12 +13733,73 @@ type seg = {
 }
 @
 
-Look at the condition for the data: only the segment that starts exactly at [[rcv]] is accepted. The ones that arrive too early are thrown away, even if they are correct. The sender will send them again. A real implementation keeps them, which avoids
+Look at the condition for the data: only the segment that starts exactly at [[rcv]] is accepted. The ones that arrive too early are thrown away, even if they are correct. The sender will send them again. The data must also fit in the window that we announced. A real implementation keeps them, which avoids
 some work for the network but needs a list of holes. In both cases, a confirmation is sent, to say again what we expect.
+
+\section{The end of a connection}
+
+With the functions above, two programs can already speak for as long as they want. How do they stop? The two directions are independent. Each side says separately that it has nothing more to send, and can still receive after this. So one needs two booleans, one for each direction, and a third one for the connections that end badly:
+
+<<[[Tcp.conn]] end fields>>=
+mutable closing : bool;  (* close was called: a FIN after the data *)
+mutable got_fin : bool;  (* the peer's *)
+mutable failed : bool;  (* a reset, or no answer *)
+@
+
+<<[[Tcp.conn()]] end>>=
+closing = false; got_fin = false; failed = false;
+@
+
+When the program closes the connection, [<Tcp.output()>] sends a FIN, but only after all the data:
+
+<<[[Tcp.output()]] the end>>=
+if c.closing && c.nxt = c.total + 1 then put c fin c.nxt "";
+if c.got_fin && c.closing && c.una = c.total + 2 then c.state <- Closed;
+@
+
+The FIN has the number [[total + 1]], and once it is confirmed [[una]] is [[total + 2]]. The connection is finished when the FIN of the other side has also arrived.
+
+On the side that receives, the FIN is accepted like a byte of data, so only if nothing is missing before it:
+
+<<[[Tcp.established()]] the end>>=
+if s.flags land fin <> 0 then begin
+  c.got_fin <- true;
+  c.rcv <- c.rcv + 1
+end
+@
+
+<<[[Tcp.established()]] nothing after the end>>=
+let next = next && not c.got_fin in
+@
+
+The last case is not polite. A segment RST, for {reset}, means that the other side does not know this connection. Maybe its machine has restarted:
+
+<<[[Tcp.input()]] case of a reset>>=
+| _ when s.flags land rst <> 0 ->
+    if c.state = Syn_sent || diff32 s.seq c.irs = c.rcv then fail c
+@
+
+<<function [[Tcp.fail]]>>=
+let fail (c : conn) : unit =
+  c.state <- Closed;
+  c.failed <- true
+@
+
+Anybody could send such a segment and cut the connections of the others. This is why its number must be the one that we expect, except if nothing was exchanged yet.
 
 \section{Time}
 
-How does one know that a segment is lost? One cannot. One can only notice that no answer has come for a long time:
+How does one know that a segment is lost? One cannot. One can only notice that no answer has come for a long time. This needs a few counters:
+
+<<[[Tcp.conn]] timer fields>>=
+mutable idle : int;  (* the ticks without an ack of what was sent *)
+mutable rto : int;  (* how many before it is sent again *)
+mutable tries : int;  (* the times that it was *)
+@
+
+<<[[Tcp.conn()]] timer>>=
+idle = 0; rto = rto0; tries = 0;
+@
 
 <<function [[Tcp.tick]]>>=
 (* [tick c]: a tick of the clock: what was not acknowledged in time is
@@ -13722,6 +13819,18 @@ let tick (c : conn) : unit =
 @
 
 This function is called for each connection about ten times per second. After [[rto]] ticks without news, the sender goes back to the first byte that was not confirmed, and [<Tcp.output()>] sends everything again from there. This is called {go-back-n}.
+
+The waiting starts when something new is sent, and starts again from zero when something is confirmed:
+
+<<[[Tcp.put()]] start the timer>>=
+if seq + n > c.high then c.idle <- 0;
+@
+
+<<[[Tcp.established()]] reset the timer>>=
+c.idle <- 0;
+c.tries <- 0;
+c.rto <- rto0
+@
 
 The delay is multiplied by two each time. If the network is too busy, sending more packets would only make it worse. After eight attempts, the connection is declared dead.
 

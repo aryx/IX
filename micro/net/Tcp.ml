@@ -97,27 +97,38 @@ type conn = {
   pport : int;
   out : string -> unit;  (* a packet to the wire *)
   mutable state : state;
+  (*s: [[Tcp.conn]] first numbers fields *)
   iss : int * int;  (* my first sequence number, its two halves *)
   mutable irs : int * int;  (* the peer's *)
+  (*e: [[Tcp.conn]] first numbers fields *)
+  (*s: [[Tcp.conn]] sending fields *)
   (* what I send, relative to iss: SYN is 0, the data from 1 *)
   mutable una : int;  (* the first not acknowledged *)
   mutable nxt : int;  (* the next to send *)
   mutable high : int;  (* the next after all ever sent: an ack goes up to it *)
   mutable pending : string;  (* the data from max una 1, not acknowledged *)
   mutable total : int;  (* the bytes written *)
-  mutable closing : bool;  (* close was called: a FIN after them *)
-  mutable wnd : int;  (* the peer's window *)
-  mutable pmss : int;  (* the peer's MSS *)
+  (*e: [[Tcp.conn]] sending fields *)
+  (*s: [[Tcp.conn]] receiving fields *)
   (* what I receive, relative to irs *)
   mutable rcv : int;  (* the next expected *)
   mutable inbox : string;  (* received, not read yet *)
-  mutable got_fin : bool;
-  mutable ack_now : bool;
-  (* the timer *)
-  mutable idle : int;
-  mutable rto : int;
-  mutable tries : int;
+  mutable ack_now : bool;  (* an ack is due *)
+  (*e: [[Tcp.conn]] receiving fields *)
+  (*s: [[Tcp.conn]] peer's limits fields *)
+  mutable wnd : int;  (* the peer's window *)
+  mutable pmss : int;  (* the peer's MSS *)
+  (*e: [[Tcp.conn]] peer's limits fields *)
+  (*s: [[Tcp.conn]] end fields *)
+  mutable closing : bool;  (* close was called: a FIN after the data *)
+  mutable got_fin : bool;  (* the peer's *)
   mutable failed : bool;  (* a reset, or no answer *)
+  (*e: [[Tcp.conn]] end fields *)
+  (*s: [[Tcp.conn]] timer fields *)
+  mutable idle : int;  (* the ticks without an ack of what was sent *)
+  mutable rto : int;  (* how many before it is sent again *)
+  mutable tries : int;  (* the times that it was *)
+  (*e: [[Tcp.conn]] timer fields *)
 }
 (*e: type [[Tcp.conn]] *)
 
@@ -205,6 +216,9 @@ let put (c : conn) (flags : int) (seq : int) (data : string) : unit =
     String.length data + (if flags land (syn lor fin) <> 0 then 1 else 0) in
   c.nxt <- seq + n;
   c.ack_now <- false;
+  (*s: [[Tcp.put()]] start the timer *)
+  if seq + n > c.high then c.idle <- 0;
+  (*e: [[Tcp.put()]] start the timer *)
   c.high <- max c.high (seq + n)
 (*e: function [[Tcp.put]] *)
 
@@ -212,7 +226,6 @@ let put (c : conn) (flags : int) (seq : int) (data : string) : unit =
 (* [output c]: what c has to send: its SYN, its data up to the window,
  * its FIN, or at least an ack when one is due. *)
 let output (c : conn) : unit =
-  let before = c.high in
   (match c.state with
    | Syn_sent | Syn_received when c.nxt = 0 -> put c syn 0 ""
    | Open ->
@@ -221,12 +234,13 @@ let output (c : conn) : unit =
          let n = min (min c.pmss (c.total + 1 - c.nxt)) (limit - c.nxt) in
          put c psh c.nxt (String.sub c.pending (c.nxt - max c.una 1) n)
        done;
+       (*s: [[Tcp.output()]] the end *)
        if c.closing && c.nxt = c.total + 1 then put c fin c.nxt "";
-       if c.ack_now then put c 0 c.nxt "";
-       if c.got_fin && c.closing && c.una = c.total + 2 then c.state <- Closed
+       if c.got_fin && c.closing && c.una = c.total + 2 then c.state <- Closed;
+       (*e: [[Tcp.output()]] the end *)
+       if c.ack_now then put c 0 c.nxt ""
    | _ -> ());
-  c.ack_now <- false;
-  if c.high > before then c.idle <- 0
+  c.ack_now <- false
 (*e: function [[Tcp.output]] *)
 
 (*****************************************************************************)
@@ -249,23 +263,30 @@ let established (c : conn) (s : seg) : unit =
       c.pending <- String.sub c.pending drop (String.length c.pending - drop);
     c.una <- a;
     c.nxt <- max c.nxt a;
+    (*s: [[Tcp.established()]] reset the timer *)
     c.idle <- 0;
     c.tries <- 0;
     c.rto <- rto0
+    (*e: [[Tcp.established()]] reset the timer *)
   end;
   if s.flags land ack <> 0 then c.wnd <- s.swnd;
   let n = String.length s.sdata in
-  let ends = s.flags land fin <> 0 in
-  if n > 0 || ends || s.flags land syn <> 0 then begin
-    if diff32 s.seq c.irs = c.rcv && not c.got_fin
-       && String.length c.inbox + n <= capacity
-    then begin
+  if n > 0 || s.flags land (syn lor fin) <> 0 then begin
+    let next =
+      diff32 s.seq c.irs = c.rcv && String.length c.inbox + n <= capacity
+    in
+    (*s: [[Tcp.established()]] nothing after the end *)
+    let next = next && not c.got_fin in
+    (*e: [[Tcp.established()]] nothing after the end *)
+    if next then begin
       c.inbox <- c.inbox ^ s.sdata;
       c.rcv <- c.rcv + n;
-      if ends then begin
+      (*s: [[Tcp.established()]] the end *)
+      if s.flags land fin <> 0 then begin
         c.got_fin <- true;
         c.rcv <- c.rcv + 1
       end
+      (*e: [[Tcp.established()]] the end *)
     end;
     c.ack_now <- true
   end
@@ -276,8 +297,10 @@ let established (c : conn) (s : seg) : unit =
 let input (c : conn) (s : seg) : unit =
   let acks_syn = s.flags land ack <> 0 && diff32 s.ackn c.iss = 1 in
   match c.state with
+  (*s: [[Tcp.input()]] case of a reset *)
   | _ when s.flags land rst <> 0 ->
       if c.state = Syn_sent || diff32 s.seq c.irs = c.rcv then fail c
+  (*e: [[Tcp.input()]] case of a reset *)
   | Syn_sent when acks_syn && s.flags land syn <> 0 ->
       c.irs <- s.seq;
       c.rcv <- 1;
@@ -324,12 +347,28 @@ let create (addr : string) (send : string -> unit) : stack =
 let conn (st : stack) (me : string) (mport : int) (peer : string)
     (pport : int) (state : state) : conn =
   st.serial <- st.serial + 1;
-  { me = me; mport = mport; peer = peer; pport = pport; out = st.send;
-    state = state; iss = ((st.serial * 4099) land 0xffff, 0xff00);
-    irs = (0, 0); una = 0; nxt = 0; high = 0; pending = ""; total = 0;
-    closing = false; wnd = 1; pmss = 536; rcv = 0; inbox = "";
-    got_fin = false; ack_now = false; idle = 0; rto = rto0; tries = 0;
-    failed = false }
+  {
+    me = me; mport = mport; peer = peer; pport = pport; out = st.send;
+    state = state;
+    (*s: [[Tcp.conn()]] first numbers *)
+    iss = ((st.serial * 4099) land 0xffff, 0xff00); irs = (0, 0);
+    (*e: [[Tcp.conn()]] first numbers *)
+    (*s: [[Tcp.conn()]] sending *)
+    una = 0; nxt = 0; high = 0; pending = ""; total = 0;
+    (*e: [[Tcp.conn()]] sending *)
+    (*s: [[Tcp.conn()]] receiving *)
+    rcv = 0; inbox = ""; ack_now = false;
+    (*e: [[Tcp.conn()]] receiving *)
+    (*s: [[Tcp.conn()]] peer's limits *)
+    wnd = 1; pmss = 536;
+    (*e: [[Tcp.conn()]] peer's limits *)
+    (*s: [[Tcp.conn()]] end *)
+    closing = false; got_fin = false; failed = false;
+    (*e: [[Tcp.conn()]] end *)
+    (*s: [[Tcp.conn()]] timer *)
+    idle = 0; rto = rto0; tries = 0;
+    (*e: [[Tcp.conn()]] timer *)
+  }
 (*e: function [[Tcp.conn]] *)
 
 (*s: function [[Tcp.segment_in]] *)

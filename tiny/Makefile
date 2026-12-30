@@ -299,7 +299,7 @@ $(O)/runsrc.img: $(O)/src.img
 RUN_NET = -net tests/www -net-out -net-forward 8080:80
 run run-window: stage0
 	@$(MAKE) --no-print-directory $(O)/run.img $(O)/runsrc.img
-	@$(if $(filter run-window,$@),echo "t-IX: type desktop at the prompt for the desktop (Start, Expose), windows for the window system alone",true)
+	@$(if $(filter run-window,$@),echo "t-IX: type desktop at the prompt for the desktop (Start, Expose); windows for the window system alone",true)
 	$(MACHINE) $(SELF_CORES) $(if $(filter run-window,$@),-window) -d $(O)/run.img -d $(O)/runsrc.img $(RUN_NET) $(O)/boot.img
 # make run-nested and make run-window-nested: the same, t-IX booted
 # from runnested.img, a copy of micro/'s t-IX root disk with u-IX ready

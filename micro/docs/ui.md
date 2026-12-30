@@ -27,7 +27,7 @@ comment beside the types:
 
 | module | what it is |
 |---|---|
-| `ui/UI` | what an application gives the interface, an element, and what it is told, an event |
+| `ui/UI` | what an application gives the interface, an element, and what it is told, an event; the desktop's look, light or dark |
 | `ui/Texts` | the document model: characters, a style for each, elements |
 | `ui/Syntax` | OCaml's colours, as efuns': a program's style (Texts.style) for each character of a text |
 | `ui/TextView` | a text shown in a rectangle: layout, caret, selection, drawing |

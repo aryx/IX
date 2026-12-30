@@ -88,6 +88,14 @@ let moved () : bool = !moved_
 let repaint () : unit = moved_ := true
 (*e: functions [[Panes]] current and moved *)
 
+(*s: function [[Panes.dark]] *)
+(* [dark on]: the desktop in the dark look, or light again (UI.look#):
+ * every pane drawn anew. A command, also in the system's menu. *)
+let dark (on : bool) : unit =
+  UI.set_look on;
+  repaint ()
+(*e: function [[Panes.dark]] *)
+
 (*****************************************************************************)
 (* Opening and closing *)
 (*****************************************************************************)
@@ -130,8 +138,8 @@ let open_with (name : string) (text : Texts.t) (app : UI.element option)
   in
   let toolbar = Texts.create (name ^ " | Edit.save | Panes.close") in
   let p =
-    { name; toolbar = TextView.create toolbar Graphics.pale_blue;
-      body = TextView.create text Graphics.paper; app;
+    { name; toolbar = TextView.create toolbar TextView.Bar;
+      body = TextView.create text TextView.Paper; app;
       enter; column = k; top; bottom }
   in
   place p;

@@ -4,8 +4,10 @@
  *
  * What the interface asks of an application: to be an element, a thing
  * drawn in a box of the screen and told of the events there (other
- * toolkits call it a widget). This module only defines that contract.
- * The rest of ui/ shows the elements, in one of two places:
+ * toolkits call it a widget). This module defines that contract, and
+ * the look of the desktop, light or dark, which the views and the
+ * applications ask when they draw. The rest of ui/ shows the elements,
+ * in one of two places:
  *
  *     Texts     a character of a text can stand for an element, and
  *     TextView  a view draws it in the line, a calculator in a page;
@@ -84,4 +86,37 @@ let guard (e : element) : element =
   let g = { inner = e; raised = "" } in
   { size = e.size; paint = guarded_paint g; update = guarded_update g }
 (*e: function [[UI.guard]] *)
+
+(*****************************************************************************)
+(* The look *)
+(*****************************************************************************)
+
+(*s: type [[UI.look]] *)
+(* The colours of the desktop, light or dark (Panes.dark). The views
+ * and the applications drawn on paper ask them at each drawing, so that
+ * a switch reaches them all; a game or a picture keeps its own. *)
+type look = {
+  mutable dark : bool;
+  mutable paper : int;  (* under the texts *)
+  mutable ink : int;  (* of plain characters and lines *)
+  mutable bar : int;  (* under a pane's toolbar *)
+}
+(*e: type [[UI.look]] *)
+
+(*s: constant [[UI.look]] *)
+let look : look =
+  { dark = false; paper = Graphics.paper; ink = Graphics.black;
+    bar = Graphics.pale_blue }
+(*e: constant [[UI.look]] *)
+
+(*s: function [[UI.set_look]] *)
+(* [set_look dark]: the light look, a pale paper, or the dark one, the
+ * author's own editor's: wheat on dark slate grey. *)
+let set_look (dark : bool) : unit =
+  look.dark <- dark;
+  look.paper <- (if dark then Graphics.rgb 47 79 79 else Graphics.paper);
+  look.ink <- (if dark then Graphics.rgb 245 222 179 else Graphics.black);
+  look.bar <-
+    (if dark then Graphics.rgb 82 139 139 else Graphics.pale_blue)
+(*e: function [[UI.set_look]] *)
 (*e: micro/ui/UI.ml *)

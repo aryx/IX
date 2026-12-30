@@ -61,7 +61,7 @@ let bars (c : t) : (int * string) list =
 (*s: function [[Chart.draw]] *)
 let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
-  Graphics.draw b r (Color Graphics.paper) (Box r);
+  Graphics.draw b r (Color UI.look.paper) (Box r);
   let bars = bars c in
   let n = max 1 (List.length bars) in
   let top = List.fold_left (fun (m : int) ((v, _) : int * string) -> max m v)
@@ -74,17 +74,18 @@ let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     let s = if Graphics.text_width s > slot then
         String.sub s 0 (slot / Font.width) else s in
     let x = x + ((slot - Graphics.text_width s) / 2) in
-    Graphics.draw b r (Color Graphics.black) (Text (font, x, y, s))
+    Graphics.draw b r (Color UI.look.ink) (Text (font, x, y, s))
   in
   bars |> List.iteri (fun (i : int) ((v, l) : int * string) ->
     let x = r.left + 8 + (i * slot) in
     let h = v * tall / top in
-    Graphics.draw b r (Color Graphics.dark_blue)
+    let bar = if UI.look.dark then Graphics.pale_blue else Graphics.dark_blue in
+    Graphics.draw b r (Color bar)
       (Box { left = x + (slot / 6); top = base - h;
              right = x + slot - (slot / 6); bottom = base });
     text x (base - h - Font.height - 2) (string_of_int v);
     text x (base + 4) l);
-  Graphics.draw b r (Color Graphics.black)
+  Graphics.draw b r (Color UI.look.ink)
     (Graphics.Line (r.left + 4, base, r.right - 4, base))
 (*e: function [[Chart.draw]] *)
 

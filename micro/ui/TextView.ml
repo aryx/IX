@@ -19,6 +19,11 @@
 type line = { from : int; til : int; top : int; bottom : int; key : string }
 (*e: type [[TextView.line]] *)
 
+(*s: type [[TextView.ground]] *)
+(* What a view is drawn on, whose colour is the look's (UI.look#). *)
+type ground = Paper | Bar
+(*e: type [[TextView.ground]] *)
+
 (*s: type [[TextView.t]] *)
 (* Oberon's TextFrames.Frame. *)
 type t = {
@@ -27,7 +32,7 @@ type t = {
   mutable org : int;  (* the first character shown *)
   mutable caret : int;  (* -1: none *)
   mutable sel : int * int;  (* from, to; empty when from = to *)
-  paper : int;  (* its background's colour *)
+  ground : ground;
   (*s: [[TextView.t]] fields, on the screen *)
   mutable shown : line list;  (* its lines there; []: all is to draw *)
   (*e: [[TextView.t]] fields, on the screen *)
@@ -46,10 +51,10 @@ let margin : int = 4
 (*e: constants [[TextView]] *)
 
 (*s: function [[TextView.create]] *)
-let create (text : Texts.t) (paper : int) : t =
+let create (text : Texts.t) (ground : ground) : t =
   {
     text; rect = { left = 0; top = 0; right = 0; bottom = 0 }; org = 0;
-    caret = -1; sel = (0, 0); paper;
+    caret = -1; sel = (0, 0); ground;
     (*s: [[TextView.create()]] on the screen *)
     shown = [];
     (*e: [[TextView.create()]] on the screen *)
@@ -139,33 +144,42 @@ let layout (v : t) (each : int -> int -> int -> unit) : unit =
 (* A character drawn *)
 (*****************************************************************************)
 
+(*s: function [[TextView.paper]] *)
+let paper (v : t) : int =
+  match v.ground with Paper -> UI.look.paper | Bar -> UI.look.bar
+(*e: function [[TextView.paper]] *)
+
 (*s: function [[TextView.ink]] *)
-(* A style's colour, and whether it is strong. A program's are the
- * author's editor's (efuns), made darker for the pale paper: its
- * keywords orange, its strings green, its numbers yellow... *)
+(* A style's colour, light and dark, and whether it is strong. A
+ * program's are the author's editor's (efuns): its own on the dark
+ * paper, made darker on the light one. *)
 let ink (l : Texts.style) : int * bool =
-  let rgb = Graphics.rgb in
+  let pick (light : int * int * int) (dark : int * int * int)
+      (strong : bool) : int * bool =
+    let r, g, b = if UI.look.dark then dark else light in
+    (Graphics.rgb r g b, strong)
+  in
   match l with
-  | Texts.Plain -> (Graphics.black, false)
-  | Texts.Heading -> (Graphics.dark_blue, true)
-  | Texts.Strong -> (Graphics.black, true)
-  | Texts.Emphasis -> (Graphics.dark_red, false)
-  | Texts.Code -> (Graphics.dark_green, false)
-  | Texts.Keyword -> (rgb 192 96 0, false)
-  | Texts.Control -> (rgb 192 32 0, false)
-  | Texts.Loop -> (rgb 160 96 64, false)
-  | Texts.Exn -> (rgb 160 32 192, false)
-  | Texts.Modular -> (rgb 128 64 0, false)
-  | Texts.Defined -> (rgb 192 128 0, true)
-  | Texts.Module -> (rgb 64 96 128, false)
-  | Texts.Constructor -> (rgb 192 64 128, false)
-  | Texts.Field -> (rgb 96 64 192, false)
-  | Texts.Number -> (rgb 160 160 0, false)
-  | Texts.Literal -> (rgb 32 128 64, false)
-  | Texts.Comment -> (Graphics.grey, false)
-  | Texts.Mark -> (Graphics.light_grey, false)
-  | Texts.Punctuation -> (rgb 0 128 128, false)
-  | Texts.Operator -> (rgb 0 96 192, false)
+  | Texts.Plain -> (UI.look.ink, false)
+  | Texts.Strong -> (UI.look.ink, true)
+  | Texts.Heading -> pick (0, 0, 160) (178, 223, 238) true
+  | Texts.Emphasis -> pick (160, 0, 0) (250, 128, 114) false
+  | Texts.Code -> pick (0, 96, 0) (152, 251, 152) false
+  | Texts.Keyword -> pick (192, 96, 0) (255, 165, 0) false
+  | Texts.Control -> pick (192, 32, 0) (255, 99, 71) false
+  | Texts.Loop -> pick (160, 96, 64) (222, 150, 90) false
+  | Texts.Exn -> pick (160, 32, 192) (218, 112, 214) false
+  | Texts.Modular -> pick (128, 64, 0) (210, 105, 30) false
+  | Texts.Defined -> pick (192, 128, 0) (238, 201, 0) true
+  | Texts.Module -> pick (64, 96, 128) (154, 192, 205) false
+  | Texts.Constructor -> pick (192, 64, 128) (255, 181, 197) false
+  | Texts.Field -> pick (96, 64, 192) (171, 130, 255) false
+  | Texts.Number -> pick (160, 160, 0) (205, 205, 0) false
+  | Texts.Literal -> pick (32, 128, 64) (60, 179, 113) false
+  | Texts.Comment -> pick (128, 128, 128) (190, 190, 190) false
+  | Texts.Mark -> pick (192, 192, 192) (105, 105, 105) false
+  | Texts.Punctuation -> pick (0, 128, 128) (0, 255, 255) false
+  | Texts.Operator -> pick (0, 96, 192) (0, 154, 205) false
 (*e: function [[TextView.ink]] *)
 
 (*s: function [[TextView.glyph]] *)
@@ -233,7 +247,7 @@ let lines (v : t) (styles : string) : line list =
 let draw_line (b : Graphics.bitmap) (font : Font.t) (v : t)
     (styles : string) (l : line) : unit =
   let r = v.rect in
-  Graphics.draw b r (Color v.paper)
+  Graphics.draw b r (Color (paper v))
     (Box { r with top = l.top; bottom = l.bottom });
   let a, z = v.sel in
   let x = ref (r.left + margin) in
@@ -367,7 +381,7 @@ let draw (b : Graphics.bitmap) (font : Font.t) (v : t) : unit =
   let now = lines v styles in
   scroll_shown b v now;
   (match v.shown with
-   | [] -> Graphics.draw b v.rect (Color v.paper) (Box v.rect)
+   | [] -> Graphics.draw b v.rect (Color (paper v)) (Box v.rect)
    | _ -> ());
   now |> List.iter (fun l ->
     if not (List.exists (same l) v.shown) then draw_line b font v styles l

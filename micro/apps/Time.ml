@@ -60,7 +60,7 @@ let at_minute (x : int) (y : int) (k : int) (l : int) : int * int =
 (* A hand to the minute k, l long and w wide at the middle x y. *)
 let hand (b : Graphics.bitmap) (r : Graphics.rect) (x : int) (y : int)
     (k : int) (l : int) (w : int) : unit =
-  Graphics.draw b r (Color Graphics.black)
+  Graphics.draw b r (Color UI.look.ink)
     (Polygon [ at_minute x y k l; at_minute x y (k + 15) w;
                at_minute x y (k - 15) w ])
 (*e: function [[Time.hand]] *)
@@ -74,11 +74,11 @@ let draw (read : unit -> Clock.date) (b : Graphics.bitmap) (font : Font.t)
     max 20 ((min (r.right - r.left) (r.bottom - r.top - 24) / 2) - 8)
   in
   let x = (r.left + r.right) / 2 and y = r.top + 8 + radius in
-  Graphics.draw b r (Color Graphics.paper) (Box r);
+  Graphics.draw b r (Color UI.look.paper) (Box r);
   for k = 0 to 59 do
     let px, py = at_minute x y k (radius - 4) in
     let s = if k mod 5 = 0 then 2 else 1 in
-    Graphics.draw b r (Color Graphics.black)
+    Graphics.draw b r (Color UI.look.ink)
       (Box { left = px - s; top = py - s; right = px + s; bottom = py + s })
   done;
   hand b r x y (((d.hour mod 12) * 5) + (d.minute / 12)) (radius / 2) 4;
@@ -86,7 +86,7 @@ let draw (read : unit -> Clock.date) (b : Graphics.bitmap) (font : Font.t)
   let sx, sy = at_minute x y d.second (radius * 9 / 10) in
   Graphics.draw b r (Color Graphics.red) (Graphics.Line (x, y, sx, sy));
   let text = Clock.show d ^ " UTC" in
-  Graphics.draw b r (Color Graphics.black)
+  Graphics.draw b r (Color UI.look.ink)
     (Text (font, x - (Graphics.text_width text / 2), y + radius + 6, text))
 (*e: function [[Time.draw]] *)
 

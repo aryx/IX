@@ -33,6 +33,8 @@
 # Counter's button clicked three times.
 # colors opens a short OCaml file with each of Syntax's kinds, the book's
 # figure of the colours.
+# dark switches the desktop to the dark look by the command Panes.dark,
+# over the same module and Help.md, the book's figure of it.
 # shapes and views are two programs without the desktop, figures of the
 # book: each shape of Graphics, and one text in two views.
 # memory is not in the list, and is no test: its picture, of the heap
@@ -46,7 +48,7 @@ work
 LAUNCHER=micro/tests/screen/Launcher.txt
 boot_image $W/boot.img || exit 1
 status=0
-for x in ${*:-hello shapes views colors system apps doc edit web paint sheet chart music slides breakout platformer wolfenstein flat guards cave demos examples release word raise forever stop}; do
+for x in ${*:-hello shapes views colors dark system apps doc edit web paint sheet chart music slides breakout platformer wolfenstein flat guards cave demos examples release word raise forever stop}; do
   T=micro/tests/screen/$x
   boot_input "$(base) $(cat $T/modules)" micro/fonts/plan9.hex \
     $(cat $T/files 2> /dev/null) > $W/input

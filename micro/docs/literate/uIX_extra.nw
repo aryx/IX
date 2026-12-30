@@ -2330,8 +2330,10 @@ module Word = MachineWord
  *
  * What the interface asks of an application: to be an element, a thing
  * drawn in a box of the screen and told of the events there (other
- * toolkits call it a widget). This module only defines that contract.
- * The rest of ui/ shows the elements, in one of two places:
+ * toolkits call it a widget). This module defines that contract, and
+ * the look of the desktop, light or dark, which the views and the
+ * applications ask when they draw. The rest of ui/ shows the elements,
+ * in one of two places:
  *
  *     Texts     a character of a text can stand for an element, and
  *     TextView  a view draws it in the line, a calculator in a page;
@@ -2364,6 +2366,16 @@ module Word = MachineWord
 <<function [[UI.guarded_update]]>>
 
 <<function [[UI.guard]]>>
+
+(*****************************************************************************)
+(* The look *)
+(*****************************************************************************)
+
+<<type [[UI.look]]>>
+
+<<constant [[UI.look]]>>
+
+<<function [[UI.set_look]]>>
 @
 
 \subsection*{[[micro/ui/Texts.ml]]}
@@ -2588,6 +2600,8 @@ module Word = MachineWord
 
 <<type [[TextView.line]]>>
 
+<<type [[TextView.ground]]>>
+
 <<type [[TextView.t]]>>
 
 <<constants [[TextView]]>>
@@ -2611,6 +2625,8 @@ module Word = MachineWord
 (*****************************************************************************)
 (* A character drawn *)
 (*****************************************************************************)
+
+<<function [[TextView.paper]]>>
 
 <<function [[TextView.ink]]>>
 
@@ -2714,6 +2730,8 @@ module Word = MachineWord
 <<function [[Panes.init]]>>
 
 <<functions [[Panes]] current and moved>>
+
+<<function [[Panes.dark]]>>
 
 (*****************************************************************************)
 (* Opening and closing *)

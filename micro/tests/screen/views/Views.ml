@@ -18,7 +18,7 @@ let text : Texts.t =
      ^ "    (String.split_on_char ' ' s)\n")
 
 let view (left : int) (right : int) : TextView.t =
-  let v = TextView.create text Graphics.paper in
+  let v = TextView.create text TextView.Paper in
   v.rect <- { left; top = 16; right; bottom = 160 };
   v.ocaml <- true;
   v

@@ -152,15 +152,18 @@ let open_log () : unit =
 (*s: variables [[Desktop]] menu *)
 (* The menus, as rio's: shown while the right button is held, the item
  * under the mouse selected, run when the button is let go. The system's
- * is where no pane is, so that closing every pane leaves a way back;
- * menu_ is the one shown. *)
-let system : (string * (unit -> unit)) list =
+ * is where no pane is, so that closing every pane leaves a way back,
+ * and its last item switches the look (Panes.dark); menu_ is the one
+ * shown. *)
+let system () : (string * (unit -> unit)) list =
   [ ("Launcher", open_launcher); ("Log", open_log);
     ("Shell", (fun () -> Shell.view caps.read));
     ("Help", (fun () -> Edit.view caps.read "micro/system/Help.md"));
-    ("Notes", (fun () -> Edit.view caps.read "notes")) ]
+    ("Notes", (fun () -> Edit.view caps.read "notes"));
+    (if UI.look.dark then ("Light", (fun () -> Panes.dark false))
+     else ("Dark", (fun () -> Panes.dark true))) ]
 
-let popup : TextView.t = TextView.create (Texts.create "") Graphics.paper
+let popup : TextView.t = TextView.create (Texts.create "") TextView.Paper
 let menu_ : (string * (unit -> unit)) list ref = ref []
 let shown_ : bool ref = ref false
 (*e: variables [[Desktop]] menu *)
@@ -427,7 +430,7 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
       let before = Panes.current () in
       menu_moved x y buttons;
       ignore (opened before)
-  | None -> if pressed Input.right then show_menu system x y
+  | None -> if pressed Input.right then show_menu (system ()) x y
   | Some (p, v) when pressed Input.wheel_up || pressed Input.wheel_down ->
       (* as Plan 9's buttons 8 and 16, by as many lines as the event has
        * steps *)
@@ -470,7 +473,7 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
   | Some (p, v) when pressed Input.right -> (
       typing_ := None;
       match p.app with
-      | Some _ when v == p.body -> show_menu system x y
+      | Some _ when v == p.body -> show_menu (system ()) x y
       | _ ->
           (* the menu acts where the click is, unless it is in the
            * selection *)

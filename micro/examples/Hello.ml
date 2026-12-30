@@ -13,8 +13,8 @@
 
 (*s: function [[Hello.draw]] *)
 let draw (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect) : unit =
-  Graphics.draw b r (Color Graphics.paper) (Box r);
-  Graphics.draw b r (Color Graphics.black)
+  Graphics.draw b r (Color UI.look.paper) (Box r);
+  Graphics.draw b r (Color UI.look.ink)
     (Text (font, r.left + 20, r.top + 20, "Hello, world!"))
 (*e: function [[Hello.draw]] *)
 

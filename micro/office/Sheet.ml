@@ -301,26 +301,26 @@ let shown (v : value) : string * bool =
 (*s: function [[Sheet.draw]] *)
 let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
-  Graphics.draw b r (Color Graphics.paper) (Box r);
+  Graphics.draw b r (Color UI.look.paper) (Box r);
   let line = name s.col s.row ^ ": " ^ s.typing ^ "_" in
-  Graphics.draw b r (Color Graphics.black)
+  Graphics.draw b r (Color UI.look.ink)
     (Text (font, r.left + 8, r.top + 6, line));
   let value = values s.cells in
   let fit = (cell_w - 8) / Font.width in
   for c = 0 to cols - 1 do
     let k = cell_rect r c (-1) in
     let letter = String.make 1 (Char.chr (97 + c)) in
-    Graphics.draw b r (Color Graphics.black)
+    Graphics.draw b r (Color UI.look.ink)
       (Text (font, k.left + (cell_w / 2) - 4, k.top + 2, letter))
   done;
   for row = 0 to rows - 1 do
     let k = cell_rect r 0 row in
-    Graphics.draw b r (Color Graphics.black)
+    Graphics.draw b r (Color UI.look.ink)
       (Text (font, r.left + 6, k.top + 2, string_of_int (row + 1)));
     for c = 0 to cols - 1 do
       let k = cell_rect r c row in
       if c = s.col && row = s.row then
-        Graphics.draw b r (Color Graphics.pale_blue) (Box k);
+        Graphics.draw b r (Color UI.look.bar) (Box k);
       Graphics.draw b r (Color Graphics.grey) (Frame k);
       let text, right = shown (value (name c row)) in
       let text =
@@ -330,7 +330,7 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
         if right then k.right - 4 - Graphics.text_width text
         else k.left + 4
       in
-      Graphics.draw b r (Color Graphics.black)
+      Graphics.draw b r (Color UI.look.ink)
         (Text (font, x, k.top + 2, text))
     done
   done

@@ -830,8 +830,8 @@ Here is the program:
 
 <<function [[Hello.draw]]>>=
 let draw (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect) : unit =
-  Graphics.draw b r (Color Graphics.paper) (Box r);
-  Graphics.draw b r (Color Graphics.black)
+  Graphics.draw b r (Color UI.look.paper) (Box r);
+  Graphics.draw b r (Color UI.look.ink)
     (Text (font, r.left + 20, r.top + 20, "Hello, world!"))
 @
 
@@ -880,10 +880,10 @@ let draw (count : int ref) (b : Graphics.bitmap) (font : Font.t)
     (r : Graphics.rect) : unit =
   let q = button r in
   let write (x : int) (s : string) : unit =
-    Graphics.draw b r (Color Graphics.black) (Text (font, x, q.top + 6, s))
+    Graphics.draw b r (Color UI.look.ink) (Text (font, x, q.top + 6, s))
   in
-  Graphics.draw b r (Color Graphics.paper) (Box r);
-  Graphics.draw b r (Color Graphics.black) (Frame q);
+  Graphics.draw b r (Color UI.look.paper) (Box r);
+  Graphics.draw b r (Color UI.look.ink) (Frame q);
   write (q.left + 20) "Count";
   write (q.right + 20) (string_of_int !count)
 @
@@ -12299,6 +12299,11 @@ character:
 
 \section{The data structures}
 
+<<type [[TextView.ground]]>>=
+(* What a view is drawn on, whose colour is the look's (UI.look#). *)
+type ground = Paper | Bar
+@
+
 <<type [[TextView.t]]>>=
 (* Oberon's TextFrames.Frame. *)
 type t = {
@@ -12307,7 +12312,7 @@ type t = {
   mutable org : int;  (* the first character shown *)
   mutable caret : int;  (* -1: none *)
   mutable sel : int * int;  (* from, to; empty when from = to *)
-  paper : int;  (* its background's colour *)
+  ground : ground;
   <<[[TextView.t]] fields, on the screen>>
   <<[[TextView.t]] fields, colors of OCaml>>
   <<[[TextView.t]] field, bar of the caret>>
@@ -12318,10 +12323,10 @@ The caret and the selection belong to the view, and the characters to the text. 
 them with the drawing.
 
 <<function [[TextView.create]]>>=
-let create (text : Texts.t) (paper : int) : t =
+let create (text : Texts.t) (ground : ground) : t =
   {
     text; rect = { left = 0; top = 0; right = 0; bottom = 0 }; org = 0;
-    caret = -1; sel = (0, 0); paper;
+    caret = -1; sel = (0, 0); ground;
     <<[[TextView.create()]] on the screen>>
     <<[[TextView.create()]] colors of OCaml>>
     <<[[TextView.create()]] bar of the caret>>
@@ -12435,7 +12440,7 @@ let draw (b : Graphics.bitmap) (font : Font.t) (v : t) : unit =
   let now = lines v styles in
   scroll_shown b v now;
   (match v.shown with
-   | [] -> Graphics.draw b v.rect (Color v.paper) (Box v.rect)
+   | [] -> Graphics.draw b v.rect (Color (paper v)) (Box v.rect)
    | _ -> ());
   now |> List.iter (fun l ->
     if not (List.exists (same l) v.shown) then draw_line b font v styles l
@@ -12521,7 +12526,7 @@ The function [<TextView.layout()>] is still executed for the whole view, and all
 let draw_line (b : Graphics.bitmap) (font : Font.t) (v : t)
     (styles : string) (l : line) : unit =
   let r = v.rect in
-  Graphics.draw b r (Color v.paper)
+  Graphics.draw b r (Color (paper v))
     (Box { r with top = l.top; bottom = l.bottom });
   let a, z = v.sel in
   let x = ref (r.left + margin) in
@@ -12562,33 +12567,90 @@ let glyph (b : Graphics.bitmap) (font : Font.t) (v : t) (i : int) (x : int)
 There is no bold font. A strong character is drawn twice, with a difference of one pixel, an old trick of the printers.
 
 <<function [[TextView.ink]]>>=
-(* A style's colour, and whether it is strong. A program's are the
- * author's editor's (efuns), made darker for the pale paper: its
- * keywords orange, its strings green, its numbers yellow... *)
+(* A style's colour, light and dark, and whether it is strong. A
+ * program's are the author's editor's (efuns): its own on the dark
+ * paper, made darker on the light one. *)
 let ink (l : Texts.style) : int * bool =
-  let rgb = Graphics.rgb in
+  let pick (light : int * int * int) (dark : int * int * int)
+      (strong : bool) : int * bool =
+    let r, g, b = if UI.look.dark then dark else light in
+    (Graphics.rgb r g b, strong)
+  in
   match l with
-  | Texts.Plain -> (Graphics.black, false)
-  | Texts.Heading -> (Graphics.dark_blue, true)
-  | Texts.Strong -> (Graphics.black, true)
-  | Texts.Emphasis -> (Graphics.dark_red, false)
-  | Texts.Code -> (Graphics.dark_green, false)
-  | Texts.Keyword -> (rgb 192 96 0, false)
-  | Texts.Control -> (rgb 192 32 0, false)
-  | Texts.Loop -> (rgb 160 96 64, false)
-  | Texts.Exn -> (rgb 160 32 192, false)
-  | Texts.Modular -> (rgb 128 64 0, false)
-  | Texts.Defined -> (rgb 192 128 0, true)
-  | Texts.Module -> (rgb 64 96 128, false)
-  | Texts.Constructor -> (rgb 192 64 128, false)
-  | Texts.Field -> (rgb 96 64 192, false)
-  | Texts.Number -> (rgb 160 160 0, false)
-  | Texts.Literal -> (rgb 32 128 64, false)
-  | Texts.Comment -> (Graphics.grey, false)
-  | Texts.Mark -> (Graphics.light_grey, false)
-  | Texts.Punctuation -> (rgb 0 128 128, false)
-  | Texts.Operator -> (rgb 0 96 192, false)
+  | Texts.Plain -> (UI.look.ink, false)
+  | Texts.Strong -> (UI.look.ink, true)
+  | Texts.Heading -> pick (0, 0, 160) (178, 223, 238) true
+  | Texts.Emphasis -> pick (160, 0, 0) (250, 128, 114) false
+  | Texts.Code -> pick (0, 96, 0) (152, 251, 152) false
+  | Texts.Keyword -> pick (192, 96, 0) (255, 165, 0) false
+  | Texts.Control -> pick (192, 32, 0) (255, 99, 71) false
+  | Texts.Loop -> pick (160, 96, 64) (222, 150, 90) false
+  | Texts.Exn -> pick (160, 32, 192) (218, 112, 214) false
+  | Texts.Modular -> pick (128, 64, 0) (210, 105, 30) false
+  | Texts.Defined -> pick (192, 128, 0) (238, 201, 0) true
+  | Texts.Module -> pick (64, 96, 128) (154, 192, 205) false
+  | Texts.Constructor -> pick (192, 64, 128) (255, 181, 197) false
+  | Texts.Field -> pick (96, 64, 192) (171, 130, 255) false
+  | Texts.Number -> pick (160, 160, 0) (205, 205, 0) false
+  | Texts.Literal -> pick (32, 128, 64) (60, 179, 113) false
+  | Texts.Comment -> pick (128, 128, 128) (190, 190, 190) false
+  | Texts.Mark -> pick (192, 192, 192) (105, 105, 105) false
+  | Texts.Punctuation -> pick (0, 128, 128) (0, 255, 255) false
+  | Texts.Operator -> pick (0, 96, 192) (0, 154, 205) false
 @
+
+\subsection{The light and the dark look}
+\label{sec:look}
+
+Each style has two colors, one for each {look} of the desktop. The light one is a pale paper with black ink, as the paper of Oberon. The dark one is the
+look of the editor that I use, efuns: wheat characters on a dark slate grey, as in Figure~\ref{fig:dark}. On the dark paper, the colors of a program are the ones of efuns. On the light
+paper, they are darker, or yellow would not be read on yellow.
+
+\pane{dark}{0 384 1024 768}{The desktop in the dark look, after the command Panes.dark true.}{fig:dark}
+
+The look is one record of the whole system, that the drawing asks at each line:
+
+<<type [[UI.look]]>>=
+(* The colours of the desktop, light or dark (Panes.dark). The views
+ * and the applications drawn on paper ask them at each drawing, so that
+ * a switch reaches them all; a game or a picture keeps its own. *)
+type look = {
+  mutable dark : bool;
+  mutable paper : int;  (* under the texts *)
+  mutable ink : int;  (* of plain characters and lines *)
+  mutable bar : int;  (* under a pane's toolbar *)
+}
+@
+
+<<constant [[UI.look]]>>=
+let look : look =
+  { dark = false; paper = Graphics.paper; ink = Graphics.black;
+    bar = Graphics.pale_blue }
+@
+
+<<function [[UI.set_look]]>>=
+(* [set_look dark]: the light look, a pale paper, or the dark one, the
+ * author's own editor's: wheat on dark slate grey. *)
+let set_look (dark : bool) : unit =
+  look.dark <- dark;
+  look.paper <- (if dark then Graphics.rgb 47 79 79 else Graphics.paper);
+  look.ink <- (if dark then Graphics.rgb 245 222 179 else Graphics.black);
+  look.bar <-
+    (if dark then Graphics.rgb 82 139 139 else Graphics.pale_blue)
+@
+
+A view does not keep a color but what it is drawn on, the paper of a body or the bar of a toolbar. If it kept the color, a pane opened before a switch would stay in the old look:
+
+<<function [[TextView.paper]]>>=
+let paper (v : t) : int =
+  match v.ground with Paper -> UI.look.paper | Bar -> UI.look.bar
+@
+
+The look is in [[UI]], not in [[TextView]], because the applications ask it too. A clock, a chart, or a spreadsheet draws its own pane, with
+[<Graphics.draw()>], and it takes the paper and the ink of the look, so that it follows the switch. A game does not: its pictures have their own colors, and so does the calculator, which is drawn as a device.
+
+The palette has only 256 colors, 3 bits of red, 3 of green, and 2 of blue, so two colors close to each other can become the same. I had to choose
+for some kinds of words other colors than the ones of efuns. The dark orange of the conditionals, for example, would have become the orange of the other keywords, so they are in tomato red.
 
 \subsection{The colors of a program}
 
@@ -12987,6 +13049,17 @@ let repaint () : unit = moved_ := true
 
 The {current pane} is the one on which the commands work. When you click [<Edit.save>] in a toolbar, the desktop makes this pane the current one before it runs the command.
 
+To draw everything again is also how the look of the desktop changes (Section~\ref{sec:look}). The views do not keep their colors, so they only need to forget
+what they have shown:
+
+<<function [[Panes.dark]]>>=
+(* [dark on]: the desktop in the dark look, or light again (UI.look#):
+ * every pane drawn anew. A command, also in the system's menu. *)
+let dark (on : bool) : unit =
+  UI.set_look on;
+  repaint ()
+@
+
 \subsection{Opening and closing}
 
 The user does not decide where a new pane goes. It takes half of the tallest pane of the column:
@@ -13008,8 +13081,8 @@ let open_with (name : string) (text : Texts.t) (app : UI.element option)
   in
   let toolbar = Texts.create (name ^ " | Edit.save | Panes.close") in
   let p =
-    { name; toolbar = TextView.create toolbar Graphics.pale_blue;
-      body = TextView.create text Graphics.paper; app;
+    { name; toolbar = TextView.create toolbar TextView.Bar;
+      body = TextView.create text TextView.Paper; app;
       enter; column = k; top; bottom }
   in
   place p;
@@ -13658,7 +13731,7 @@ Each case tests if a button was just pressed, or is still down while the mouse m
     let before = Panes.current () in
     menu_moved x y buttons;
     ignore (opened before)
-| None -> if pressed Input.right then show_menu system x y
+| None -> if pressed Input.right then show_menu (system ()) x y
 | Some (p, v) when pressed Input.wheel_up || pressed Input.wheel_down ->
     (* as Plan 9's buttons 8 and 16, by as many lines as the event has
      * steps *)
@@ -13708,7 +13781,7 @@ menu of the system instead (Section~\ref{sec:desktop-menu}):
 | Some (p, v) when pressed Input.right -> (
     typing_ := None;
     match p.app with
-    | Some _ when v == p.body -> show_menu system x y
+    | Some _ when v == p.body -> show_menu (system ()) x y
     | _ ->
         (* the menu acts where the click is, unless it is in the
          * selection *)
@@ -13893,20 +13966,24 @@ let open_log () : unit =
 @
 
 If all the panes are closed, there is no text to click on, and the user would be stuck. So the right button on the background shows the menu of the system,
-which opens the panes again. The same code shows the menu of a text, so the items are a list given to [[show_menu]], each with what to do:
+which opens the panes again. The same code shows the menu of a text, so the items are a list given to [[show_menu]], each with what to do. The system's is a function, because its last item
+depends on the look: it says Dark in the light one, and Light in the dark one (Section~\ref{sec:look}):
 
 <<variables [[Desktop]] menu>>=
 (* The menus, as rio's: shown while the right button is held, the item
  * under the mouse selected, run when the button is let go. The system's
- * is where no pane is, so that closing every pane leaves a way back;
- * menu_ is the one shown. *)
-let system : (string * (unit -> unit)) list =
+ * is where no pane is, so that closing every pane leaves a way back,
+ * and its last item switches the look (Panes.dark); menu_ is the one
+ * shown. *)
+let system () : (string * (unit -> unit)) list =
   [ ("Launcher", open_launcher); ("Log", open_log);
     ("Shell", (fun () -> Shell.view caps.read));
     ("Help", (fun () -> Edit.view caps.read "micro/system/Help.md"));
-    ("Notes", (fun () -> Edit.view caps.read "notes")) ]
+    ("Notes", (fun () -> Edit.view caps.read "notes"));
+    (if UI.look.dark then ("Light", (fun () -> Panes.dark false))
+     else ("Dark", (fun () -> Panes.dark true))) ]
 
-let popup : TextView.t = TextView.create (Texts.create "") Graphics.paper
+let popup : TextView.t = TextView.create (Texts.create "") TextView.Paper
 let menu_ : (string * (unit -> unit)) list ref = ref []
 let shown_ : bool ref = ref false
 @
@@ -16622,7 +16699,7 @@ let at_minute (x : int) (y : int) (k : int) (l : int) : int * int =
 (* A hand to the minute k, l long and w wide at the middle x y. *)
 let hand (b : Graphics.bitmap) (r : Graphics.rect) (x : int) (y : int)
     (k : int) (l : int) (w : int) : unit =
-  Graphics.draw b r (Color Graphics.black)
+  Graphics.draw b r (Color UI.look.ink)
     (Polygon [ at_minute x y k l; at_minute x y (k + 15) w;
                at_minute x y (k - 15) w ])
 @
@@ -16636,11 +16713,11 @@ let draw (read : unit -> Clock.date) (b : Graphics.bitmap) (font : Font.t)
     max 20 ((min (r.right - r.left) (r.bottom - r.top - 24) / 2) - 8)
   in
   let x = (r.left + r.right) / 2 and y = r.top + 8 + radius in
-  Graphics.draw b r (Color Graphics.paper) (Box r);
+  Graphics.draw b r (Color UI.look.paper) (Box r);
   for k = 0 to 59 do
     let px, py = at_minute x y k (radius - 4) in
     let s = if k mod 5 = 0 then 2 else 1 in
-    Graphics.draw b r (Color Graphics.black)
+    Graphics.draw b r (Color UI.look.ink)
       (Box { left = px - s; top = py - s; right = px + s; bottom = py + s })
   done;
   hand b r x y (((d.hour mod 12) * 5) + (d.minute / 12)) (radius / 2) 4;
@@ -16648,7 +16725,7 @@ let draw (read : unit -> Clock.date) (b : Graphics.bitmap) (font : Font.t)
   let sx, sy = at_minute x y d.second (radius * 9 / 10) in
   Graphics.draw b r (Color Graphics.red) (Graphics.Line (x, y, sx, sy));
   let text = Clock.show d ^ " UTC" in
-  Graphics.draw b r (Color Graphics.black)
+  Graphics.draw b r (Color UI.look.ink)
     (Text (font, x - (Graphics.text_width text / 2), y + radius + 6, text))
 @
 
@@ -17428,26 +17505,26 @@ let shown (v : value) : string * bool =
 <<function [[Sheet.draw]]>>=
 let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
-  Graphics.draw b r (Color Graphics.paper) (Box r);
+  Graphics.draw b r (Color UI.look.paper) (Box r);
   let line = name s.col s.row ^ ": " ^ s.typing ^ "_" in
-  Graphics.draw b r (Color Graphics.black)
+  Graphics.draw b r (Color UI.look.ink)
     (Text (font, r.left + 8, r.top + 6, line));
   let value = values s.cells in
   let fit = (cell_w - 8) / Font.width in
   for c = 0 to cols - 1 do
     let k = cell_rect r c (-1) in
     let letter = String.make 1 (Char.chr (97 + c)) in
-    Graphics.draw b r (Color Graphics.black)
+    Graphics.draw b r (Color UI.look.ink)
       (Text (font, k.left + (cell_w / 2) - 4, k.top + 2, letter))
   done;
   for row = 0 to rows - 1 do
     let k = cell_rect r 0 row in
-    Graphics.draw b r (Color Graphics.black)
+    Graphics.draw b r (Color UI.look.ink)
       (Text (font, r.left + 6, k.top + 2, string_of_int (row + 1)));
     for c = 0 to cols - 1 do
       let k = cell_rect r c row in
       if c = s.col && row = s.row then
-        Graphics.draw b r (Color Graphics.pale_blue) (Box k);
+        Graphics.draw b r (Color UI.look.bar) (Box k);
       Graphics.draw b r (Color Graphics.grey) (Frame k);
       let text, right = shown (value (name c row)) in
       let text =
@@ -17457,7 +17534,7 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
         if right then k.right - 4 - Graphics.text_width text
         else k.left + 4
       in
-      Graphics.draw b r (Color Graphics.black)
+      Graphics.draw b r (Color UI.look.ink)
         (Text (font, x, k.top + 2, text))
     done
   done
@@ -17546,7 +17623,7 @@ let bars (c : t) : (int * string) list =
 <<function [[Chart.draw]]>>=
 let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
-  Graphics.draw b r (Color Graphics.paper) (Box r);
+  Graphics.draw b r (Color UI.look.paper) (Box r);
   let bars = bars c in
   let n = max 1 (List.length bars) in
   let top = List.fold_left (fun (m : int) ((v, _) : int * string) -> max m v)
@@ -17559,17 +17636,18 @@ let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     let s = if Graphics.text_width s > slot then
         String.sub s 0 (slot / Font.width) else s in
     let x = x + ((slot - Graphics.text_width s) / 2) in
-    Graphics.draw b r (Color Graphics.black) (Text (font, x, y, s))
+    Graphics.draw b r (Color UI.look.ink) (Text (font, x, y, s))
   in
   bars |> List.iteri (fun (i : int) ((v, l) : int * string) ->
     let x = r.left + 8 + (i * slot) in
     let h = v * tall / top in
-    Graphics.draw b r (Color Graphics.dark_blue)
+    let bar = if UI.look.dark then Graphics.pale_blue else Graphics.dark_blue in
+    Graphics.draw b r (Color bar)
       (Box { left = x + (slot / 6); top = base - h;
              right = x + slot - (slot / 6); bottom = base });
     text x (base - h - Font.height - 2) (string_of_int v);
     text x (base + 4) l);
-  Graphics.draw b r (Color Graphics.black)
+  Graphics.draw b r (Color UI.look.ink)
     (Graphics.Line (r.left + 4, base, r.right - 4, base))
 @
 

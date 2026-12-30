@@ -148,7 +148,9 @@ used every day by its authors, with all that this requires.
 
 %ydone: probably want to use \furl to link the mix, tix, uix
 
-\uix is the smallest of three systems with the same ancestor, \plan:
+\uix is the smallest of the three systems of the IX project. The first
+two descend from \plan; \uix keeps only a few of its ideas, and takes
+its architecture from another ancestor, Oberon, presented below:
 \begin{itemize}
 \item \mix\furl{https://aryx.github.io/IX/m-ix.html} is a set of faithful versions, mostly in \ocaml, of the programs
 of \plan, compatible with the original ones. It has about 200~000 LOC.
@@ -302,6 +304,7 @@ open there the file you are reading about, modify it, and load it
 in the running system.
 
 \section{Requirements}
+\label{sec:requirements}
 
 %ydone: actually can assume just Caml, and Leroy excellent book to cite which has been translated to english and is online now
 % No English version found on 2026-12-29 (not in Leroy's CV of November 2026). The
@@ -341,7 +344,15 @@ Part~\ref{part:ui} first and accept that the rest works.
 
 #include "../../../docs/latex/About.nw"
 
-The main chapters finish with a few exercises. Most of them ask you to change \uix, because this is the best way to verify that you have understood it. Those marked with $\star$ are small projects, which can take some days. There are no solutions in this book.
+Most chapters have a section ``What is missing'', which says what a real
+system has and \uix does not, and sometimes how it could be added. Some
+of them also point to the book of \principia that presents the same layer
+in a real system.
+
+The main chapters finish with a few exercises. Most of them ask you to
+change \uix, because this is the best way to verify that you have
+understood it. Those marked with $\star$ are small projects, which can
+take some days. There are no solutions in this book.
 
 %******************************************************************************
 \chapter{Overview}
@@ -351,15 +362,15 @@ The main chapters finish with a few exercises. Most of them ask you to change \u
 Before going through the source of \uix, I will present in this chapter the
 system as its user sees it, then its language, then how its
 parts fit together. We will then follow one click of the mouse
-through all of them, and write a few small programs.
+through all of them, and write a few small programs for this new operating system.
 
 \section{\uix, seen from the outside}
 
 Figure~\ref{fig:screen} shows the screen of \uix. It is divided in
-{panes} that never overlap: on the right the [[Launcher]] and the
+\co{panes} that never overlap: on the right the [[Launcher]] and the
 [[Log]], which are there from the start, and on the left what the user
 opened, here a shell. The first line of a pane is its
-{toolbar}. It contains the name of the pane, then a few commands.
+\co{toolbar}. It contains the name of the pane, then a few commands.
 
 \begin{figure}[!ht]\centering
 \includegraphics[width=0.72\textwidth]{../../tests/screen/system/screen.png}
@@ -383,7 +394,7 @@ The three buttons of the mouse have these roles, which come from Oberon:
 \item the {right} button selects some text.
 \end{itemize}
 
-What is executed is an expression of the programming language. In the Log
+What is executed is an \co{expression} of the programming language. In the Log
 of Figure~\ref{fig:screen}, the user clicked on [[1 + 2]] and got its value
 and its type:
 \begin{vdiagram}
@@ -399,9 +410,11 @@ of a function, [<Utils.ls>], and [[ls | List.length]] to the
 composition of two.
 
 Applications can draw something else than text. Figure~\ref{fig:apps} shows the
-calculator and a game. There are also a spreadsheet, a
-drawing program, a word processor, and a web browser. None of them takes more
-than 500 LOC.
+calculator (Section~\ref{sec:calc}) and a game, Snake
+(Section~\ref{sec:snake}). There are also a spreadsheet
+(Section~\ref{sec:sheet}), a drawing program (Section~\ref{sec:paint}), a
+word processor (Section~\ref{sec:word}), and a web browser
+(Chapter~\ref{chap:web}). None of them takes more than 500 LOC.
 
 \begin{figure}[!ht]\centering
 \includegraphics[width=0.72\textwidth]{../../tests/screen/apps/screen.png}
@@ -411,8 +424,11 @@ than 500 LOC.
 
 \section{u-ML}
 
-\uix is written in u-ML, a subset of \ocaml. Here is a small module that
-uses a good part of it:
+\uix is written in u-ML, a subset of \ocaml. As said in
+Section~\ref{sec:requirements}, this subset is mostly Caml, the ancestor
+of \ocaml, written with the syntax of \ocaml: what \ocaml added to Caml,
+such as functors, objects, and labels, is what u-ML leaves out. Here is a
+small module that uses a good part of it:
 \begin{vdiagram}
   (* Tree.ml *)
   type 'a tree = Leaf | Node of 'a tree * 'a * 'a tree
@@ -16019,6 +16035,7 @@ The application never draws after a change. It answers [[true]], and the desktop
 screen, and it cannot be wrong. The recent toolkits, such as React, have rediscovered this principle.
 
 \section{The calculator}
+\label{sec:calc}
 
 Figure~\ref{fig:calc} shows the calculator. It has a display and sixteen keys, which one can click or type.
 
@@ -16544,6 +16561,7 @@ let view (_ : Cap.t) : unit =
 This pane is a list of phrases. There is no icon, and nothing to register.
 
 \section{The word processor}
+\label{sec:word}
 
 In Figure~\ref{fig:word}, a letter has a title, two styles, and a list, whose lines are selected.
 
@@ -16709,6 +16727,7 @@ let view (r : Cap.read) (file : string) : unit =
 @
 
 \section{The spreadsheet}
+\label{sec:sheet}
 
 The table of Figure~\ref{fig:sheet} is a small budget. The line above it shows what the selected cell really contains, here a formula. The third column has all the errors that a formula can make.
 
@@ -17184,6 +17203,7 @@ let view (r : Cap.read) (file : string) (values : string) (labels : string)
 @
 
 \section{The paint program}
+\label{sec:paint}
 
 Figure~\ref{fig:paint} shows one drawing with all the tools: the colors and the tools are at the top, and the selected tool is in grey.
 
@@ -17633,6 +17653,7 @@ The keys do not move the objects directly. They modify the state, and the next t
 replay a whole game and obtain the same picture.
 
 \section{Snake}
+\label{sec:snake}
 
 The green snake of Figure~\ref{fig:snake} wants to eat the red food. It just hit the top wall, and the game is over.
 

@@ -13702,8 +13702,8 @@ let at_end (p : Panes.pane) (v : TextView.t) : bool =
 The middle button has the same role as in Oberon: it executes. The two others do not. In Oberon, the left button places the caret and the right one selects, and
 a text is copied or deleted by pressing a second button while the first one is held, an {interclick}. On the trackpad of a laptop, where the middle and the right
 buttons are a click with a key held, two buttons at once are not possible. So \uix does what today's systems do. The left button places the caret, and selects when
-it is held and moved. The right button shows a menu, as in rio, with the actions of an editor: Cut, Copy, Paste, Undo, and Run, which is the middle button again for
-the trackpad. Figure~\ref{fig:menu} shows this menu over a word just selected, its item Copy under the mouse.
+it is held and moved. The right button shows a menu, as in rio, with Run, which is the middle button again for
+the trackpad, and the actions of an editor: Cut, Copy, Paste, and Undo. Figure~\ref{fig:menu} shows this menu over a word just selected, its item Copy under the mouse.
 
 \pane{edit}{0 600 300 768}{The menu of the right button, held over a selection.}{fig:menu}
 
@@ -14000,7 +14000,10 @@ let show_menu (items : (string * (unit -> unit)) list) (x : int) (y : int)
   let longest = List.fold_left wider 0 items in
   let w = ((longest + 1) * Font.width) + 8
   and h = (List.length items * Font.height) + 8 in
-  let x = min x (screen.width - w) and y = min y (screen.height - h) in
+  (* its first item under the mouse, as rio's: a click let go at once
+   * runs it *)
+  let x = min x (screen.width - w)
+  and y = max 0 (min (y - 4 - (Font.height / 2)) (screen.height - h)) in
   popup.rect <- { left = x; top = y; right = x + w; bottom = y + h };
   popup.sel <- (0, 0);
   shown_ := true
@@ -14024,17 +14027,23 @@ let menu_moved (x : int) (y : int) (buttons : int) : unit =
 
 The menu is a view of a small text, and the item under the mouse is a selection in this view. So there is no special code to draw a menu.
 
+The menu opens with its first item under the mouse, as in rio. So a click, the button let go at once, runs the first item, and Run is first in the menu of a
+text: the right click of a mouse that has no middle button runs a phrase. In my first version, the corner of the menu was under the mouse. A quick click then fell
+above the first line, which [<TextView.locate()>] takes as the end of the text, and so it ran the last item, by accident.
+
 The menu of a text is made at each click, since its actions need the view that was clicked and the place. Each edit also ends the step of the undo that the keys
 were making:
 
 <<function [[Desktop.edit_menu]]>>=
-(* The right button's menu on the text of v, in p, at at. *)
+(* The right button's menu on the text of v, in p, at at. Run is first,
+ * under the mouse, so that a right click runs the phrase as the middle
+ * button does, for a mouse that has none. *)
 let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
     : (string * (unit -> unit)) list =
   let edit (f : TextView.t -> unit) () : unit = typing_ := None; f v in
-  [ ("Cut", edit Edit.cut); ("Copy", edit Edit.copy);
-    ("Paste", edit Edit.paste); ("Undo", edit Edit.undo);
-    ("Run", (fun () -> run p v at)) ]
+  [ ("Run", (fun () -> run p v at)); ("Cut", edit Edit.cut);
+    ("Copy", edit Edit.copy); ("Paste", edit Edit.paste);
+    ("Undo", edit Edit.undo) ]
 @
 
 Nothing is drawn by these actions: when the button is let go, [[menu_moved]] draws all the panes again ([<Panes.repaint()>]), since the menu was over them.

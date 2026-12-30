@@ -145,8 +145,8 @@ Desktop.loop
   |                     middle        run: the phrase under the mouse
   |                                   -> Command.run -> the toplevel
   |                                   -> its answer in the Log
-  |                     right         a menu: on a text, Cut, Copy,
-  |                                   Paste, Undo, Run (Edit.cut...);
+  |                     right         a menu: on a text, Run, Cut,
+  |                                   Copy, Paste, Undo (Edit.cut...);
   |                                   elsewhere, the system's
   |
   +- a tick due ----> ticked: Tick to the apps and elements

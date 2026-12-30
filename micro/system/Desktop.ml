@@ -16,10 +16,11 @@
  *               text between the nearest '\n' or '|' (a toolbar's
  *               commands are set off by '|', and so are the Launcher's
  *               columns)
- *     right     a menu, held as rio's: on a text, Cut, Copy, Paste,
- *               Undo and Run, the caret moved there first when the
+ *     right     a menu, held as rio's: on a text, Run, Cut, Copy,
+ *               Paste and Undo, the caret moved there first when the
  *               click is not in the selection; elsewhere, the system's
- *               menu (the panes to open)
+ *               menu (the panes to open). Its first item is under the
+ *               mouse, so a click let go at once runs it.
  *
  * Run is the middle button's, for a trackpad, where it is awkward.
  * Undo takes back the last edit of the text: the keys typed since the
@@ -180,7 +181,10 @@ let show_menu (items : (string * (unit -> unit)) list) (x : int) (y : int)
   let longest = List.fold_left wider 0 items in
   let w = ((longest + 1) * Font.width) + 8
   and h = (List.length items * Font.height) + 8 in
-  let x = min x (screen.width - w) and y = min y (screen.height - h) in
+  (* its first item under the mouse, as rio's: a click let go at once
+   * runs it *)
+  let x = min x (screen.width - w)
+  and y = max 0 (min (y - 4 - (Font.height / 2)) (screen.height - h)) in
   popup.rect <- { left = x; top = y; right = x + w; bottom = y + h };
   popup.sel <- (0, 0);
   shown_ := true
@@ -409,13 +413,15 @@ let released (c : char) : unit =
 (*****************************************************************************)
 
 (*s: function [[Desktop.edit_menu]] *)
-(* The right button's menu on the text of v, in p, at at. *)
+(* The right button's menu on the text of v, in p, at at. Run is first,
+ * under the mouse, so that a right click runs the phrase as the middle
+ * button does, for a mouse that has none. *)
 let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
     : (string * (unit -> unit)) list =
   let edit (f : TextView.t -> unit) () : unit = typing_ := None; f v in
-  [ ("Cut", edit Edit.cut); ("Copy", edit Edit.copy);
-    ("Paste", edit Edit.paste); ("Undo", edit Edit.undo);
-    ("Run", (fun () -> run p v at)) ]
+  [ ("Run", (fun () -> run p v at)); ("Cut", edit Edit.cut);
+    ("Copy", edit Edit.copy); ("Paste", edit Edit.paste);
+    ("Undo", edit Edit.undo) ]
 (*e: function [[Desktop.edit_menu]] *)
 
 (*s: function [[Desktop.clicked]] *)

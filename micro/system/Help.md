@@ -1,6 +1,6 @@
 # u-IX
 The mouse: **left** puts the caret, held selects; **middle** runs the
-phrase under it; **right** shows a menu, Cut, Copy... A phrase is u-ML,
+phrase under it; **right** shows a menu, Run, Cut... A phrase is u-ML,
 run by the toplevel, its value in the Log; a function is given the
 capability it wants, the toplevel's env: `Edit.save` for `Edit.save env.disk`.
 

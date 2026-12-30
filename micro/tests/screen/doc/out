@@ -1,9 +1,9 @@
 - : unit = ()
 - : unit = ()
-- : int = 2286
+- : int = 2285
 - : string = "# u-IX
 The mouse: **left** puts the *caret*, held selects; **middle** runs the
-phrase under it; **right** shows a menu, Cut, Copy... A phrase is u-ML,
+phrase under it; **right** shows a menu, Run, Cut... A phrase is u-ML,
 run by the toplevel, its value in the Log; a function is given the
 capability it wants, the toplevel's env: `Edit.save` for `Edit.save env.disk`.
 
@@ -67,8 +67,8 @@ Launcher never ends without it, or before its limit, `Trap.slice`.
 - : unit = ()
 - : unit = ()
 - : string list = ["let read (r : Cap.read) (s : string) : string ="]
-- : int = 2305
+- : int = 2304
 - : unit = ()
 - : unit = ()
 - : unit = ()
-- : int = 2305
+- : int = 2304

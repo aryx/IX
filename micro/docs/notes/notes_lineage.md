@@ -102,8 +102,8 @@ architecture is known to fit in them.
 - **What u-IX has that Project Oberon 2013 has not.** A network: IP,
   UDP, TCP, DNS, HTTP, and HTML read in a pane, in about 900 lines
   (`net/`, `apps/Web.ml`). The disk's files kept by snapshots
-  (`apps/Vcs.ml`), OCaml shown in colours (`editor/Syntax.ml`), and a shell
-  of Unix's form translated to the toplevel's phrases (`apps/Shell.ml`).
+  (`tools/Vcs.ml`), OCaml shown in colours (`editor/Syntax.ml`), and a shell
+  of Unix's form translated to the toplevel's phrases (`tools/Shell.ml`).
   Each is small, and they are paid for by what u-IX leaves out (below).
 
 ### What u-IX leaves out
@@ -183,7 +183,7 @@ u-ML, readable by whoever reads t-IX, was the plan's first decision.
 - **Plan 9.** The middle button runs, as in acme; a file's name may hold
   `/`, as in Plan 9's archives, so directories cost no code; the
   version control keeps a snapshot's unchanged files once, as the dump
-  keeps a day's blocks once (`apps/Vcs.ml`); threads that each have a
+  keeps a day's blocks once (`tools/Vcs.ml`); threads that each have a
   stack and give the machine up themselves are libthread's
   (`kernel/Thread.ml`).
 - **Markdown**, for the format of pages.

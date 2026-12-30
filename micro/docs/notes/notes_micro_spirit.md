@@ -52,7 +52,7 @@ test:
 | `office/Paint` | A picture is a list of shapes drawn with Graphics' Polygon, Line and Text, which the rest of the system already used (question 3). There is no bitmap editor and no file format for images. |
 | `games/Snake` | An element that a Tick moves, with no loop of its own (question 2). |
 
-`apps/Calc`, `apps/Shell`, `apps/Utils` and `apps/Vcs` pass the test
+`apps/Calc`, `tools/Shell`, `tools/Utils` and `tools/Vcs` pass the test
 in the same way. Shell and Utils are where it shows the most: t-IX's
 shell language and its utility programs are one layer, and in u-IX
 they are functions called at the toplevel.

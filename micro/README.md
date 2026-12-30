@@ -32,7 +32,7 @@ also takes some ideas from Kay's STEPS:
 - **the u-ML toplevel is the shell**: a command is an expression, such
   as `Utils.ls env.read`, selected in any text and run; and a shell of
   Unix's form, `ls` or `cat notes | head 5` typed, is translated to
-  such a phrase (`apps/Shell`), on the console and in a pane;
+  such a phrase (`tools/Shell`), on the console and in a pane;
 - **texts in panes** (Oberon's viewers), **one document model** for
   every text (STEPS' Frank), **one parsing library** for every grammar (STEPS'
   OMeta), **graphics as a short pipeline** (STEPS' Nile);

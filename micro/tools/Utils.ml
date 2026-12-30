@@ -1,4 +1,4 @@
-(*s: micro/apps/Utils.ml *)
+(*s: micro/tools/Utils.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -133,4 +133,4 @@ let date (c : Cap.clock) : string = Clock.show (Clock.now c)
  * time since the boot only while u-IX waits more than it computes. *)
 let uptime (c : Cap.clock) : int = Thread.now c
 (*e: functions [[Utils]] clock *)
-(*e: micro/apps/Utils.ml *)
+(*e: micro/tools/Utils.ml *)

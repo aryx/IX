@@ -3737,9 +3737,9 @@ module Word = MachineWord
 <<function [[Web.wp]]>>
 @
 
-\subsection*{[[micro/apps/Utils.ml]]}
+\subsection*{[[micro/tools/Utils.ml]]}
 
-<<micro/apps/Utils.ml>>=
+<<micro/tools/Utils.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -3806,9 +3806,9 @@ module Word = MachineWord
 <<functions [[Utils]] clock>>
 @
 
-\subsection*{[[micro/apps/Shell.ml]]}
+\subsection*{[[micro/tools/Shell.ml]]}
 
-<<micro/apps/Shell.ml>>=
+<<micro/tools/Shell.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -3895,9 +3895,9 @@ module Word = MachineWord
 <<function [[Shell.view]]>>
 @
 
-\subsection*{[[micro/apps/Vcs.ml]]}
+\subsection*{[[micro/tools/Vcs.ml]]}
 
-<<micro/apps/Vcs.ml>>=
+<<micro/tools/Vcs.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -4134,9 +4134,9 @@ module Word = MachineWord
 <<functions [[Music]] element and view>>
 @
 
-\subsection*{[[micro/apps/Memory.ml]]}
+\subsection*{[[micro/tools/Memory.ml]]}
 
-<<micro/apps/Memory.ml>>=
+<<micro/tools/Memory.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *

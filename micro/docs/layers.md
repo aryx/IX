@@ -47,19 +47,19 @@ so given; few are ported.
 | cc | nothing: no C | a second language |
 | as, lk, ar, build | modules the loader links | separate compilation |
 | rc, sh | the u-ML toplevel | a shell language |
-| utils: cat, ls, wc... | functions applied at the toplevel | `apps/Utils` |
+| utils: cat, ls, wc... | functions applied at the toplevel | `tools/Utils` |
 | windows | panes | a window system |
 | debug, prof, trace | values inspected from the toplevel | debugging |
 | emacs, ed | the text panes, edited where they are shown | `editor/Edit` |
 | troff, office | one document model, and a sheet in its own file; slides as a document's sections | `ui/Markdown`, `office/Word`, `office/Sheet`, `office/Slides`; a program for each use of text |
 | calc | the calculator | `apps/Calc` |
 | tetris | a snake | `games/Snake` |
-| vcs | snapshots of the disk's files, the unchanged kept once | `apps/Vcs`; hashes, branches, merges, diffs of lines |
+| vcs | snapshots of the disk's files, the unchanged kept once | `tools/Vcs`; hashes, branches, merges, diffs of lines |
 | paint, draw | shapes, not pixels: strokes, polygons, boxes, arrows and texts, Graphics' Polygon, Line and Text | `office/Paint`; the picture is not saved |
 | play | tunes written as text, synthesized, on a speaker of one stream | `apps/Music`; WAV files, the kernel's voices mixed |
 | orrery | nothing: no float | |
 | www | pages read as documents | `apps/Web`; a browser |
-| get, ping | functions applied at the toplevel | `apps/Utils`; the network |
+| get, ping | functions applied at the toplevel | `tools/Utils`; the network |
 | db, put, httpd | nothing | a database; the network |
 | bigmem, mltests, square, temp | t-IX's tests: `tests/` | |
 

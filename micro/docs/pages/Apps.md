@@ -51,4 +51,4 @@ only the files changed since the one before:
 `Vcs.log`
 `Vcs.changed 1`
 `Vcs.get 1 "micro/system/Launcher.txt"`
-`Edit.view "micro/apps/Vcs.ml"`
+`Edit.view "micro/tools/Vcs.ml"`

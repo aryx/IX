@@ -181,7 +181,7 @@ paragraph only). A label is not a tag: `loc.py` does not count it
 among the themes, which are what is around the module.
 
 micro/'s headers have one of these labels, `dropped:`, last: what the
-module leaves out of its twin in t-IX (TinyShell for `apps/Shell`),
+module leaves out of its twin in t-IX (TinyShell for `tools/Shell`),
 not of m-IX's (the author, 2026-12-15). `docs/layers.md` in micro/
 gives the same account by layers, with their sizes.
 

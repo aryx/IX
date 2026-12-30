@@ -1,4 +1,4 @@
-(* The snapshots (apps/Vcs), through the toplevel as Shell: each boot
+(* The snapshots (tools/Vcs), through the toplevel as Shell: each boot
  * commits, so the second sees the first's snapshot, the notes changed
  * since (Notes), and restores them as they were. *)
 let () =

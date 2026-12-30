@@ -35,7 +35,8 @@ comment beside the types:
 | `editor/Syntax` | OCaml's colours, as efuns': a program's style (Texts.style) for each character of a text, given to a view of a module (TextView.t#syntax) |
 | `editor/Ide` | what the compiler knows of a module, found in the background while its text is still: each name's role coloured (a parameter, a local, a field, a type), the right button's Type and Definition |
 | `editor/Edit` | the editor's commands: view, style, insert, save, load |
-| `apps/` | the applications, each a pane or an element (Calc, Shell, Web, Music) |
+| `apps/` | the applications, each a pane or an element (Web, Calc, Music, Time) |
+| `tools/` | the programmer's tools, called at the toplevel: the utilities, a shell of Unix's form, version control, a picture of the memory (Utils, Shell, Vcs, Memory) |
 | `office/` | the office: a document beside its commands for styles and lists, a sheet, a picture, a deck of slides (Word, Sheet, Paint, Slides) |
 | `games/` | the games, apart from the applications so that `make loc` leaves them out (Snake, Breakout, Platformer, Wolfenstein, Cave) |
 | `demos/` | two pictures that move, to look at (Life, Mandelbrot) |

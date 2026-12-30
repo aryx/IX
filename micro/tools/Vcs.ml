@@ -1,4 +1,4 @@
-(*s: micro/apps/Vcs.ml *)
+(*s: micro/tools/Vcs.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -148,4 +148,4 @@ let get (r : Cap.read) (n : int) (f : string) : string =
 let restore (d : Cap.disk) (n : int) (f : string) : unit =
   Files.write d f (get (Cap.read d) n f)
 (*e: function [[Vcs.restore]] *)
-(*e: micro/apps/Vcs.ml *)
+(*e: micro/tools/Vcs.ml *)

@@ -97,7 +97,7 @@ done at this size.
 reboot, as a Smalltalk image does, or as in KeyKOS's single-level
 store. The collector already starts from the modules' globals, so
 writing the heap to the disk and reading it back is cheap. `Files`
-could go, and the version control (`apps/Vcs`) would become snapshots
+could go, and the version control (`tools/Vcs`) would become snapshots
 of the heap. The hard part, and what would make it new, is static
 types across a recompilation: when a module's type changes, what
 happens to the values of the old type already in the heap? Smalltalk

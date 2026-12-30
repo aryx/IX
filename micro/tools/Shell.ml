@@ -1,4 +1,4 @@
-(*s: micro/apps/Shell.ml *)
+(*s: micro/tools/Shell.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -237,4 +237,4 @@ let view (r : Cap.read) : unit =
   ignore
     (Panes.open_shell "Shell" (Texts.create (intro ^ prompt)) (enter r))
 (*e: function [[Shell.view]] *)
-(*e: micro/apps/Shell.ml *)
+(*e: micro/tools/Shell.ml *)

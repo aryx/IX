@@ -100,6 +100,7 @@ system() {
   ordered micro/ui
   ordered micro/editor
   ordered micro/apps
+  ordered micro/tools
   ordered micro/office
   ordered micro/games
   ordered micro/demos

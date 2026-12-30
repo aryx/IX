@@ -72,9 +72,9 @@ case $system in
     what="u-IX's modules"
     loaded="$(for m in $(cat micro/kernel/order); do
         [ $m = image/Heap ] || echo micro/kernel/$m; done)
-      $(for d in net graphics ui editor apps office games system; do
+      $(for d in net graphics ui editor apps tools office games system; do
         for m in $(cat micro/$d/order); do echo micro/$d/$m; done; done)"
-    own="kernel kernel/devices kernel/image net graphics ui editor apps office games system
+    own="kernel kernel/devices kernel/image net graphics ui editor apps tools office games system
       compiler compiler/hosts/uix machine"
     programs="-no-models -L micro/lib $(for d in $own; do
         echo -own micro/$d; done)
@@ -84,7 +84,7 @@ case $system in
       micro/kernel/image/Load.ml micro/kernel/image/Toplevel.ml
       micro/kernel/image/Boot.ml"
     if [ $flag = -dead ]; then
-      programs="-root Heap.refill -root Trap.handler -root Panes.close -root Files.exists $(for f in micro/editor/Edit.ml micro/apps/*.ml micro/office/*.ml micro/games/*.ml; do
+      programs="-root Heap.refill -root Trap.handler -root Panes.close -root Files.exists $(for f in micro/editor/Edit.ml micro/apps/*.ml micro/tools/*.ml micro/office/*.ml micro/games/*.ml; do
           m=${f##*/}
           sed -n "s/^let rec /let /; s/^let \([a-z][a-z_A-Z0-9']*\).*/-root ${m%.ml}.\1/p" $f
         done) $programs"

@@ -1104,15 +1104,15 @@ TCP & \ref{chap:tcp} & [[net/]] [[Tcp]] & 331 \\
 packets, connections & \ref{chap:net} & [[net/]] [[Net]] & 82 \\
 web pages & \ref{chap:web} & [[net/]] [[Http]] [[Html]] [[apps/]] [[Web]] & 481 \\
 \midrule
-shell, commands & \ref{chap:shell} & [[apps/]] [[Shell]] [[Utils]] [[system/]] [[Console]] & 267 \\
-version control & \ref{chap:vcs} & [[apps/]] [[Vcs]] & 108 \\
+shell, commands & \ref{chap:shell} & [[tools/]] [[Shell]] [[Utils]] [[system/]] [[Console]] & 267 \\
+version control & \ref{chap:vcs} & [[tools/]] [[Vcs]] & 108 \\
 an IDE & \ref{chap:ide} & [[editor/]] [[Ide]] & 190 \\
 small applications & \ref{chap:calc} & [[apps/]] [[Calc]] [[Time]] [[Music]] & 355 \\
 office & \ref{chap:office} & [[office/]] [[Sheet]] [[Chart]] [[Paint]] [[Word]] [[Slides]] [[Office]] & 846 \\
 games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wolfenstein]] [[WolfensteinArt]] [[Cave]] & 1737 \\
 a demo & \ref{chap:games} & [[demos/]] [[Mandelbrot]] & 123 \\
 \midrule
-profiling & \ref{chap:profiling} & [[kernel/]] [[Usage]] [[apps/]] [[Memory]] & 227 \\
+profiling & \ref{chap:profiling} & [[kernel/]] [[Usage]] [[tools/]] [[Memory]] & 227 \\
 \otoprule
 Total & & & 12372 \\
 \bottomrule
@@ -10939,8 +10939,8 @@ others. In \uix there are two steps:
      +-------------------------------+     +----------------------------+
      | lib/       Stdlib, List, ...  |     | lib/      Stdlib, List ... |
      | kernel/    Mem, Cap, Files ...|     | kernel/   Mem, Cap ...     |
-     | compiler/  Lexer ... Compile  |     | net/ graphics/ ui/ office/ |
-     | kernel/image/  Heap           |     | apps/ games/ demos/ ...    |
+     | compiler/  Lexer ... Compile  |     | net/ graphics/ ui/ editor/ |
+     | kernel/image/  Heap           |     | apps/ tools/ office/ ...   |
      |            Load Toplevel Boot |     | system/   Desktop          |
      +-------------------------------+     +----------------------------+
           one collector for both             each run when it is loaded
@@ -16016,20 +16016,20 @@ There are no pictures, no tables with columns, no forms, and no JavaScript. Many
 \cite{browser-engineering} does this in a thousand LOC, and is a good continuation of this chapter.
 
 %##############################################################################
-\part{Applications}
+\part{Tools}
 %##############################################################################
-\label{part:applications}
+\label{part:tools}
 
-This part presents the programs for which one uses a computer: a shell, a version
-control system, an IDE, small tools, an office suite, and games. They show what the previous
-parts were good for, because most of the work is already done there. This is why these programs are so
-short, and why they can be read in any order.
+This part presents the programmer's tools: a shell, a version control system, and an IDE. They
+are in [[tools/]], and the IDE in [[editor/]], beside the editor that it extends. Each is short because the rest
+of the system does most of the work: the toplevel runs the shell's commands, the files are the
+version control's, and the compiler tells the IDE what the names of a module are.
 
 %******************************************************************************
 \chapter{The Shell}
 %******************************************************************************
 \label{chap:shell}
-%files: apps/Shell.ml Utils.ml system/Console.ml
+%files: tools/Shell.ml Utils.ml system/Console.ml
 
 Any phrase of u-ML can be executed in \uix, so in theory a shell is not necessary. But compare these two lines:
 \begin{vdiagram}
@@ -16418,7 +16418,7 @@ the redirection of a result to a file. The second one could be a function that w
 \chapter{Version Control}
 %******************************************************************************
 \label{chap:vcs}
-%files: apps/Vcs.ml
+%files: tools/Vcs.ml
 
 In \uix you can modify the system while it is running, and make a mistake that is saved on the disk. A tool that remembers the old versions of the files is then precious. In this chapter I will present a {version control system}
 in less than a hundred lines, without counting the comments.
@@ -17030,6 +17030,15 @@ files, and its own way to show a type. Here a definition is shown in a pane like
 A language server does more. The type of a local is not known, because the type checker keeps only the types of the globals. The error found by the analysis is
 kept but not shown in the text. There is no list of the places where a name is used, no renaming, and no completion in the editor. The first two would be easy:
 the notes already say where each name is bound, so its uses are the notes that point to the same place.
+
+%##############################################################################
+\part{Applications}
+%##############################################################################
+\label{part:applications}
+
+This part presents the programs for which one uses a computer: small applications, an office suite,
+and games. They show what the previous parts were good for, because most of the work is already
+done there. This is why these programs are so short, and why they can be read in any order.
 
 %******************************************************************************
 \chapter{Small Applications}
@@ -21867,7 +21876,7 @@ Here is the beginning of a session for the screen, which presses the keys of the
 \chapter{Profiling}
 %******************************************************************************
 \label{chap:profiling}
-%files: kernel/Usage.ml apps/Memory.ml
+%files: kernel/Usage.ml tools/Memory.ml
 
 To make a program faster, one must know where the time goes, and it is almost never where one thinks. This appendix answers two questions: which functions execute the instructions, and what is in the
 memory. The first answer comes from the machine, which looks at the system from the outside. The second one comes from an application, which looks from the inside.

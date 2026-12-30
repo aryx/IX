@@ -7,8 +7,8 @@
 # main. On micro-machine with an empty disk, it makes the file system
 # and writes to it the files that come on the console: the library,
 # the files of the kernel that programs use, programs of the corpus,
-# boot/Notes.ml, net/ (which Utils uses), apps/Utils.ml, boot/Shell.ml,
-# apps/Vcs.ml,
+# boot/Notes.ml, net/ (which Utils uses), tools/Utils.ml, boot/Shell.ml,
+# tools/Vcs.ml,
 # boot/Versions.ml, and init, which lists
 # them. Then it loads what init lists, each module compiled, linked and
 # run as it comes. A second run, with nothing on the console, boots
@@ -36,9 +36,9 @@ for p in $programs; do
 done
 echo micro/tests/boot/Notes.ml >> $W/files
 ordered micro/net >> $W/files
-echo micro/apps/Utils.ml >> $W/files
+echo micro/tools/Utils.ml >> $W/files
 echo micro/tests/boot/Shell.ml >> $W/files
-echo micro/apps/Vcs.ml >> $W/files
+echo micro/tools/Vcs.ml >> $W/files
 echo micro/tests/boot/Versions.ml >> $W/files
 boot_input "$(cat $W/files)" > $W/input
 check() { # the run's number, the console's input

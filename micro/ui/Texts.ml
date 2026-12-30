@@ -16,8 +16,18 @@
 
 (*s: type [[Texts.style]] *)
 (* Oberon's looks (Texts.ChangeLooks): there a font, a colour and an
- * offset. *)
-type style = Plain | Heading | Strong | Emphasis | Code
+ * offset. The first five are a document's; the others are a program's,
+ * which Syntax gives each character of an OCaml text to show it, and
+ * which no file stores: its keywords (by kind: the others, the ones of
+ * control, of loops, of exceptions, of modules), the names it defines,
+ * its modules, constructors and fields, its numbers, strings and
+ * characters (Literal), comments, syncweb's marks, punctuation and
+ * operators. *)
+type style =
+  | Plain | Heading | Strong | Emphasis | Code
+  | Keyword | Control | Loop | Exn | Modular
+  | Defined | Module | Constructor | Field
+  | Number | Literal | Comment | Mark | Punctuation | Operator
 (*e: type [[Texts.style]] *)
 
 (*s: constant [[Texts.element_char]] *)
@@ -48,25 +58,33 @@ type t = {
 (* The characters and their styles *)
 (*****************************************************************************)
 
-(*s: function [[Texts.style_byte]] *)
-(* A style's byte in t.styles. *)
+(*s: functions [[Texts]] styles and bytes *)
+(* A style's byte in t.styles. opti: a match, not a list of pairs
+ * searched, which made a key typed in Desktop.ml's pane, its styles
+ * scanned again (Syntax), 11% slower. *)
 let style_byte (l : style) : char =
   match l with
-  | Plain -> 'p'
-  | Heading -> 'h'
-  | Strong -> 's'
-  | Emphasis -> 'e'
-  | Code -> 'c'
-(*e: function [[Texts.style_byte]] *)
+  | Plain -> 'p' | Heading -> 'h' | Strong -> 's' | Emphasis -> 'e'
+  | Code -> 'c' | Keyword -> 'k' | Control -> 'i' | Loop -> 'w'
+  | Exn -> 'x' | Modular -> 'o' | Defined -> 'd' | Module -> 'M'
+  | Constructor -> 'C' | Field -> 'f' | Number -> 'n' | Literal -> 'l'
+  | Comment -> 'r' | Mark -> 'm' | Punctuation -> 'u' | Operator -> 'a'
+
+(* The style of each byte: an array, since a view asks it of each
+ * character it draws. *)
+let styles_ : style array =
+  let a = Array.make 128 Plain in
+  [ Heading; Strong; Emphasis; Code; Keyword; Control; Loop; Exn;
+    Modular; Defined; Module; Constructor; Field; Number; Literal;
+    Comment; Mark; Punctuation; Operator ]
+  |> List.iter (fun (l : style) -> a.(Char.code (style_byte l)) <- l);
+  a
+
+let of_byte (c : char) : style = styles_.(Char.code c)
+(*e: functions [[Texts]] styles and bytes *)
 
 (*s: function [[Texts.style]] *)
-let style (t : t) (i : int) : style =
-  match t.styles.[i] with
-  | 'h' -> Heading
-  | 's' -> Strong
-  | 'e' -> Emphasis
-  | 'c' -> Code
-  | _ -> Plain
+let style (t : t) (i : int) : style = of_byte t.styles.[i]
 (*e: function [[Texts.style]] *)
 
 (*s: function [[Texts.create]] *)

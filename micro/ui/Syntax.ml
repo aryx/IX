@@ -2,19 +2,25 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * OCaml's highlighting, as basic as can be: the class of each
- * character of a text, scanned anew at each draw, so it is right while
- * the text is typed in and nothing of it is stored with the file. The
- * classes, a byte a character: 'k' a keyword, 'c' a comment (nested),
- * 'm' a mark of syncweb's, 's' a string or a character, 'u' a
- * capitalized name (a module or a constructor), ' ' the rest. Not
- * OCaml's lexer: a quote is a character's only when it closes two or
- * three characters on (so 'a is a type variable), and a string's
- * escapes are \ and the next.
+ * OCaml's highlighting, by the characters alone: the style of each
+ * character of a text (Texts.style, a program's), scanned anew when
+ * the text changes, so it is right while the text is typed in and
+ * nothing of it is stored with the file. The kinds are those of the
+ * author's own editor, efuns, that a scan can find: the keywords by
+ * kind, a name after let, rec or and (defined), a capitalized name
+ * after module or before a dot (a module) or not (a constructor), a
+ * lowercase one after a dot that follows no module (a field), numbers,
+ * strings and characters, comments (nested) and syncweb's marks,
+ * punctuation and operators. Not OCaml's lexer: a quote is a
+ * character's only when it closes two or three characters on (so 'a is
+ * a type variable), and a string's escapes are \ and the next.
  *
  * dropped:
  * Against t-IX's emacs' colours (TinyEditorScreen's faces): C, and the
  * cache that keeps a line's colours while the line is the same string.
+ * Against efuns: what needs the program parsed, such as a field where
+ * its record is defined, a parameter and a local, a type, and how often
+ * a name is used.
  *)
 
 (*****************************************************************************)
@@ -22,13 +28,28 @@
 (*****************************************************************************)
 
 (*s: constant [[Syntax.keywords]] *)
-let keywords : string list =
-  [ "let"; "rec"; "in"; "and"; "if"; "then"; "else"; "match"; "with";
-    "fun"; "function"; "type"; "of"; "begin"; "end"; "try"; "raise";
-    "when"; "as"; "mutable"; "module"; "struct"; "sig"; "val"; "open";
-    "exception"; "external"; "for"; "to"; "downto"; "do"; "done";
-    "while"; "true"; "false"; "not"; "assert" ]
+(* The keywords, by their style; true and false are constructors. *)
+let keywords : (Texts.style * string list) list =
+  [ (Texts.Control, [ "if"; "then"; "else"; "match"; "with"; "when" ]);
+    (Texts.Loop, [ "for"; "to"; "downto"; "do"; "done"; "while" ]);
+    (Texts.Exn, [ "try"; "raise"; "exception"; "assert" ]);
+    (Texts.Modular,
+     [ "module"; "struct"; "sig"; "open"; "include"; "functor" ]);
+    (Texts.Constructor, [ "true"; "false" ]);
+    (Texts.Keyword,
+     [ "let"; "rec"; "in"; "and"; "fun"; "function"; "type"; "of";
+       "begin"; "end"; "as"; "mutable"; "val"; "external"; "not" ]) ]
 (*e: constant [[Syntax.keywords]] *)
+
+(*s: function [[Syntax.keyword]] *)
+let keyword (w : string) : Texts.style option =
+  let rec find (l : (Texts.style * string list) list) : Texts.style option =
+    match l with
+    | [] -> None
+    | (k, ws) :: rest -> if List.mem w ws then Some k else find rest
+  in
+  find keywords
+(*e: function [[Syntax.keyword]] *)
 
 (*s: functions [[Syntax]] words *)
 let is_word (c : char) : bool =
@@ -38,6 +59,14 @@ let is_word (c : char) : bool =
 (* [word s i]: the end of the word from i. *)
 let rec word (s : string) (i : int) : int =
   if i < String.length s && is_word s.[i] then word s (i + 1) else i
+
+(* Whether the word before the dot at i is a module's: the map of
+ * List.map is no field. *)
+let after_module (s : string) (i : int) : bool =
+  let rec back (j : int) : int =
+    if j > 0 && is_word s.[j - 1] then back (j - 1) else j in
+  let a = back i in
+  a < i && s.[a] >= 'A' && s.[a] <= 'Z'
 (*e: functions [[Syntax]] words *)
 
 (*****************************************************************************)
@@ -74,46 +103,87 @@ let rec str (s : string) (i : int) : int =
 (*e: functions [[Syntax]] comments and strings *)
 
 (*****************************************************************************)
-(* The classes of a text *)
+(* The styles of a text *)
 (*****************************************************************************)
 
 (*s: function [[Syntax.mark]] *)
-(* [mark out a b k]: the characters from a to b, b excluded, given the
- * class k. *)
-let mark (out : bytes) (a : int) (b : int) (k : char) : unit =
+(* [mark out a b l]: the characters from a to b, b excluded, given the
+ * style l. *)
+let mark (out : bytes) (a : int) (b : int) (l : Texts.style) : unit =
+  let k = Texts.style_byte l in
   for i = a to min b (Bytes.length out) - 1 do Bytes.set out i k done
+
+(* [put out a b l]: the same, then b, where the next starts. *)
+let put (out : bytes) (a : int) (b : int) (l : Texts.style) : int =
+  mark out a b l;
+  b
 (*e: function [[Syntax.mark]] *)
 
+(*s: function [[Syntax.word_style]] *)
+(* The style of the word w at i, n the name's style that the word before
+ * asks (Defined after let), if any. *)
+let word_style (s : string) (i : int) (w : string) (n : Texts.style option)
+    : Texts.style =
+  let c = s.[i] in
+  match (keyword w, n) with
+  | Some l, _ -> l
+  | None, _ when c >= '0' && c <= '9' -> Texts.Number
+  | None, Some l -> l
+  | None, _ when c >= 'A' && c <= 'Z' ->
+      if at s (i + String.length w) = '.' then Texts.Module
+      else Texts.Constructor
+  | None, None ->
+      if i > 0 && s.[i - 1] = '.' && not (after_module s (i - 1)) then
+        Texts.Field
+      else Texts.Plain
+(*e: function [[Syntax.word_style]] *)
+
 (*s: function [[Syntax.next]] *)
-(* [next s out i]: the class of what starts at i marked in out; where
- * the next starts. *)
-let next (s : string) (out : bytes) (i : int) : int =
+(* [next s out i name]: the style of what starts at i marked in out;
+ * where the next starts. name is the style that a word after the one
+ * at i is to have: let, rec and and say the next word is defined,
+ * mutable that it is a field, and module that it is a module; spaces
+ * keep it, anything else forgets it. *)
+let next (s : string) (out : bytes) (i : int)
+    (name : Texts.style option ref) : int =
+  let n = !name in
   match s.[i] with
-  | '(' when at s (i + 1) = '*' ->
-      let e = comment s (i + 2) 1 in
-      mark out i e (if is_mark s i then 'm' else 'c');
-      e
-  | '"' ->
-      let e = str s (i + 1) in
-      mark out i e 's';
-      e
-  | '\'' when at s (i + 2) = '\'' -> mark out i (i + 3) 's'; i + 3
-  | '\'' when at s (i + 1) = '\\' && at s (i + 3) = '\'' ->
-      mark out i (i + 4) 's';
-      i + 4
-  | c when is_word c && c <> '\'' ->
-      let e = word s i in
-      if List.mem (String.sub s i (e - i)) keywords then mark out i e 'k'
-      else if c >= 'A' && c <= 'Z' then mark out i e 'u';
-      e
-  | _ -> i + 1
+  (* opti: the spaces first, the most frequent, before the tests of
+   * the other cases: a key typed in Desktop.ml's pane, which scans its
+   * styles again, 21% faster *)
+  | ' ' | '\n' -> i + 1
+  | c -> (
+      name := None;
+      match c with
+      | '(' when at s (i + 1) = '*' ->
+          put out i (comment s (i + 2) 1)
+            (if is_mark s i then Texts.Mark else Texts.Comment)
+      | '"' -> put out i (str s (i + 1)) Texts.Literal
+      | '\'' when at s (i + 2) = '\'' -> put out i (i + 3) Texts.Literal
+      | '\'' when at s (i + 1) = '\\' && at s (i + 3) = '\'' ->
+          put out i (i + 4) Texts.Literal
+      | _ when is_word c && c <> '\'' ->
+          let e = word s i in
+          let w = String.sub s i (e - i) in
+          if w = "let" || w = "rec" || w = "and" then
+            name := Some Texts.Defined
+          else if w = "mutable" then name := Some Texts.Field
+          else if w = "module" then name := Some Texts.Module;
+          put out i e (word_style s i w n)
+      | '(' | ')' | '[' | ']' | '{' | '}' | ';' | ',' | '.' ->
+          put out i (i + 1) Texts.Punctuation
+      | '+' | '-' | '*' | '/' | '=' | '<' | '>' | '@' | '^' | '|' | '&'
+      | '!' | ':' | '~' | '%' | '$' | '?' | '#' ->
+          put out i (i + 1) Texts.Operator
+      | _ -> i + 1)
 (*e: function [[Syntax.next]] *)
 
-(*s: function [[Syntax.classes]] *)
-let classes (s : string) : string =
-  let out = Bytes.make (String.length s) ' ' in
+(*s: function [[Syntax.styles]] *)
+let styles (s : string) : string =
+  let out = Bytes.make (String.length s) (Texts.style_byte Texts.Plain) in
+  let name = ref None in
   let i = ref 0 in
-  while !i < String.length s do i := next s out !i done;
+  while !i < String.length s do i := next s out !i name done;
   Bytes.to_string out
-(*e: function [[Syntax.classes]] *)
+(*e: function [[Syntax.styles]] *)
 (*e: micro/ui/Syntax.ml *)

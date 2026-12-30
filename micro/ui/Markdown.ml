@@ -43,7 +43,8 @@ let mark (l : Texts.style) : string =
   | Texts.Strong | Texts.Heading -> "**"
   | Texts.Emphasis -> "*"
   | Texts.Code -> "`"
-  | Texts.Plain -> ""
+  (* a program's styles are a view's (Syntax), never a document's *)
+  | _ -> ""
 (*e: function [[Markdown.mark]] *)
 
 (*****************************************************************************)

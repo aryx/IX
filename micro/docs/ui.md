@@ -29,7 +29,7 @@ comment beside the types:
 |---|---|
 | `ui/UI` | what an application gives the interface, an element, and what it is told, an event |
 | `ui/Texts` | the document model: characters, a style for each, elements |
-| `ui/Syntax` | OCaml's colours: a class for each character of a text |
+| `ui/Syntax` | OCaml's colours, as efuns': a program's style (Texts.style) for each character of a text |
 | `ui/TextView` | a text shown in a rectangle: layout, caret, selection, drawing |
 | `ui/Markdown` | a text read from and written to Markdown's marks |
 | `ui/Panes` | the screen's two columns, cut into panes of two views each |
@@ -70,7 +70,7 @@ Panes: panes_ (every pane), current_ (the one a command acts on),
   | caret (-1: none), sel (from, to)                            |
   | shown : line list   what the screen has, with a key each    |
   | bar : the caret's rectangle on the screen                   |
-  | ocaml, colored : Syntax's classes, kept while s is the same |
+  | ocaml, colored : Syntax's styles, kept while s is the same  |
   +-------------------------------------------------------------+
 
   Texts.t

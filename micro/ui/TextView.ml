@@ -33,7 +33,7 @@ type t = {
   (*e: [[TextView.t]] fields, on the screen *)
   (*s: [[TextView.t]] fields, colors of OCaml *)
   mutable ocaml : bool;  (* highlighted as OCaml (Syntax) *)
-  mutable colored : string * string;  (* a text, and its Syntax.classes *)
+  mutable colored : string * string;  (* a text, and its Syntax.styles *)
   (*e: [[TextView.t]] fields, colors of OCaml *)
   (*s: [[TextView.t]] field, bar of the caret *)
   mutable bar : Graphics.rect option;  (* where it is drawn *)
@@ -43,10 +43,6 @@ type t = {
 
 (*s: constants [[TextView]] *)
 let margin : int = 4
-(*s: constants [[TextView]] colors of OCaml *)
-let brown : int = Graphics.rgb 160 64 0  (* strings and characters *)
-let purple : int = Graphics.rgb 128 0 128  (* capitalized names *)
-(*e: constants [[TextView]] colors of OCaml *)
 (*e: constants [[TextView]] *)
 
 (*s: function [[TextView.create]] *)
@@ -144,46 +140,50 @@ let layout (v : t) (each : int -> int -> int -> unit) : unit =
 (*****************************************************************************)
 
 (*s: function [[TextView.ink]] *)
-let ink (l : Texts.style) : int =
+(* A style's colour, and whether it is strong. A program's are the
+ * author's editor's (efuns), made darker for the pale paper: its
+ * keywords orange, its strings green, its numbers yellow... *)
+let ink (l : Texts.style) : int * bool =
+  let rgb = Graphics.rgb in
   match l with
-  | Texts.Heading -> Graphics.dark_blue
-  | Texts.Emphasis -> Graphics.dark_red
-  | Texts.Code -> Graphics.dark_green
-  | _ -> Graphics.black
+  | Texts.Plain -> (Graphics.black, false)
+  | Texts.Heading -> (Graphics.dark_blue, true)
+  | Texts.Strong -> (Graphics.black, true)
+  | Texts.Emphasis -> (Graphics.dark_red, false)
+  | Texts.Code -> (Graphics.dark_green, false)
+  | Texts.Keyword -> (rgb 192 96 0, false)
+  | Texts.Control -> (rgb 192 32 0, false)
+  | Texts.Loop -> (rgb 160 96 64, false)
+  | Texts.Exn -> (rgb 160 32 192, false)
+  | Texts.Modular -> (rgb 128 64 0, false)
+  | Texts.Defined -> (rgb 192 128 0, true)
+  | Texts.Module -> (rgb 64 96 128, false)
+  | Texts.Constructor -> (rgb 192 64 128, false)
+  | Texts.Field -> (rgb 96 64 192, false)
+  | Texts.Number -> (rgb 160 160 0, false)
+  | Texts.Literal -> (rgb 32 128 64, false)
+  | Texts.Comment -> (Graphics.grey, false)
+  | Texts.Mark -> (Graphics.light_grey, false)
+  | Texts.Punctuation -> (rgb 0 128 128, false)
+  | Texts.Operator -> (rgb 0 96 192, false)
 (*e: function [[TextView.ink]] *)
 
-(*s: function [[TextView.syntax]] *)
-(* A class of Syntax's: its colour, and whether it is strong. *)
-let syntax (k : char) : int * bool =
-  match k with
-  | 'k' -> (Graphics.dark_blue, true)
-  | 'c' -> (Graphics.dark_green, false)
-  | 'm' -> (Graphics.light_grey, false)
-  | 's' -> (brown, false)
-  | 'u' -> (purple, false)
-  | _ -> (Graphics.black, false)
-(*e: function [[TextView.syntax]] *)
-
 (*s: function [[TextView.glyph]] *)
-(* The character i at x y, in its style, or in its class k of Syntax's
- * when the view is OCaml's. A style shows by its colour; strong is drawn
- * twice, a pixel apart, a heading is strong and underlined. *)
+(* The character i at x y, in the style l. A style shows by its colour;
+ * strong is drawn twice, a pixel apart, a heading is strong and
+ * underlined. *)
 let glyph (b : Graphics.bitmap) (font : Font.t) (v : t) (i : int) (x : int)
-    (y : int) (k : char) : unit =
+    (y : int) (l : Texts.style) : unit =
   let r = v.rect in
-  let l = Texts.style v.text i in
   let c = String.make 1 (Texts.get v.text i) in
   let cell : Graphics.rect =
     { left = x; top = y; right = x + Font.width; bottom = y + Font.height }
   in
-  let color, strong =
-    if v.ocaml then syntax k
-    else (ink l, l = Texts.Strong || l = Texts.Heading)
-  in
+  let color, strong = ink l in
   Graphics.draw b r (Color color) (Text (font, x, y, c));
   if strong then Graphics.draw b r (Color color) (Text (font, x + 1, y, c));
   if l = Texts.Heading then
-    Graphics.draw b r (Color (ink l))
+    Graphics.draw b r (Color color)
       (Box { cell with top = y + Font.height - 1 })
 (*e: function [[TextView.glyph]] *)
 
@@ -192,18 +192,17 @@ let glyph (b : Graphics.bitmap) (font : Font.t) (v : t) (i : int) (x : int)
 (*****************************************************************************)
 
 (*s: function [[TextView.line]] *)
-(* [line v classes from til top bottom]: the line of the characters from
- * from to til, its key made of them, their styles or classes, and where
- * the selection starts and ends in them. *)
-let line (v : t) (classes : string) (from : int) (til : int) (top : int)
+(* [line v styles from til top bottom]: the line of the characters from
+ * from to til, its key made of them, their styles, and where the
+ * selection starts and ends in them. *)
+let line (v : t) (styles : string) (from : int) (til : int) (top : int)
     (bottom : int) : line =
   (* an empty selection, a click's, is drawn as none: no line to draw *)
   let a, z = if fst v.sel < snd v.sel then v.sel else (0, 0) in
   let key =
     String.concat "\n"
       [ Texts.sub v.text from til;
-        (if v.ocaml then String.sub classes from (til - from)
-         else Texts.sub_styles v.text from til);
+        String.sub styles from (til - from);
         string_of_int (max from (min a til) - from);
         string_of_int (max from (min z til) - from) ]
   in
@@ -213,26 +212,26 @@ let line (v : t) (classes : string) (from : int) (til : int) (top : int)
 (*s: function [[TextView.lines]] *)
 (* The lines from the origin that the view has room for, each from its
  * top to the next one's; the last goes down to the view's bottom. *)
-let lines (v : t) (classes : string) : line list =
+let lines (v : t) (styles : string) : line list =
   let n = Texts.length v.text in
   (* the line being laid, from and top, and the ones before it *)
   let from = ref v.org and top = ref (v.rect.top + margin) in
   let last = ref (v.org - 1) and before = ref [] in
   layout v (fun i _ y ->
       if y > !top then begin
-        before := line v classes !from i !top y :: !before;
+        before := line v styles !from i !top y :: !before;
         from := i;
         top := y
       end;
       last := i);
-  let final = line v classes !from (min n (!last + 1)) !top v.rect.bottom in
+  let final = line v styles !from (min n (!last + 1)) !top v.rect.bottom in
   List.rev (final :: !before)
 (*e: function [[TextView.lines]] *)
 
 (*s: function [[TextView.draw_line]] *)
 (* The line l drawn: the paper, the text, the selection inverted. *)
 let draw_line (b : Graphics.bitmap) (font : Font.t) (v : t)
-    (classes : string) (l : line) : unit =
+    (styles : string) (l : line) : unit =
   let r = v.rect in
   Graphics.draw b r (Color v.paper)
     (Box { r with top = l.top; bottom = l.bottom });
@@ -247,7 +246,7 @@ let draw_line (b : Graphics.bitmap) (font : Font.t) (v : t)
      | Some e -> e.paint b font cell
      | None ->
          if Texts.get v.text i <> '\n' then
-           glyph b font v i !x l.top (if v.ocaml then classes.[i] else ' '));
+           glyph b font v i !x l.top (Texts.of_byte styles.[i]));
     if i >= a && i < z then Graphics.draw b r Invert (Box cell);
     x := !x + w
   done
@@ -292,15 +291,16 @@ let scroll_shown (b : Graphics.bitmap) (v : t) (now : line list) : unit =
   | _ -> ()
 (*e: function [[TextView.scroll_shown]] *)
 
-(*s: function [[TextView.classes]] *)
-(* The classes of f's characters. opti: kept while the text is the same
- * string, which each edit makes anew (Texts): they were 8 M of the 12 M
- * instructions of a line scrolled in Desktop.ml. *)
-let classes (v : t) : string =
+(*s: function [[TextView.styles]] *)
+(* The styles the view shows: its text's, or Syntax's when it is OCaml.
+ * opti: Syntax's are kept while the text is the same string, which each
+ * edit makes anew (Texts): they were 8 M of the 12 M instructions of a
+ * line scrolled in Desktop.ml. *)
+let styles (v : t) : string =
   let s = v.text.s in
-  if v.ocaml && fst v.colored != s then v.colored <- (s, Syntax.classes s);
-  if v.ocaml then snd v.colored else ""
-(*e: function [[TextView.classes]] *)
+  if v.ocaml && fst v.colored != s then v.colored <- (s, Syntax.styles s);
+  if v.ocaml then snd v.colored else v.text.styles
+(*e: function [[TextView.styles]] *)
 
 (*s: function [[TextView.same]] *)
 (* Whether the line l is the line o on the screen: in the same place,
@@ -363,14 +363,14 @@ let forget (v : t) : unit =
  * An element draws what it wants, so its line is always drawn. *)
 let draw (b : Graphics.bitmap) (font : Font.t) (v : t) : unit =
   hide_caret b v;
-  let classes = classes v in
-  let now = lines v classes in
+  let styles = styles v in
+  let now = lines v styles in
   scroll_shown b v now;
   (match v.shown with
    | [] -> Graphics.draw b v.rect (Color v.paper) (Box v.rect)
    | _ -> ());
   now |> List.iter (fun l ->
-    if not (List.exists (same l) v.shown) then draw_line b font v classes l
+    if not (List.exists (same l) v.shown) then draw_line b font v styles l
   );
   v.shown <- now;
   show_caret b v

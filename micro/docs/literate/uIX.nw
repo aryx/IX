@@ -11595,8 +11595,18 @@ In Figure~\ref{fig:element}, a snake was inserted in the page of the help, at th
 
 <<type [[Texts.style]]>>=
 (* Oberon's looks (Texts.ChangeLooks): there a font, a colour and an
- * offset. *)
-type style = Plain | Heading | Strong | Emphasis | Code
+ * offset. The first five are a document's; the others are a program's,
+ * which Syntax gives each character of an OCaml text to show it, and
+ * which no file stores: its keywords (by kind: the others, the ones of
+ * control, of loops, of exceptions, of modules), the names it defines,
+ * its modules, constructors and fields, its numbers, strings and
+ * characters (Literal), comments, syncweb's marks, punctuation and
+ * operators. *)
+type style =
+  | Plain | Heading | Strong | Emphasis | Code
+  | Keyword | Control | Loop | Exn | Modular
+  | Defined | Module | Constructor | Field
+  | Number | Literal | Comment | Mark | Punctuation | Operator
 @
 
 <<constant [[Texts.element_char]]>>=
@@ -11629,25 +11639,33 @@ solution is good enough.
 
 \subsection{Characters and styles}
 
-<<function [[Texts.style_byte]]>>=
-(* A style's byte in t.styles. *)
+<<functions [[Texts]] styles and bytes>>=
+(* A style's byte in t.styles. opti: a match, not a list of pairs
+ * searched, which made a key typed in Desktop.ml's pane, its styles
+ * scanned again (Syntax), 11% slower. *)
 let style_byte (l : style) : char =
   match l with
-  | Plain -> 'p'
-  | Heading -> 'h'
-  | Strong -> 's'
-  | Emphasis -> 'e'
-  | Code -> 'c'
+  | Plain -> 'p' | Heading -> 'h' | Strong -> 's' | Emphasis -> 'e'
+  | Code -> 'c' | Keyword -> 'k' | Control -> 'i' | Loop -> 'w'
+  | Exn -> 'x' | Modular -> 'o' | Defined -> 'd' | Module -> 'M'
+  | Constructor -> 'C' | Field -> 'f' | Number -> 'n' | Literal -> 'l'
+  | Comment -> 'r' | Mark -> 'm' | Punctuation -> 'u' | Operator -> 'a'
+
+(* The style of each byte: an array, since a view asks it of each
+ * character it draws. *)
+let styles_ : style array =
+  let a = Array.make 128 Plain in
+  [ Heading; Strong; Emphasis; Code; Keyword; Control; Loop; Exn;
+    Modular; Defined; Module; Constructor; Field; Number; Literal;
+    Comment; Mark; Punctuation; Operator ]
+  |> List.iter (fun (l : style) -> a.(Char.code (style_byte l)) <- l);
+  a
+
+let of_byte (c : char) : style = styles_.(Char.code c)
 @
 
 <<function [[Texts.style]]>>=
-let style (t : t) (i : int) : style =
-  match t.styles.[i] with
-  | 'h' -> Heading
-  | 's' -> Strong
-  | 'e' -> Emphasis
-  | 'c' -> Code
-  | _ -> Plain
+let style (t : t) (i : int) : style = of_byte t.styles.[i]
 @
 
 <<function [[Texts.create]]>>=
@@ -11917,7 +11935,8 @@ let mark (l : Texts.style) : string =
   | Texts.Strong | Texts.Heading -> "**"
   | Texts.Emphasis -> "*"
   | Texts.Code -> "`"
-  | Texts.Plain -> ""
+  (* a program's styles are a view's (Syntax), never a document's *)
+  | _ -> ""
 @
 
 A mark is written each time the style changes. At the end of a line the current mark is closed, since a mark cannot continue on the next one.
@@ -12045,56 +12064,117 @@ in the text, between its braces. Nothing is lost, and the user can see the probl
 
 \section{The colors of a program: [[Syntax]]}
 
-When a pane shows a module of u-ML, the keywords, the comments, and the strings have different colors. These are not styles of the document, since they depend
-only on the characters. The function [<Syntax.classes()>] computes a letter for each character:
+When a pane shows a module of u-ML, its words have colors, as in Figure~\ref{fig:colors}. They are styles too, the ones after [[Code]] in the type [<Texts.style>], but
+of a program, not of a document: they depend only on the characters, so no file stores them, and they are computed again each time the text changes. The function [<Syntax.styles()>]
+gives a byte for each character, in the same string of styles as a document's:
 \begin{vdiagram}
    let x = "a" (* one *)
-   kkk     sss ccccccccc
+   kkk d a lll rrrrrrrrr
 \end{vdiagram}
 
-<<function [[Syntax.classes]]>>=
-let classes (s : string) : string =
-  let out = Bytes.make (String.length s) ' ' in
+\pane{colors}{0 538 560 768}{A module in its pane, with the colors of each kind of word: keywords, defined names, modules, fields, numbers...}{fig:colors}
+
+The colors are the ones of the editor that I use for my own programs, efuns: keywords in orange, strings in green, numbers in yellow, and so on. Efuns
+parses the program, and so it can also color a parameter differently from a local variable, or a field where its record is defined. Here only the
+characters are scanned, which gives most of the kinds, but not those.
+
+<<function [[Syntax.styles]]>>=
+let styles (s : string) : string =
+  let out = Bytes.make (String.length s) (Texts.style_byte Texts.Plain) in
+  let name = ref None in
   let i = ref 0 in
-  while !i < String.length s do i := next s out !i done;
+  while !i < String.length s do i := next s out !i name done;
   Bytes.to_string out
 @
 
 <<function [[Syntax.next]]>>=
-(* [next s out i]: the class of what starts at i marked in out; where
- * the next starts. *)
-let next (s : string) (out : bytes) (i : int) : int =
+(* [next s out i name]: the style of what starts at i marked in out;
+ * where the next starts. name is the style that a word after the one
+ * at i is to have: let, rec and and say the next word is defined,
+ * mutable that it is a field, and module that it is a module; spaces
+ * keep it, anything else forgets it. *)
+let next (s : string) (out : bytes) (i : int)
+    (name : Texts.style option ref) : int =
+  let n = !name in
   match s.[i] with
-  | '(' when at s (i + 1) = '*' ->
-      let e = comment s (i + 2) 1 in
-      mark out i e (if is_mark s i then 'm' else 'c');
-      e
-  | '"' ->
-      let e = str s (i + 1) in
-      mark out i e 's';
-      e
-  | '\'' when at s (i + 2) = '\'' -> mark out i (i + 3) 's'; i + 3
-  | '\'' when at s (i + 1) = '\\' && at s (i + 3) = '\'' ->
-      mark out i (i + 4) 's';
-      i + 4
-  | c when is_word c && c <> '\'' ->
-      let e = word s i in
-      if List.mem (String.sub s i (e - i)) keywords then mark out i e 'k'
-      else if c >= 'A' && c <= 'Z' then mark out i e 'u';
-      e
-  | _ -> i + 1
+  (* opti: the spaces first, the most frequent, before the tests of
+   * the other cases: a key typed in Desktop.ml's pane, which scans its
+   * styles again, 21% faster *)
+  | ' ' | '\n' -> i + 1
+  | c -> (
+      name := None;
+      match c with
+      | '(' when at s (i + 1) = '*' ->
+          put out i (comment s (i + 2) 1)
+            (if is_mark s i then Texts.Mark else Texts.Comment)
+      | '"' -> put out i (str s (i + 1)) Texts.Literal
+      | '\'' when at s (i + 2) = '\'' -> put out i (i + 3) Texts.Literal
+      | '\'' when at s (i + 1) = '\\' && at s (i + 3) = '\'' ->
+          put out i (i + 4) Texts.Literal
+      | _ when is_word c && c <> '\'' ->
+          let e = word s i in
+          let w = String.sub s i (e - i) in
+          if w = "let" || w = "rec" || w = "and" then
+            name := Some Texts.Defined
+          else if w = "mutable" then name := Some Texts.Field
+          else if w = "module" then name := Some Texts.Module;
+          put out i e (word_style s i w n)
+      | '(' | ')' | '[' | ']' | '{' | '}' | ';' | ',' | '.' ->
+          put out i (i + 1) Texts.Punctuation
+      | '+' | '-' | '*' | '/' | '=' | '<' | '>' | '@' | '^' | '|' | '&'
+      | '!' | ':' | '~' | '%' | '$' | '?' | '#' ->
+          put out i (i + 1) Texts.Operator
+      | _ -> i + 1)
 @
 
 It is a small lexer, but not the one of Chapter~\ref{chap:lexing}. That one stops at the first error. This one must work on a text that somebody is typing, and which is wrong most of the time. So it knows very
 little, and never fails.
 
+A word's style depends on its neighbors. A capitalized word is a module when a dot follows it, as [[List]] in [[List.map]], and a constructor otherwise. A
+lowercase word after a dot is a field, as [[sel]] in [[v.sel]], except when the word before the dot is a module. And the word after [[let]] is a name being defined.
+That one needs to remember the word before, which is what [[name]] does in [<Syntax.next()>]:
+
+<<function [[Syntax.word_style]]>>=
+(* The style of the word w at i, n the name's style that the word before
+ * asks (Defined after let), if any. *)
+let word_style (s : string) (i : int) (w : string) (n : Texts.style option)
+    : Texts.style =
+  let c = s.[i] in
+  match (keyword w, n) with
+  | Some l, _ -> l
+  | None, _ when c >= '0' && c <= '9' -> Texts.Number
+  | None, Some l -> l
+  | None, _ when c >= 'A' && c <= 'Z' ->
+      if at s (i + String.length w) = '.' then Texts.Module
+      else Texts.Constructor
+  | None, None ->
+      if i > 0 && s.[i - 1] = '.' && not (after_module s (i - 1)) then
+        Texts.Field
+      else Texts.Plain
+@
+
+<<function [[Syntax.keyword]]>>=
+let keyword (w : string) : Texts.style option =
+  let rec find (l : (Texts.style * string list) list) : Texts.style option =
+    match l with
+    | [] -> None
+    | (k, ws) :: rest -> if List.mem w ws then Some k else find rest
+  in
+  find keywords
+@
+
 <<constant [[Syntax.keywords]]>>=
-let keywords : string list =
-  [ "let"; "rec"; "in"; "and"; "if"; "then"; "else"; "match"; "with";
-    "fun"; "function"; "type"; "of"; "begin"; "end"; "try"; "raise";
-    "when"; "as"; "mutable"; "module"; "struct"; "sig"; "val"; "open";
-    "exception"; "external"; "for"; "to"; "downto"; "do"; "done";
-    "while"; "true"; "false"; "not"; "assert" ]
+(* The keywords, by their style; true and false are constructors. *)
+let keywords : (Texts.style * string list) list =
+  [ (Texts.Control, [ "if"; "then"; "else"; "match"; "with"; "when" ]);
+    (Texts.Loop, [ "for"; "to"; "downto"; "do"; "done"; "while" ]);
+    (Texts.Exn, [ "try"; "raise"; "exception"; "assert" ]);
+    (Texts.Modular,
+     [ "module"; "struct"; "sig"; "open"; "include"; "functor" ]);
+    (Texts.Constructor, [ "true"; "false" ]);
+    (Texts.Keyword,
+     [ "let"; "rec"; "in"; "and"; "fun"; "function"; "type"; "of";
+       "begin"; "end"; "as"; "mutable"; "val"; "external"; "not" ]) ]
 @
 
 <<functions [[Syntax]] words>>=
@@ -12105,6 +12185,14 @@ let is_word (c : char) : bool =
 (* [word s i]: the end of the word from i. *)
 let rec word (s : string) (i : int) : int =
   if i < String.length s && is_word s.[i] then word s (i + 1) else i
+
+(* Whether the word before the dot at i is a module's: the map of
+ * List.map is no field. *)
+let after_module (s : string) (i : int) : bool =
+  let rec back (j : int) : int =
+    if j > 0 && is_word s.[j - 1] then back (j - 1) else j in
+  let a = back i in
+  a < i && s.[a] >= 'A' && s.[a] <= 'Z'
 @
 
 <<functions [[Syntax]] comments and strings>>=
@@ -12137,10 +12225,16 @@ let rec str (s : string) (i : int) : int =
 @
 
 <<function [[Syntax.mark]]>>=
-(* [mark out a b k]: the characters from a to b, b excluded, given the
- * class k. *)
-let mark (out : bytes) (a : int) (b : int) (k : char) : unit =
+(* [mark out a b l]: the characters from a to b, b excluded, given the
+ * style l. *)
+let mark (out : bytes) (a : int) (b : int) (l : Texts.style) : unit =
+  let k = Texts.style_byte l in
   for i = a to min b (Bytes.length out) - 1 do Bytes.set out i k done
+
+(* [put out a b l]: the same, then b, where the next starts. *)
+let put (out : bytes) (a : int) (b : int) (l : Texts.style) : int =
+  mark out a b l;
+  b
 @
 
 The marks of the literate programming tool used for this book are also in the sources, as comments such as [[(*s: ... *)]]. They are shown in a light grey, so that the eye can skip them.
@@ -12236,7 +12330,6 @@ let create (text : Texts.t) (paper : int) : t =
 
 <<constants [[TextView]]>>=
 let margin : int = 4
-<<constants [[TextView]] colors of OCaml>>
 @
 
 One selection is special, the last one made by the user. The commands work on it, wherever you click to run them:
@@ -12338,14 +12431,14 @@ A key typed in a text changes one line. Drawing the whole view each time would w
  * An element draws what it wants, so its line is always drawn. *)
 let draw (b : Graphics.bitmap) (font : Font.t) (v : t) : unit =
   hide_caret b v;
-  let classes = classes v in
-  let now = lines v classes in
+  let styles = styles v in
+  let now = lines v styles in
   scroll_shown b v now;
   (match v.shown with
    | [] -> Graphics.draw b v.rect (Color v.paper) (Box v.rect)
    | _ -> ());
   now |> List.iter (fun l ->
-    if not (List.exists (same l) v.shown) then draw_line b font v classes l
+    if not (List.exists (same l) v.shown) then draw_line b font v styles l
   );
   v.shown <- now;
   show_caret b v
@@ -12381,18 +12474,17 @@ let same (l : line) (o : line) : bool =
 @
 
 <<function [[TextView.line]]>>=
-(* [line v classes from til top bottom]: the line of the characters from
- * from to til, its key made of them, their styles or classes, and where
- * the selection starts and ends in them. *)
-let line (v : t) (classes : string) (from : int) (til : int) (top : int)
+(* [line v styles from til top bottom]: the line of the characters from
+ * from to til, its key made of them, their styles, and where the
+ * selection starts and ends in them. *)
+let line (v : t) (styles : string) (from : int) (til : int) (top : int)
     (bottom : int) : line =
   (* an empty selection, a click's, is drawn as none: no line to draw *)
   let a, z = if fst v.sel < snd v.sel then v.sel else (0, 0) in
   let key =
     String.concat "\n"
       [ Texts.sub v.text from til;
-        (if v.ocaml then String.sub classes from (til - from)
-         else Texts.sub_styles v.text from til);
+        String.sub styles from (til - from);
         string_of_int (max from (min a til) - from);
         string_of_int (max from (min z til) - from) ]
   in
@@ -12402,23 +12494,23 @@ let line (v : t) (classes : string) (from : int) (til : int) (top : int)
 <<function [[TextView.lines]]>>=
 (* The lines from the origin that the view has room for, each from its
  * top to the next one's; the last goes down to the view's bottom. *)
-let lines (v : t) (classes : string) : line list =
+let lines (v : t) (styles : string) : line list =
   let n = Texts.length v.text in
   (* the line being laid, from and top, and the ones before it *)
   let from = ref v.org and top = ref (v.rect.top + margin) in
   let last = ref (v.org - 1) and before = ref [] in
   layout v (fun i _ y ->
       if y > !top then begin
-        before := line v classes !from i !top y :: !before;
+        before := line v styles !from i !top y :: !before;
         from := i;
         top := y
       end;
       last := i);
-  let final = line v classes !from (min n (!last + 1)) !top v.rect.bottom in
+  let final = line v styles !from (min n (!last + 1)) !top v.rect.bottom in
   List.rev (final :: !before)
 @
 
-The string [[classes]] is only for the programs in OCaml, and I will come back to it. For the other texts, it is empty.
+The string [[styles]] is the text's own styles, except for a program in OCaml, whose styles are computed, as I will show below.
 
 The function [<TextView.layout()>] is still executed for the whole view, and all the keys are computed. This is much cheaper than drawing, where each character is made of 16 rows of pixels.
 
@@ -12427,7 +12519,7 @@ The function [<TextView.layout()>] is still executed for the whole view, and all
 <<function [[TextView.draw_line]]>>=
 (* The line l drawn: the paper, the text, the selection inverted. *)
 let draw_line (b : Graphics.bitmap) (font : Font.t) (v : t)
-    (classes : string) (l : line) : unit =
+    (styles : string) (l : line) : unit =
   let r = v.rect in
   Graphics.draw b r (Color v.paper)
     (Box { r with top = l.top; bottom = l.bottom });
@@ -12442,90 +12534,91 @@ let draw_line (b : Graphics.bitmap) (font : Font.t) (v : t)
      | Some e -> e.paint b font cell
      | None ->
          if Texts.get v.text i <> '\n' then
-           glyph b font v i !x l.top (if v.ocaml then classes.[i] else ' '));
+           glyph b font v i !x l.top (Texts.of_byte styles.[i]));
     if i >= a && i < z then Graphics.draw b r Invert (Box cell);
     x := !x + w
   done
 @
 
 <<function [[TextView.glyph]]>>=
-(* The character i at x y, in its style, or in its class k of Syntax's
- * when the view is OCaml's. A style shows by its colour; strong is drawn
- * twice, a pixel apart, a heading is strong and underlined. *)
+(* The character i at x y, in the style l. A style shows by its colour;
+ * strong is drawn twice, a pixel apart, a heading is strong and
+ * underlined. *)
 let glyph (b : Graphics.bitmap) (font : Font.t) (v : t) (i : int) (x : int)
-    (y : int) (k : char) : unit =
+    (y : int) (l : Texts.style) : unit =
   let r = v.rect in
-  let l = Texts.style v.text i in
   let c = String.make 1 (Texts.get v.text i) in
   let cell : Graphics.rect =
     { left = x; top = y; right = x + Font.width; bottom = y + Font.height }
   in
-  let color, strong =
-    if v.ocaml then syntax k
-    else (ink l, l = Texts.Strong || l = Texts.Heading)
-  in
+  let color, strong = ink l in
   Graphics.draw b r (Color color) (Text (font, x, y, c));
   if strong then Graphics.draw b r (Color color) (Text (font, x + 1, y, c));
   if l = Texts.Heading then
-    Graphics.draw b r (Color (ink l))
+    Graphics.draw b r (Color color)
       (Box { cell with top = y + Font.height - 1 })
 @
 
 There is no bold font. A strong character is drawn twice, with a difference of one pixel, an old trick of the printers.
 
 <<function [[TextView.ink]]>>=
-let ink (l : Texts.style) : int =
+(* A style's colour, and whether it is strong. A program's are the
+ * author's editor's (efuns), made darker for the pale paper: its
+ * keywords orange, its strings green, its numbers yellow... *)
+let ink (l : Texts.style) : int * bool =
+  let rgb = Graphics.rgb in
   match l with
-  | Texts.Heading -> Graphics.dark_blue
-  | Texts.Emphasis -> Graphics.dark_red
-  | Texts.Code -> Graphics.dark_green
-  | _ -> Graphics.black
+  | Texts.Plain -> (Graphics.black, false)
+  | Texts.Heading -> (Graphics.dark_blue, true)
+  | Texts.Strong -> (Graphics.black, true)
+  | Texts.Emphasis -> (Graphics.dark_red, false)
+  | Texts.Code -> (Graphics.dark_green, false)
+  | Texts.Keyword -> (rgb 192 96 0, false)
+  | Texts.Control -> (rgb 192 32 0, false)
+  | Texts.Loop -> (rgb 160 96 64, false)
+  | Texts.Exn -> (rgb 160 32 192, false)
+  | Texts.Modular -> (rgb 128 64 0, false)
+  | Texts.Defined -> (rgb 192 128 0, true)
+  | Texts.Module -> (rgb 64 96 128, false)
+  | Texts.Constructor -> (rgb 192 64 128, false)
+  | Texts.Field -> (rgb 96 64 192, false)
+  | Texts.Number -> (rgb 160 160 0, false)
+  | Texts.Literal -> (rgb 32 128 64, false)
+  | Texts.Comment -> (Graphics.grey, false)
+  | Texts.Mark -> (Graphics.light_grey, false)
+  | Texts.Punctuation -> (rgb 0 128 128, false)
+  | Texts.Operator -> (rgb 0 96 192, false)
 @
 
 \subsection{The colors of a program}
 
-A text does not say that a word is a keyword, so the colors of an OCaml program are not styles. They are computed by [<Syntax.classes()>], which gives for each character of the text a letter, its {class}:
+A text does not say that a word is a keyword: the styles of a program are not in the text, but computed by [<Syntax.styles()>] and kept by the view:
 
 <<[[TextView.t]] fields, colors of OCaml>>=
 mutable ocaml : bool;  (* highlighted as OCaml (Syntax) *)
-mutable colored : string * string;  (* a text, and its Syntax.classes *)
+mutable colored : string * string;  (* a text, and its Syntax.styles *)
 @
 
 <<[[TextView.create()]] colors of OCaml>>=
 ocaml = false; colored = ("", "");
 @
 
-<<function [[TextView.classes]]>>=
-(* The classes of f's characters. opti: kept while the text is the same
- * string, which each edit makes anew (Texts): they were 8 M of the 12 M
- * instructions of a line scrolled in Desktop.ml. *)
-let classes (v : t) : string =
+<<function [[TextView.styles]]>>=
+(* The styles the view shows: its text's, or Syntax's when it is OCaml.
+ * opti: Syntax's are kept while the text is the same string, which each
+ * edit makes anew (Texts): they were 8 M of the 12 M instructions of a
+ * line scrolled in Desktop.ml. *)
+let styles (v : t) : string =
   let s = v.text.s in
-  if v.ocaml && fst v.colored != s then v.colored <- (s, Syntax.classes s);
-  if v.ocaml then snd v.colored else ""
+  if v.ocaml && fst v.colored != s then v.colored <- (s, Syntax.styles s);
+  if v.ocaml then snd v.colored else v.text.styles
 @
 
 The whole text is analyzed again after each modification, because one character is enough to begin a comment and change the color of all that follows. But if the text is the same, as when one scrolls, the result of the last time is still good.
 The comparison [[!=]] does not look at the characters. It only asks if this is the same string in memory, so it costs nothing.
 
-For the functions above, a class plays the role of a style. It is in the key of the line, and it gives a color to the character:
-
-<<function [[TextView.syntax]]>>=
-(* A class of Syntax's: its colour, and whether it is strong. *)
-let syntax (k : char) : int * bool =
-  match k with
-  | 'k' -> (Graphics.dark_blue, true)
-  | 'c' -> (Graphics.dark_green, false)
-  | 'm' -> (Graphics.light_grey, false)
-  | 's' -> (brown, false)
-  | 'u' -> (purple, false)
-  | _ -> (Graphics.black, false)
-@
-
-<<constants [[TextView]] colors of OCaml>>=
-let brown : int = Graphics.rgb 160 64 0  (* strings and characters *)
-let purple : int = Graphics.rgb 128 0 128  (* capitalized names *)
-@
+So the drawing has one string of styles to look at, whatever the view shows. A line's key is made of it, and [<TextView.ink()>] gives a color to a
+keyword as it does to a heading.
 
 \subsection{Scrolling}
 

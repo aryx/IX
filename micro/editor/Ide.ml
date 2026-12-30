@@ -31,6 +31,7 @@ type watched = {
   mutable quiet : int;
   mutable notes : (int * int * char * int) list;
   mutable error : string;
+  mutable heat : int;  (* the profile it shows (Profile.generation()) *)
 }
 (*e: type [[Ide.watched]] *)
 
@@ -45,7 +46,8 @@ let quiet : int = 6
 (* [watch v file]: the view v of the module file analysed from now on. *)
 let watch (v : TextView.t) (file : string) : unit =
   watched_ :=
-    { view = v; file; seen = ""; quiet = 0; notes = []; error = "" }
+    { view = v; file; seen = ""; quiet = 0; notes = []; error = "";
+      heat = 0 }
     :: !watched_
 (*e: function [[Ide.watch]] *)
 
@@ -80,19 +82,44 @@ let rec dot (s : string) (a : int) (n : int) (i : int) : int =
   else dot s a n (i - 1)
 (*e: function [[Ide.dot]] *)
 
+(*s: function [[Ide.module_of]] *)
+(* The module of a file: Panes for micro/ui/Panes.ml. *)
+let module_of (file : string) : string =
+  let base = List.nth (List.rev (String.split_on_char '/' file)) 0 in
+  String.sub base 0 (String.length base - 3)
+(*e: function [[Ide.module_of]] *)
+
+(*s: function [[Ide.heat]] *)
+(* The style of a function of the module m by its share of the last
+ * profile's samples (Profile.shares): Hot from 10%, Warm from 2%. *)
+let heat (shares : (string * int) list) (m : string) (x : string)
+    : Texts.style option =
+  match List.assoc_opt (m ^ "." ^ x) shares with
+  | Some n when n >= 10 -> Some Texts.Hot
+  | Some n when n >= 2 -> Some Texts.Warm
+  | _ -> None
+(*e: function [[Ide.heat]] *)
+
 (*s: function [[Ide.analyse]] *)
 (* [analyse w]: its text's names and error, and the view's styles,
  * Syntax's with the names' laid over, but on a module's part, kept
- * while the text is the same (TextView.styles). *)
+ * while the text is the same (TextView.styles); a function's name is
+ * Hot or Warm when the last profile found much time there. *)
 let analyse (w : watched) : unit =
   w.seen <- w.view.text.s;
   w.quiet <- quiet;
   let notes, error = Command.notes w.file w.seen in
   w.notes <- notes;
   w.error <- error;
+  w.heat <- Profile.generation ();
+  let shares = if w.heat = 0 then [] else Profile.shares () in
+  let m = module_of w.file in
   let out = Bytes.of_string (TextView.styles w.view) in
-  notes |> List.iter (fun ((a, n, r, _) : int * int * char * int) ->
-    match style r with
+  notes |> List.iter (fun ((a, n, r, at) : int * int * char * int) ->
+    let hot =
+      if r = 'd' && at = a then heat shares m (String.sub w.seen a n)
+      else None in
+    match (match hot with Some h -> Some h | None -> style r) with
     | Some l ->
         let b = dot w.seen a n (a + n) in
         Bytes.fill out b (a + n - b) (Texts.style_byte l)
@@ -102,14 +129,16 @@ let analyse (w : watched) : unit =
 (*e: function [[Ide.analyse]] *)
 
 (*s: function [[Ide.tick]] *)
-(* [tick ()]: each text that stayed the same for long enough analysed;
- * the views whose colors changed. *)
+(* [tick ()]: each text that stayed the same for long enough analysed,
+ * or again after a profile; the views whose colors changed. *)
 let tick () : TextView.t list =
   watched_ := List.filter (fun w -> Panes.of_view w.view <> None) !watched_;
   !watched_
   |> List.filter (fun (w : watched) ->
-         if w.view.text.s != w.seen then begin
+         if w.view.text.s != w.seen || w.heat <> Profile.generation ()
+         then begin
            w.seen <- w.view.text.s;
+           w.heat <- Profile.generation ();
            w.quiet <- 0;
            false
          end
@@ -142,13 +171,6 @@ let name_at (v : TextView.t) (i : int)
       | [] -> None)
 (*e: function [[Ide.name_at]] *)
 
-(*s: function [[Ide.module_of]] *)
-(* The module of a file: Panes for micro/ui/Panes.ml. *)
-let module_of (file : string) : string =
-  let base = List.nth (List.rev (String.split_on_char '/' file)) 0 in
-  String.sub base 0 (String.length base - 3)
-(*e: function [[Ide.module_of]] *)
-
 (*s: function [[Ide.split]] *)
 (* [split w name]: the module and the value of a global name: List.map;
  * a name of w's own module when the module defines it, else Stdlib's,
@@ -164,6 +186,17 @@ let split (w : watched) (name : string) : string * string =
       let x = List.nth (List.rev parts) 0 in
       (String.sub name 0 (String.length name - String.length x - 1), x)
 (*e: function [[Ide.split]] *)
+
+(*s: function [[Ide.share]] *)
+(* The share of the function f in the last profile, if it has one. *)
+let share (f : string) : string =
+  match
+    if Profile.generation () = 0 then None
+    else List.assoc_opt f (Profile.shares ())
+  with
+  | Some n -> ", " ^ string_of_int n ^ "% of the profile's samples"
+  | None -> ""
+(*e: function [[Ide.share]] *)
 
 (*s: function [[Ide.type_of]] *)
 (* [type_of v i]: the name at i, and its type as the toplevel prints it
@@ -184,7 +217,7 @@ let type_of (v : TextView.t) (i : int) : string =
       | _ -> (
           let m, x = split w name in
           match List.assoc_opt x (Command.names (m ^ ".")) with
-          | Some t -> m ^ "." ^ x ^ " : " ^ t
+          | Some t -> m ^ "." ^ x ^ " : " ^ t ^ share (m ^ "." ^ x)
           | None -> name ^ ": no type known"))
 (*e: function [[Ide.type_of]] *)
 

@@ -32,7 +32,7 @@ kernel_unit('Clock').
 kernel_unit('Disk'). kernel_unit('Files'). kernel_unit('Screen').
 kernel_unit('Input'). kernel_unit('Command'). kernel_unit('Load').
 kernel_unit('Toplevel'). kernel_unit('Boot'). kernel_unit('Net').
-kernel_unit('Speaker'). kernel_unit('Usage').
+kernel_unit('Speaker'). kernel_unit('Usage'). kernel_unit('Profile').
 
 % The devices' drivers, which may use the instruction io (Stdlib's io_):
 % Stdlib for the console, Mem for the heap's registers, Trap for the

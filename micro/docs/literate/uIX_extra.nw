@@ -1391,6 +1391,58 @@ module Word = MachineWord
 <<function [[Compile.global]]>>
 @
 
+\subsection*{[[micro/kernel/Profile.ml]]}
+
+<<micro/kernel/Profile.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Where the time goes, in the modules loaded: a sampling profiler. While
+ * it is on, each trap of the timer notes the pc of the code it stopped
+ * (Trap.samples), and the timer comes more often, so that a short
+ * function is seen too. The pcs are then given the names of their
+ * functions, which the loader keeps in memory (Load.name). The IDE shows
+ * the result in the code itself (Ide.heat).
+ *
+ *     Profile.start ()          the samples from now on
+ *     Mandelbrot.view           some work
+ *     Profile.stop ()           - : int = 812, the samples
+ *     Profile.report ()         ["31% Mandelbrot.iterate"; ...]
+ *
+ * dropped:
+ * Against micro-machine -profile, which counts each instruction from
+ * outside: these are samples, of what runs under the timer only
+ * (commands, the applications' functions, the threads), and the
+ * collector and the image's functions (the compiler's) are not seen.
+ *)
+
+(*****************************************************************************)
+(* Sampling *)
+(*****************************************************************************)
+
+<<variables [[Profile]]>>
+
+<<functions [[Profile]] start and stop>>
+
+(*****************************************************************************)
+(* Names *)
+(*****************************************************************************)
+
+<<function [[Profile.names]]>>
+
+<<function [[Profile.find]]>>
+
+(*****************************************************************************)
+(* Results *)
+(*****************************************************************************)
+
+<<function [[Profile.counts]]>>
+
+<<function [[Profile.report]]>>
+
+<<function [[Profile.shares]]>>
+@
+
 \subsection*{[[micro/kernel/Usage.ml]]}
 
 <<micro/kernel/Usage.ml>>=
@@ -1640,6 +1692,8 @@ module Word = MachineWord
 (*****************************************************************************)
 (* The handler *)
 (*****************************************************************************)
+
+<<variables [[Trap]] samples>>
 
 <<function [[Trap.renew_]]>>
 
@@ -2899,6 +2953,10 @@ module Word = MachineWord
 
 <<function [[Ide.dot]]>>
 
+<<function [[Ide.module_of]]>>
+
+<<function [[Ide.heat]]>>
+
 <<function [[Ide.analyse]]>>
 
 <<function [[Ide.tick]]>>
@@ -2909,9 +2967,9 @@ module Word = MachineWord
 
 <<function [[Ide.name_at]]>>
 
-<<function [[Ide.module_of]]>>
-
 <<function [[Ide.split]]>>
+
+<<function [[Ide.share]]>>
 
 <<function [[Ide.type_of]]>>
 

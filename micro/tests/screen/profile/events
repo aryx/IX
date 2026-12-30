@@ -1,0 +1,17 @@
+m 700 330 1
+m 700 330 0
+k \nProfile.start ()\nMandelbrot.view\nProfile.stop ()\nProfile.report ()\nEdit.view "micro/demos/Mandelbrot.ml"\nmicro/demos/Mandelbrot.ml:54
+m 700 288 2
+m 700 288 0
+m 700 304 2
+m 700 304 0
+t 60
+m 700 320 2
+m 700 320 0
+m 700 336 2
+m 700 336 0
+m 700 352 2
+m 700 352 0
+t 10
+m 700 368 2
+m 700 368 0

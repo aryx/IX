@@ -120,6 +120,7 @@ type t = {
   mutable vector : int;  (* the handler's code, 0 if none *)
   mutable refuge : int;  (* the word that holds a fault's sp *)
   mutable timer : int;  (* the instructions before its trap, 0: off *)
+  mutable trapped : int;  (* the pc that the last trap left, a sample *)
   (*e: [[Machine.t]] traps *)
 }
 (*e: type [[Machine.t]] *)
@@ -273,6 +274,7 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
   | 1, 9 ->
       m.names <- a;
       0
+  | 1, 10 -> m.trapped
   (*e: [[Machine.io()]] cases, table of names *)
   (*s: [[Machine.io()]] cases, disk *)
   | 2, 0 -> sector m a b false
@@ -543,6 +545,7 @@ let execute (m : t) : unit =
  * as if they had called it, the cause its argument: the cause, a 0 in
  * the closure's place and pc are pushed, then pc is the handler's. *)
 let trap (m : t) (c : cause) (pc : int) : unit =
+  m.trapped <- pc;
   push m (number c);
   push m 0;
   push m pc;
@@ -613,7 +616,7 @@ let create (megs : int) (image : string) (trace : bool) : t =
     hear = (fun _ -> ()); millis = (fun () -> 0); due = 0;
     date = (0, 0); event = End; entry = 0; names = 0; width = 1024;
     height = 768; screen = 0; post = mail;
-    floor = limit; vector = 0; refuge = 0; timer = 0 }
+    floor = limit; vector = 0; refuge = 0; timer = 0; trapped = 0 }
 (*e: function [[Machine.create]] *)
 
 (*s: functions [[Machine]] state and resume *)

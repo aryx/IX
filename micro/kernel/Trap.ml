@@ -166,6 +166,13 @@ let free (f : unit -> 'a) : 'a = with_held_ 0 f
 (* The handler *)
 (*****************************************************************************)
 
+(*s: variables [[Trap]] samples *)
+(* The profile (Profile): the pcs that the timer's traps left, when it
+ * is on, up to the array's length; nothing is allocated to keep one. *)
+let samples : int array ref = ref (Array.make 0 0)
+let sampled : int ref = ref 0
+(*e: variables [[Trap]] samples *)
+
 (*s: function [[Trap.renew_]] *)
 let renew_ () : unit =
   give (if !slice = 0 then endless else !slice + 10_000)
@@ -175,7 +182,9 @@ let renew_ () : unit =
 (* The machine's causes are 1 the timer, 2 a bad address, 3 the stack's
  * overflow, 4 a division by zero, 5 any other. Nothing is allocated
  * before the raise: the stack of the code interrupted may hold words that
- * the collector must not see. *)
+ * the collector must not see. The timer's trap is the profile's sample,
+ * but not in a critical section, where the collector may be moving the
+ * array of the samples. *)
 let handler (cause : 'a) : unit =
   let c = Mem.addr cause in
   if Mem.held () > 0 then
@@ -186,7 +195,11 @@ let handler (cause : 'a) : unit =
       print_string "a fault in the kernel\n";
       exit 3
     end
-  else
+  else begin
+    if c = 1 && !sampled < Array.length !samples then begin
+      (!samples).(!sampled) <- Mem.trapped ();
+      incr sampled
+    end;
     match c with
     (* a command that catches the exception and goes on has a budget
      * again, whose first trap does not come before the raise is done *)
@@ -197,6 +210,7 @@ let handler (cause : 'a) : unit =
     | 3 -> raise Stack_overflow
     | 4 -> raise Division_by_zero
     | _ -> raise Bad_instruction
+  end
 (*e: function [[Trap.handler]] *)
 
 (*s: function [[Trap.start]] *)

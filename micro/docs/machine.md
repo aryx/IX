@@ -261,7 +261,8 @@ memory's size; 6 gives the kernel's entry, a word the machine keeps
 for the kernel, and 7 sets it to a (`Command`); 8 gives the loader's
 table of names, another such word, and 9 sets it (`Load`: the
 functions of the modules loaded, by address, which micro-machine
-`-profile` reads). 4 sets the floor to a, or to limit if a is lower,
+`-profile` reads); 10 gives the pc that the last trap left, where the
+profiler's sample was (`Profile`). 4 sets the floor to a, or to limit if a is lower,
 and gives the one before; 5 sets the vector to a and refuge to b.
 0 and 1 are none. Both words are in a state
 that `-save` writes.

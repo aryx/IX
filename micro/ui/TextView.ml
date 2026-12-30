@@ -185,6 +185,8 @@ let ink (l : Texts.style) : int * bool =
   | Texts.Param -> pick (0, 0, 192) (92, 172, 238) false
   | Texts.Local -> pick (0, 160, 224) (135, 206, 255) false
   | Texts.Type -> pick (64, 128, 0) (152, 251, 152) false
+  | Texts.Hot -> pick (224, 0, 0) (255, 64, 64) true
+  | Texts.Warm -> pick (208, 80, 0) (255, 140, 0) true
 (*e: function [[TextView.ink]] *)
 
 (*s: function [[TextView.glyph]] *)

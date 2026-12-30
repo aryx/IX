@@ -1131,7 +1131,7 @@ office & \ref{chap:office} & [[office/]] [[Sheet]] [[Chart]] [[Paint]] [[Word]] 
 games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wolfenstein]] [[WolfensteinArt]] [[Cave]] & 1737 \\
 a demo & \ref{chap:games} & [[demos/]] [[Mandelbrot]] & 123 \\
 \midrule
-profiling & \ref{chap:profiling} & [[kernel/]] [[Usage]] [[tools/]] [[Memory]] & 227 \\
+profiling & \ref{chap:profiling} & [[kernel/]] [[Usage]] [[Profile]] [[tools/]] [[Memory]] & 227 \\
 \otoprule
 Total & & & 12372 \\
 \bottomrule
@@ -2209,6 +2209,7 @@ mutable floor : int;  (* the stack's lowest address, limit at first *)
 mutable vector : int;  (* the handler's code, 0 if none *)
 mutable refuge : int;  (* the word that holds a fault's sp *)
 mutable timer : int;  (* the instructions before its trap, 0: off *)
+mutable trapped : int;  (* the pc that the last trap left, a sample *)
 @
 
 The kernel sets these fields with the device 1, and the timer with the device 6:
@@ -2240,6 +2241,7 @@ and jumps to the handler. So the handler can be an ordinary function of u-ML:
  * as if they had called it, the cause its argument: the cause, a 0 in
  * the closure's place and pc are pushed, then pc is the handler's. *)
 let trap (m : t) (c : cause) (pc : int) : unit =
+  m.trapped <- pc;
   push m (number c);
   push m 0;
   push m pc;
@@ -2331,7 +2333,7 @@ let create (megs : int) (image : string) (trace : bool) : t =
     hear = (fun _ -> ()); millis = (fun () -> 0); due = 0;
     date = (0, 0); event = End; entry = 0; names = 0; width = 1024;
     height = 768; screen = 0; post = mail;
-    floor = limit; vector = 0; refuge = 0; timer = 0 }
+    floor = limit; vector = 0; refuge = 0; timer = 0; trapped = 0 }
 @
 
 The functions of the host do nothing at first. Each host replaces those it can
@@ -9620,7 +9622,9 @@ And here is the function called by the machine:
 (* The machine's causes are 1 the timer, 2 a bad address, 3 the stack's
  * overflow, 4 a division by zero, 5 any other. Nothing is allocated
  * before the raise: the stack of the code interrupted may hold words that
- * the collector must not see. *)
+ * the collector must not see. The timer's trap is the profile's sample,
+ * but not in a critical section, where the collector may be moving the
+ * array of the samples. *)
 let handler (cause : 'a) : unit =
   let c = Mem.addr cause in
   if Mem.held () > 0 then
@@ -9631,7 +9635,11 @@ let handler (cause : 'a) : unit =
       print_string "a fault in the kernel\n";
       exit 3
     end
-  else
+  else begin
+    if c = 1 && !sampled < Array.length !samples then begin
+      (!samples).(!sampled) <- Mem.trapped ();
+      incr sampled
+    end;
     match c with
     (* a command that catches the exception and goes on has a budget
      * again, whose first trap does not come before the raise is done *)
@@ -9642,7 +9650,10 @@ let handler (cause : 'a) : unit =
     | 3 -> raise Stack_overflow
     | 4 -> raise Division_by_zero
     | _ -> raise Bad_instruction
+  end
 @
+
+Outside a critical section, the timer's trap is also a sample of the profiler, which notes where the code it stopped was (Section~\ref{sec:sampling}).
 
 <<function [[Trap.renew_]]>>=
 let renew_ () : unit =
@@ -11703,14 +11714,15 @@ In Figure~\ref{fig:element}, a snake was inserted in the page of the help, at th
  * control, of loops, of exceptions, of modules), the names it defines,
  * its modules, constructors and fields, its numbers, strings and
  * characters (Literal), comments, syncweb's marks, punctuation and
- * operators; the last three, its parameters, locals and types, are the
- * parser's (Ide). *)
+ * operators; then its parameters, locals and types, which are the
+ * parser's, and the functions where much of the time went, from a
+ * profile (Ide). *)
 type style =
   | Plain | Heading | Strong | Emphasis | Code
   | Keyword | Control | Loop | Exn | Modular
   | Defined | Module | Constructor | Field
   | Number | Literal | Comment | Mark | Punctuation | Operator
-  | Param | Local | Type
+  | Param | Local | Type | Hot | Warm
 @
 
 <<constant [[Texts.element_char]]>>=
@@ -11754,7 +11766,7 @@ let style_byte (l : style) : char =
   | Exn -> 'x' | Modular -> 'o' | Defined -> 'd' | Module -> 'M'
   | Constructor -> 'C' | Field -> 'f' | Number -> 'n' | Literal -> 'l'
   | Comment -> 'r' | Mark -> 'm' | Punctuation -> 'u' | Operator -> 'a'
-  | Param -> 'P' | Local -> 'L' | Type -> 'T'
+  | Param -> 'P' | Local -> 'L' | Type -> 'T' | Hot -> 'H' | Warm -> 'W'
 
 (* The style of each byte: an array, since a view asks it of each
  * character it draws. *)
@@ -11762,7 +11774,7 @@ let styles_ : style array =
   let a = Array.make 128 Plain in
   [ Heading; Strong; Emphasis; Code; Keyword; Control; Loop; Exn;
     Modular; Defined; Module; Constructor; Field; Number; Literal;
-    Comment; Mark; Punctuation; Operator; Param; Local; Type ]
+    Comment; Mark; Punctuation; Operator; Param; Local; Type; Hot; Warm ]
   |> List.iter (fun (l : style) -> a.(Char.code (style_byte l)) <- l);
   a
 
@@ -12706,6 +12718,8 @@ let ink (l : Texts.style) : int * bool =
   | Texts.Param -> pick (0, 0, 192) (92, 172, 238) false
   | Texts.Local -> pick (0, 160, 224) (135, 206, 255) false
   | Texts.Type -> pick (64, 128, 0) (152, 251, 152) false
+  | Texts.Hot -> pick (224, 0, 0) (255, 64, 64) true
+  | Texts.Warm -> pick (208, 80, 0) (255, 140, 0) true
 @
 
 \subsection{The light and the dark look}
@@ -16846,6 +16860,7 @@ type watched = {
   mutable quiet : int;
   mutable notes : (int * int * char * int) list;
   mutable error : string;
+  mutable heat : int;  (* the profile it shows (Profile.generation()) *)
 }
 @
 <<variables [[Ide]]>>=
@@ -16858,21 +16873,24 @@ let quiet : int = 6
 (* [watch v file]: the view v of the module file analysed from now on. *)
 let watch (v : TextView.t) (file : string) : unit =
   watched_ :=
-    { view = v; file; seen = ""; quiet = 0; notes = []; error = "" }
+    { view = v; file; seen = ""; quiet = 0; notes = []; error = "";
+      heat = 0 }
     :: !watched_
 @
 
 At each tick, a text that changed starts to count again, and a text that stayed the same for six ticks is analysed once. A pane that was closed is forgotten:
 
 <<function [[Ide.tick]]>>=
-(* [tick ()]: each text that stayed the same for long enough analysed;
- * the views whose colors changed. *)
+(* [tick ()]: each text that stayed the same for long enough analysed,
+ * or again after a profile; the views whose colors changed. *)
 let tick () : TextView.t list =
   watched_ := List.filter (fun w -> Panes.of_view w.view <> None) !watched_;
   !watched_
   |> List.filter (fun (w : watched) ->
-         if w.view.text.s != w.seen then begin
+         if w.view.text.s != w.seen || w.heat <> Profile.generation ()
+         then begin
            w.seen <- w.view.text.s;
+           w.heat <- Profile.generation ();
            w.quiet <- 0;
            false
          end
@@ -16913,16 +16931,23 @@ let style (r : char) : Texts.style option =
 <<function [[Ide.analyse]]>>=
 (* [analyse w]: its text's names and error, and the view's styles,
  * Syntax's with the names' laid over, but on a module's part, kept
- * while the text is the same (TextView.styles). *)
+ * while the text is the same (TextView.styles); a function's name is
+ * Hot or Warm when the last profile found much time there. *)
 let analyse (w : watched) : unit =
   w.seen <- w.view.text.s;
   w.quiet <- quiet;
   let notes, error = Command.notes w.file w.seen in
   w.notes <- notes;
   w.error <- error;
+  w.heat <- Profile.generation ();
+  let shares = if w.heat = 0 then [] else Profile.shares () in
+  let m = module_of w.file in
   let out = Bytes.of_string (TextView.styles w.view) in
-  notes |> List.iter (fun ((a, n, r, _) : int * int * char * int) ->
-    match style r with
+  notes |> List.iter (fun ((a, n, r, at) : int * int * char * int) ->
+    let hot =
+      if r = 'd' && at = a then heat shares m (String.sub w.seen a n)
+      else None in
+    match (match hot with Some h -> Some h | None -> style r) with
     | Some l ->
         let b = dot w.seen a n (a + n) in
         Bytes.fill out b (a + n - b) (Texts.style_byte l)
@@ -17000,7 +17025,7 @@ let type_of (v : TextView.t) (i : int) : string =
       | _ -> (
           let m, x = split w name in
           match List.assoc_opt x (Command.names (m ^ ".")) with
-          | Some t -> m ^ "." ^ x ^ " : " ^ t
+          | Some t -> m ^ "." ^ x ^ " : " ^ t ^ share (m ^ "." ^ x)
           | None -> name ^ ": no type known"))
 @
 
@@ -22032,7 +22057,7 @@ Here is the beginning of a session for the screen, which presses the keys of the
 \chapter{Profiling}
 %******************************************************************************
 \label{chap:profiling}
-%files: kernel/Usage.ml tools/Memory.ml
+%files: kernel/Usage.ml Profile.ml tools/Memory.ml
 
 To make a program faster, one must know where the time goes, and it is almost never where one thinks. This appendix answers two questions: which functions execute the instructions, and what is in the
 memory. The first answer comes from the machine, which looks at the system from the outside. The second one comes from an application, which looks from the inside.
@@ -22130,6 +22155,7 @@ A profiler on a real machine cannot do this. It stops the program a hundred time
 a test can verify that \uix did not become slower.
 
 \section{The names of the functions}
+\label{sec:profile-names}
 
 \subsection{In the compiler}
 
@@ -22214,6 +22240,9 @@ The machine must find the first record. It keeps its address in a word, that the
  * for micro-machine -profile. 0 until set. *)
 let names () : int = io_ 1 8 0 0
 let set_names (a : int) : unit = ignore (io_ 1 9 a 0)
+
+(* The pc that the last trap left, where the code it stopped was. *)
+let trapped () : int = io_ 1 10 0 0
 @
 
 <<[[Machine.t]] profiling field>>=
@@ -22225,6 +22254,7 @@ mutable names : int;  (* the loader's table of names, for a profile *)
 | 1, 9 ->
     m.names <- a;
     0
+| 1, 10 -> m.trapped
 @
 
 This is all that the machine and the kernel do for the profiler. If you remove these chunks, \uix still works.
@@ -22363,6 +22393,159 @@ The start is the compilation of 63 modules, and a compiler spends its time looki
 \end{vdiagram}
 
 This profile is very different. The game itself, with its rays, is small. Two thirds of the instructions fill rows of pixels, for the boxes with which the walls are made. So nothing can be gained in the game, except by drawing fewer boxes. But each of these rows was a message to the copier, or a loop. This is why the copier now fills a whole box with one message, and the same two seconds take 93 million instructions. Most of the comments that start with [[opti:]] in this book come from such a reading.
+
+\section{Sampling from the inside}
+\label{sec:sampling}
+
+The machine's profile is exact, but it is read on the host, after the run. A program of \uix cannot see it. The usual profilers of \unix, such as [[perf]], work another way:
+they look, many times per second, at where the program is, and the functions where it is most often are those that take the time. This is a {sampling} profiler, and \uix
+has all it needs for one. The timer already stops the commands at each tick (Chapter~\ref{chap:threads}), and the trap knows where it stopped them. The machine keeps this
+[[pc]] for the system ([<Machine.trap()>]), and the handler writes it in an array:
+
+<<variables [[Trap]] samples>>=
+(* The profile (Profile): the pcs that the timer's traps left, when it
+ * is on, up to the array's length; nothing is allocated to keep one. *)
+let samples : int array ref = ref (Array.make 0 0)
+let sampled : int ref = ref 0
+@
+
+The handler must not allocate, since the stack of the code it stopped may hold words that the collector must not see. So the array is made before, when the profile
+starts, and the handler only writes in it. It writes nothing in a critical section either, where the collector may be moving the array itself. The time of the
+collector is thus not seen.
+
+A tick is a million instructions, so a function that an application calls 20 times per second, for less than a tick, would never be stopped. While the profile is on,
+the timer comes more often:
+
+<<variables [[Profile]]>>=
+(* The samples kept at most, and the instructions between two: some
+ * 6 s of work at micro-machine's speed. *)
+let most : int = 16384
+let period : int = 50_000
+
+(* Each stop's number, so that the IDE colors its modules again. *)
+let generation_ : int ref = ref 0
+let generation () : int = !generation_
+@
+
+<<functions [[Profile]] start and stop>>=
+(* [start ()]: the samples from now on, the old ones forgotten. *)
+let start () : unit =
+  Trap.samples := Array.make most 0;
+  Trap.sampled := 0;
+  Trap.tick := period
+
+(* [stop ()]: the samples kept, and their number. *)
+let stop () : int =
+  Trap.tick := 1_000_000;
+  incr generation_;
+  !Trap.sampled
+@
+
+A [[pc]] is turned into a function with the names that the loader writes in memory, the same that the machine reads for its own report (Section~\ref{sec:profile-names}).
+The functions follow each other in the code area, so the one of a [[pc]] is the last one that starts before it:
+
+<<function [[Profile.names]]>>=
+(* The functions of the modules loaded, by the address of their code:
+ * the loader's records, from the last (Load.name). *)
+let names () : (int * string) array =
+  let read (a : int) (n : int) : string =
+    String.init n (fun i -> Char.chr (Mem.peek_byte (a + i))) in
+  let rec walk (r : int) (acc : (int * string) list) : (int * string) list =
+    if r = 0 then acc
+    else
+      let f = (Mem.peek (r + 4), read (r + 12) (Mem.peek (r + 8))) in
+      walk (Mem.peek r) (f :: acc)
+  in
+  Array.of_list (List.sort compare (walk (Mem.names ()) []))
+@
+
+<<function [[Profile.find]]>>=
+(* The function whose code holds pc: the last that starts before it,
+ * found by halves in names, between lo and hi. *)
+let rec find (names : (int * string) array) (pc : int) (lo : int) (hi : int)
+    : string =
+  if hi - lo <= 1 then
+    if lo < Array.length names && fst names.(lo) <= pc then snd names.(lo)
+    else "(the image)"
+  else
+    let mid = (lo + hi) / 2 in
+    if fst names.(mid) <= pc then find names pc mid hi
+    else find names pc lo mid
+@
+
+<<function [[Profile.counts]]>>=
+(* Each function's samples, the most first. *)
+let counts () : (string * int) list =
+  let names = names () and t = Hashtbl.create 64 in
+  for i = 0 to !Trap.sampled - 1 do
+    let f = find names (!Trap.samples).(i) 0 (Array.length names) in
+    let n = match Hashtbl.find_opt t f with Some n -> n | None -> 0 in
+    Hashtbl.replace t f (n + 1)
+  done;
+  Hashtbl.fold (fun f n acc -> (f, n) :: acc) t []
+  |> List.sort (fun (_, a) (_, b) -> compare b a)
+@
+
+<<function [[Profile.report]]>>=
+(* [report ()]: the functions that took 1% of the samples or more, each
+ * with its share. *)
+let report () : string list =
+  let total = max 1 !Trap.sampled in
+  counts ()
+  |> List.filter (fun (_, n) -> n * 100 >= total)
+  |> List.map (fun (f, n) -> string_of_int (n * 100 / total) ^ "% " ^ f)
+@
+
+<<function [[Profile.shares]]>>=
+(* The share of the samples of each function, in percent, the most
+ * first: the IDE's heat (Ide.heat). *)
+let shares () : (string * int) list =
+  let total = max 1 !Trap.sampled in
+  List.map (fun (f, n) -> (f, n * 100 / total)) (counts ())
+@
+
+Here is a session, on the demo of Mandelbrot's set:
+\begin{vdiagram}
+   Profile.start ()       - : unit = ()
+   Mandelbrot.view        - : unit = ()
+   Profile.stop ()        - : int = 7401
+   Profile.report ()      - : string list = ["69% Mandelbrot.escape";
+                            "13% Stdlib.abs"; "8% Mandelbrot.work"; ...]
+\end{vdiagram}
+
+\subsection{The heat in the editor}
+
+A list of names is still far from the code. The IDE of Chapter~\ref{chap:ide} already colours the definitions of a module, so it can also colour them by their heat. After
+each [[stop]], it analyses its modules again, and a function that took much of the time is shown in red (Figure~\ref{fig:heat}):
+
+<<function [[Ide.heat]]>>=
+(* The style of a function of the module m by its share of the last
+ * profile's samples (Profile.shares): Hot from 10%, Warm from 2%. *)
+let heat (shares : (string * int) list) (m : string) (x : string)
+    : Texts.style option =
+  match List.assoc_opt (m ^ "." ^ x) shares with
+  | Some n when n >= 10 -> Some Texts.Hot
+  | Some n when n >= 2 -> Some Texts.Warm
+  | _ -> None
+@
+
+The right button's Type also says the share of a function:
+
+<<function [[Ide.share]]>>=
+(* The share of the function f in the last profile, if it has one. *)
+let share (f : string) : string =
+  match
+    if Profile.generation () = 0 then None
+    else List.assoc_opt f (Profile.shares ())
+  with
+  | Some n -> ", " ^ string_of_int n ^ "% of the profile's samples"
+  | None -> ""
+@
+
+\pane{profile}{0 0 682 384}{The demo's module after a profile: [[escape]], where 69\% of the time went, is hot.}{fig:heat}
+
+Each piece was already there: the timer for the commands, the names for the machine's profile, the colours for the IDE, and the places, with which the figure's pane was
+opened at the right line. The profiler itself is less than a hundred lines.
 
 \section{The heap, seen from inside}
 

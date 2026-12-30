@@ -113,6 +113,9 @@ let set_entry (a : int) : unit = ignore (io_ 1 7 a 0)
  * for micro-machine -profile. 0 until set. *)
 let names () : int = io_ 1 8 0 0
 let set_names (a : int) : unit = ignore (io_ 1 9 a 0)
+
+(* The pc that the last trap left, where the code it stopped was. *)
+let trapped () : int = io_ 1 10 0 0
 (*e: functions [[Mem]] table of names *)
 
 (*****************************************************************************)

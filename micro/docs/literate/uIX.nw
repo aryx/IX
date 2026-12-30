@@ -997,8 +997,11 @@ games of Chapter~\ref{chap:games} work like this.
 
 \subsection{Reading a line: [[Echo]]}
 
-The last program does not draw anything. The user types a line, and it answers with the same line
-backwards. The body of its pane is a text, as for a file that one edits, so the
+The last program does not draw anything. The three before were
+elements: they drew their pixels and handled their events themselves.
+But many programs need only text, a line that comes in and an answer
+that goes out, as on a terminal. Here, the user types a line, and the
+program answers with the same line backwards. The body of its pane is a text, as for a file that one edits, so the
 caret, the selection, and the scrolling are already there. It is enough to say what follows a
 line when the user types Return:
 
@@ -1021,8 +1024,16 @@ let view (_ : Cap.t) : unit =
   ignore (Panes.open_shell "Echo" (Texts.create prompt) answer)
 @
 
-Replace [[answer]] by a function that calls the compiler, and you have a toplevel. Replace it by one that first
-translates the line, and you have the shell of Chapter~\ref{chap:shell}.
+There is no element, no [[draw]], and no [[update]]: the whole program
+is a function from a string to a string. The three programs before
+opened their pane with [<Panes.open_app()>], which takes an element.
+[<Panes.open_shell()>] takes a text instead, and the function to call
+when the user types Return at its end. A third one,
+[<Panes.open_text()>], opens a text alone, as for a file.
+
+Replace [[answer]] by a function that calls the compiler, and you have a
+toplevel. Replace it by one that first translates the line, and you have
+the shell of Chapter~\ref{chap:shell}.
 
 \subsection{Changing them}
 

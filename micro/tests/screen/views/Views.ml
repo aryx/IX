@@ -20,7 +20,7 @@ let text : Texts.t =
 let view (left : int) (right : int) : TextView.t =
   let v = TextView.create text TextView.Paper in
   v.rect <- { left; top = 16; right; bottom = 160 };
-  v.ocaml <- true;
+  v.syntax <- Some Syntax.styles;
   v
 
 let show (v : TextView.t) : unit =

@@ -3,9 +3,9 @@
 u-IX's interface is Oberon's: the screen is cut into panes, every
 pane shows texts, and a command is a phrase of u-ML clicked in any
 text. It is one program, not a window system and its clients: the
-modules of `ui/` and `system/` are loaded into the one address space
-with the applications, and they share their data by plain values and a
-few globals. This page shows those values and how an event of the
+modules of `ui/`, `editor/` and `system/` are loaded into the one
+address space with the applications, and they share their data by
+plain values and a few globals. This page shows those values and how an event of the
 keys or the mouse goes through them. Each module's header says the
 rest.
 
@@ -29,11 +29,12 @@ comment beside the types:
 |---|---|
 | `ui/UI` | what an application gives the interface, an element, and what it is told, an event; the desktop's look, light or dark |
 | `ui/Texts` | the document model: characters, a style for each, elements |
-| `ui/Syntax` | OCaml's colours, as efuns': a program's style (Texts.style) for each character of a text |
 | `ui/TextView` | a text shown in a rectangle: layout, caret, selection, drawing |
 | `ui/Markdown` | a text read from and written to Markdown's marks |
 | `ui/Panes` | the screen's two columns, cut into panes of two views each |
-| `ui/Edit` | the editor's commands: view, style, insert, save, load |
+| `editor/Syntax` | OCaml's colours, as efuns': a program's style (Texts.style) for each character of a text, given to a view of a module (TextView.t#syntax) |
+| `editor/Ide` | what the compiler knows of a module, found in the background while its text is still: each name's role coloured (a parameter, a local, a field, a type), the right button's Type and Definition |
+| `editor/Edit` | the editor's commands: view, style, insert, save, load |
 | `apps/` | the applications, each a pane or an element (Calc, Shell, Web, Music) |
 | `office/` | the office: a document beside its commands for styles and lists, a sheet, a picture, a deck of slides (Word, Sheet, Paint, Slides) |
 | `games/` | the games, apart from the applications so that `make loc` leaves them out (Snake, Breakout, Platformer, Wolfenstein, Cave) |
@@ -70,7 +71,7 @@ Panes: panes_ (every pane), current_ (the one a command acts on),
   | caret (-1: none), sel (from, to)                            |
   | shown : line list   what the screen has, with a key each    |
   | bar : the caret's rectangle on the screen                   |
-  | ocaml, colored : Syntax's styles, kept while s is the same  |
+  | syntax, colored : a program's styles, kept while s is same  |
   +-------------------------------------------------------------+
 
   Texts.t

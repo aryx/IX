@@ -33,6 +33,11 @@
 # Counter's button clicked three times.
 # colors opens a short OCaml file with each of Syntax's kinds, the book's
 # figure of the colours.
+# ide opens examples/Counter.ml and lets the IDE analyse it (Ide): its
+# names coloured by their roles; then the right button's Type on a
+# global, a parameter and a type, and its Definition on a name of the
+# module, of another (Graphics.inside, in a new pane), and on a type of
+# that module, shown in the same pane, scrolled up.
 # dark switches the desktop to the dark look by the command Panes.dark,
 # over the same module and Help.md, the book's figure of it.
 # shapes and views are two programs without the desktop, figures of the
@@ -48,7 +53,7 @@ work
 LAUNCHER=micro/tests/screen/Launcher.txt
 boot_image $W/boot.img || exit 1
 status=0
-for x in ${*:-hello shapes views colors dark system apps doc edit web paint sheet chart music slides breakout platformer wolfenstein flat guards cave demos examples release word raise forever stop}; do
+for x in ${*:-hello shapes views colors ide dark system apps doc edit web paint sheet chart music slides breakout platformer wolfenstein flat guards cave demos examples release word raise forever stop}; do
   T=micro/tests/screen/$x
   boot_input "$(base) $(cat $T/modules)" micro/fonts/plan9.hex \
     $(cat $T/files 2> /dev/null) > $W/input

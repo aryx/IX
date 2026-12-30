@@ -188,20 +188,57 @@ let load (t : t) (file : string) (text : string) : string * string =
   (Sources.module_name file, error)
 (*e: function [[Toplevel.load]] *)
 
+(*s: function [[Toplevel.notes]] *)
+(* [notes t file text]: the names of text, for the editor (Ide): each
+ * one's start, length, role (Parser.role#, as a letter) and the start
+ * of the name it is bound to, -1 for a global; then the first error,
+ * the parser's or the type checker's, which checks the module against
+ * the others loaded, "" if none. *)
+let notes (t : t) (file : string) (text : string)
+    : (int * int * char * int) list * string =
+  try
+    let st, items, error = Parser.notes file text in
+    let m = Sources.module_name file in
+    let error =
+      if error <> "" then error
+      else
+        try
+          ignore (Types.check_module (Types.without t.load.types m) file m
+                    items);
+          ""
+        with Lexer.Error (_, n, msg) -> string_of_int n ^ ": " ^ msg
+    in
+    let size (i : int) : int = String.length (Lexer.show st.toks.(i).tok) in
+    let start (i : int) : int =
+      if i < 0 then -1 else st.toks.(i).tend - size i in
+    let letter (r : Parser.role) : char =
+      match r with
+      | Parser.Defined -> 'd' | Parser.Param -> 'p' | Parser.Local -> 'l'
+      | Parser.Field -> 'f' | Parser.Type -> 't' | Parser.Global -> 'g'
+    in
+    ( List.map (fun ((i, r, at) : int * Parser.role * int) ->
+          (start i, size i, letter r, start at)) (List.rev st.notes),
+      error )
+  with
+  | Lexer.Error (_, n, msg) -> ([], string_of_int n ^ ": " ^ msg)
+  | e -> ([], raised e)
+(*e: function [[Toplevel.notes]] *)
+
 (*****************************************************************************)
 (* The kernel's entry *)
 (*****************************************************************************)
 
 (*s: function [[Toplevel.serve]] *)
-(* [serve t]: eval t, value t, answer t, names t and load t at the kernel's
- * entry, for Command. *)
+(* [serve t]: eval t, value t, answer t, names t, load t and notes t at
+ * the kernel's entry, for Command. *)
 let serve (t : t) : unit =
   let a = Heap.code 4 in
   let f
       : (string -> string) * (string -> string -> 'a) * (string -> string)
         * (string -> (string * string) list)
-        * (string -> string -> string * string) =
-    (eval t, value t, answer t, names t, load t)
+        * (string -> string -> string * string)
+        * (string -> string -> (int * int * char * int) list * string) =
+    (eval t, value t, answer t, names t, load t, notes t)
   in
   Mem.poke a (Mem.addr f);
   Heap.add_roots a (a + 4);

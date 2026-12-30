@@ -98,6 +98,7 @@ base() {
 system() {
   base
   ordered micro/ui
+  ordered micro/editor
   ordered micro/apps
   ordered micro/office
   ordered micro/games

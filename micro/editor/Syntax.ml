@@ -1,4 +1,4 @@
-(*s: micro/ui/Syntax.ml *)
+(*s: micro/editor/Syntax.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -186,4 +186,4 @@ let styles (s : string) : string =
   while !i < String.length s do i := next s out !i name done;
   Bytes.to_string out
 (*e: function [[Syntax.styles]] *)
-(*e: micro/ui/Syntax.ml *)
+(*e: micro/editor/Syntax.ml *)

@@ -16,8 +16,28 @@
  * the .ml (a name ending in _ is its module's own instead, language.md);
  * open and module aliases; function, as and downto; array literals.
  *)
+(*s: type [[Parser.role]] *)
+(* What a name is, for the editor (Ide): a definition of the module, a
+ * parameter, a local, a field, a type, or a global, bound in no scope
+ * around it. *)
+type role = Defined | Param | Local | Field | Type | Global
+(*e: type [[Parser.role]] *)
+
 (*s: type [[Parser.state]] *)
-type state = { toks : Lexer.t array; mutable p : int; pfile : string }
+type state = {
+  toks : Lexer.t array;
+  mutable p : int;
+  pfile : string;
+  (*s: [[Parser.state]] fields for the editor *)
+  (* what the editor wants (notes()), when noting: each name read, its
+   * role, and the token where it is bound, -1 for a global; the names
+   * bound around the one read, the role that a pattern's names take *)
+  noting : bool;
+  mutable notes : (int * role * int) list;
+  mutable scope : (string * role * int) list;
+  mutable binder : role;
+  (*e: [[Parser.state]] fields for the editor *)
+}
 (*e: type [[Parser.state]] *)
 
 (*****************************************************************************)
@@ -78,6 +98,42 @@ let own_lid (st : state) : string =
   | Lexer.Lid s when String.contains s '.' -> error st "a plain name expected"
   | _ -> lid st
 (*e: functions [[Parser]] names *)
+
+(*s: functions [[Parser]] notes for the editor *)
+(* [note st r at]: the name just read noted, its role r, bound at the
+ * token at; a definition is bound to itself. *)
+let note (st : state) (r : role) (at : int) : unit =
+  if st.noting then st.notes <- (st.p - 1, r, at) :: st.notes
+
+(* [bind_at st x r i]: the name x of the token i bound, as an r. *)
+let bind_at (st : state) (x : string) (r : role) (i : int) : unit =
+  if st.noting then begin
+    st.notes <- (i, r, i) :: st.notes;
+    st.scope <- (x, r, i) :: st.scope
+  end
+
+(* [bind st x r]: the name x just read bound. *)
+let bind (st : state) (x : string) (r : role) : unit =
+  bind_at st x r (st.p - 1)
+
+let rec bound (x : string) (l : (string * role * int) list) : role * int =
+  match l with
+  | [] -> (Global, -1)
+  | (y, r, at) :: rest -> if y = x then (r, at) else bound x rest
+
+(* [use st x]: the name x just read, in an expression. *)
+let use (st : state) (x : string) : unit =
+  if st.noting then
+    let r, at = bound x st.scope in
+    note st r at
+
+(* [scoped st f]: f's value, the names that f bound forgotten after. *)
+let scoped (st : state) (f : unit -> 'a) : 'a =
+  let s = st.scope in
+  let x = f () in
+  st.scope <- s;
+  x
+(*e: functions [[Parser]] notes for the editor *)
 
 (*s: function [[Parser.starts]] *)
 (* Whether an argument of a constructor or of a function may start here:
@@ -143,7 +199,10 @@ and tsuffix (st : state) (t : Tree.ty) : Tree.ty =
   | Lexer.Lid _ -> tsuffix st (Tree.Tycon (tname st, [ t ]))
   | _ -> t
 
-and tname (st : state) : string = take st lid_of "a type"
+and tname (st : state) : string =
+  let t = take st lid_of "a type" in
+  note st Type (-1);
+  t
 (*e: functions [[Parser]] type suffix and name *)
 
 (*****************************************************************************)
@@ -185,7 +244,9 @@ and patom (st : state) : Tree.pat =
   advance st;
   match t with
   | Lexer.Kw "_" -> Tree.Pany
-  | Lexer.Lid x when not (String.contains x '.') -> Tree.Pvar x
+  | Lexer.Lid x when not (String.contains x '.') ->
+      bind st x st.binder;
+      Tree.Pvar x
   | Lexer.Int n -> Tree.Pint n
   | Lexer.Char c -> Tree.Pchar c
   | Lexer.String s -> Tree.Pstring s
@@ -302,9 +363,10 @@ and exprnoseq (st : state) : Tree.expr =
       let_in st ln
   | Lexer.Kw "fun" ->
       advance st;
-      let params = fun_params st in
-      expect st "->";
-      lambda params (expr st) ln
+      scoped st (fun () ->
+          let params = fun_params st in
+          expect st "->";
+          lambda params (expr st) ln)
   | Lexer.Kw "match" ->
       advance st;
       let e = expr st in
@@ -418,7 +480,7 @@ and dotted (st : state) : Tree.expr =
     | _ when accept st "[" ->
         let i = block st "]" in
         more (Tree.Apply (Tree.Var "String.get", [ e; i ]))
-    | _ -> more (Tree.Field (e, lid st))
+    | _ -> more (Tree.Field (e, field_name st))
   in
   more (atom st)
 (*e: functions [[Parser]] prefix and dotted *)
@@ -439,7 +501,9 @@ and atom (st : state) : Tree.expr =
   | Lexer.Int n -> Tree.Int n
   | Lexer.Char c -> Tree.Char c
   | Lexer.String s -> Tree.String s
-  | Lexer.Lid x -> Tree.Var x
+  | Lexer.Lid x ->
+      use st x;
+      Tree.Var x
   | Lexer.Kw "true" -> Tree.Constr ("true", [])
   | Lexer.Kw "false" -> Tree.Constr ("false", [])
   | Lexer.Uid c -> Tree.Constr (c, [])
@@ -468,12 +532,15 @@ and atom (st : state) : Tree.expr =
       Tree.While (c, block st "done")
   | Lexer.Kw "for" ->
       let i = own_lid st in
+      let at = st.p - 1 in
       expect st "=";
       let a = expr st in
       expect st "to";
       let b = expr st in
       expect st "do";
-      Tree.For (i, a, b, block st "done")
+      scoped st (fun () ->
+          bind_at st i Local at;
+          Tree.For (i, a, b, block st "done"))
   | _ ->
       st.p <- st.p - 1;
       error st "an expression expected"
@@ -489,8 +556,13 @@ and record (st : state) : Tree.expr =
 
 (* x = e, or x alone for x = x. *)
 and field (st : state) : string * Tree.expr =
-  let f = lid st in
+  let f = field_name st in
   if accept st "=" then (f, exprnoseq st) else (f, Tree.Var f)
+
+and field_name (st : state) : string =
+  let f = lid st in
+  note st Field (-1);
+  f
 (*e: functions [[Parser]] records *)
 
 (*s: functions [[Parser]] cases *)
@@ -499,16 +571,19 @@ and cases (st : state) : Tree.case list =
   sep_by st "|" case
 
 and case (st : state) : Tree.case =
-  let p = pattern st in
-  let g = if accept st "when" then Some (expr st) else None in
-  expect st "->";
-  ({ cpat = p; cguard = g; cbody = expr st } : Tree.case)
+  scoped st (fun () ->
+      st.binder <- Local;
+      let p = pattern st in
+      let g = if accept st "when" then Some (expr st) else None in
+      expect st "->";
+      ({ cpat = p; cguard = g; cbody = expr st } : Tree.case))
 (*e: functions [[Parser]] cases *)
 
 (*s: function [[Parser.fun_params]] *)
 and fun_params (st : state) : (Tree.pat * Tree.ty option) list =
   if is st "->" || is st "=" || is st ":" then []
   else
+    let () = st.binder <- Param in
     let p =
       match patom st with
       | Tree.Ptyped (p, t) -> (p, Some t)
@@ -523,16 +598,20 @@ and fun_params (st : state) : (Tree.pat * Tree.ty option) list =
 (* [let_in st ln]: let b and ... in e, let rec f = ... in e or let p = e
  * in e, after the let. *)
 and let_in (st : state) (ln : int) : Tree.expr =
+  scoped st (fun () -> let_body st ln)
+
+and let_body (st : state) (ln : int) : Tree.expr =
   match () with
   | _ when accept st "rec" ->
-      let f, e = binding st in
+      let f, e = binding Local st in
       expect st "in";
       Tree.Letrec (f, e, expr st)
   | _ when binds_name st ->
-      let bs = sep_by st "and" binding in
+      let bs = sep_by st "and" (binding Local) in
       expect st "in";
       Tree.Let (bs, expr st)
   | _ ->
+      st.binder <- Local;
       let p = pattern st in
       expect st "=";
       let e = expr st in
@@ -552,15 +631,21 @@ and binds_name (st : state) : bool =
 (*e: function [[Parser.binds_name]] *)
 
 (*s: function [[Parser.binding]] *)
-and binding (st : state) : string * Tree.expr =
+(* [binding r st]: a name, as an r, its parameters and its value. *)
+and binding (r : role) (st : state) : string * Tree.expr =
   let ln = line st in
   let name = value_name st in
-  let params = fun_params st in
-  let result = if accept st ":" then Some (ty st) else None in
-  expect st "=";
-  let body = expr st in
-  let body = match result with Some t -> Tree.Annot (body, t) | None -> body in
-  (name, lambda params body ln)
+  (match st.toks.(st.p - 1).tok with
+   | Lexer.Lid _ -> bind st name r
+   | _ -> ());
+  scoped st (fun () ->
+      let params = fun_params st in
+      let result = if accept st ":" then Some (ty st) else None in
+      expect st "=";
+      let body = expr st in
+      let body =
+        match result with Some t -> Tree.Annot (body, t) | None -> body in
+      (name, lambda params body ln))
 (*e: function [[Parser.binding]] *)
 
 (*****************************************************************************)
@@ -582,6 +667,7 @@ let tvar (st : state) : string =
 let field_decl (st : state) : string * bool * Tree.ty =
   let m = accept st "mutable" in
   let f = own_lid st in
+  note st Field (st.p - 1);
   expect st ":";
   (f, m, ty st)
 (*e: functions [[Parser]] parts of a type definition *)
@@ -597,6 +683,7 @@ let tydef (st : state) : Tree.tydef =
     | _ -> []
   in
   let name = own_lid st in
+  note st Type (st.p - 1);
   expect st "=";
   let kind =
     match peek st with
@@ -614,10 +701,12 @@ let item (st : state) : Tree.item =
   let ln = line st in
   let t = peek st in
   advance st;
+  st.scope <- [];
   match t with
   | Lexer.Kw "let" ->
       let recursive = accept st "rec" in
-      if binds_name st then Tree.Ilet (recursive, sep_by st "and" binding, ln)
+      if binds_name st then
+        Tree.Ilet (recursive, sep_by st "and" (binding Defined), ln)
       else (
         (match pattern st with
          | Tree.Pany | Tree.Pconstr ("()", []) -> ()
@@ -646,7 +735,38 @@ let rec all (st : state) : Tree.item list =
     let i = item st in
     i :: all st
 
+let create (file : string) (text : string) (noting : bool) : state =
+  { toks = Lexer.tokens file text; p = 0; pfile = file;
+    noting; notes = []; scope = []; binder = Local }
+
 let parse (file : string) (text : string) : Tree.item list =
-  all { toks = Lexer.tokens file text; p = 0; pfile = file }
+  all (create file text false)
 (*e: functions [[Parser]] entry point *)
+
+(*s: function [[Parser.notes]] *)
+(* [notes file text]: the state, whose notes are text's names for the
+ * editor (Ide), the items, and the first error, "" if none. An item
+ * that does not parse is skipped, up to the next one: a keyword that
+ * starts a line, as each item of u-IX does. *)
+let notes (file : string) (text : string)
+    : state * Tree.item list * string =
+  let st = create file text true in
+  let starts_item () : bool =
+    match peek st with
+    | Lexer.Eof -> true
+    | Lexer.Kw k when List.mem k [ "let"; "type"; "exception"; "external" ] ->
+        let at = st.toks.(st.p).tend - String.length k in
+        at = 0 || text.[at - 1] = '\n'
+    | _ -> false
+  in
+  let items = ref [] and error = ref "" in
+  while peek st <> Lexer.Eof do
+    try items := item st :: !items
+    with Lexer.Error (_, n, msg) ->
+      if !error = "" then error := string_of_int n ^ ": " ^ msg;
+      advance st;
+      while not (starts_item ()) do advance st done
+  done;
+  (st, List.rev !items, !error)
+(*e: function [[Parser.notes]] *)
 (*e: micro/compiler/Parser.ml *)

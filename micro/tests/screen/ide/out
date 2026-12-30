@@ -1,0 +1,4 @@
+- : unit = ()
+Graphics.draw : Graphics.bitmap -> Graphics.rect -> Graphics.paint -> Graphics.shape -> unit
+count: a parameter, bound line 21
+Graphics.rect: a type

@@ -814,6 +814,8 @@ module Word = MachineWord
  * the .ml (a name ending in _ is its module's own instead, language.md);
  * open and module aliases; function, as and downto; array literals.
  *)
+<<type [[Parser.role]]>>
+
 <<type [[Parser.state]]>>
 
 (*****************************************************************************)
@@ -831,6 +833,8 @@ module Word = MachineWord
 <<functions [[Parser]] values of the tokens>>
 
 <<functions [[Parser]] names>>
+
+<<functions [[Parser]] notes for the editor>>
 
 <<function [[Parser.starts]]>>
 
@@ -919,6 +923,8 @@ module Word = MachineWord
 <<function [[Parser.item]]>>
 
 <<functions [[Parser]] entry point>>
+
+<<function [[Parser.notes]]>>
 @
 
 
@@ -1866,6 +1872,8 @@ module Word = MachineWord
 
 <<function [[Toplevel.load]]>>
 
+<<function [[Toplevel.notes]]>>
+
 (*****************************************************************************)
 (* The kernel's entry *)
 (*****************************************************************************)
@@ -1909,6 +1917,8 @@ module Word = MachineWord
 <<function [[Command.typed]]>>
 
 <<function [[Command.load]]>>
+
+<<function [[Command.notes]]>>
 @
 
 \subsection*{[[micro/compiler/Sources.ml]]}
@@ -2526,9 +2536,9 @@ module Word = MachineWord
 <<function [[Markdown.write]]>>
 @
 
-\subsection*{[[micro/ui/Syntax.ml]]}
+\subsection*{[[micro/editor/Syntax.ml]]}
 
-<<micro/ui/Syntax.ml>>=
+<<micro/editor/Syntax.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -2761,6 +2771,8 @@ module Word = MachineWord
 
 <<function [[Panes.of_view]]>>
 
+<<function [[Panes.named]]>>
+
 <<function [[Panes.live]]>>
 
 (*****************************************************************************)
@@ -2772,9 +2784,9 @@ module Word = MachineWord
 <<function [[Panes.draw]]>>
 @
 
-\subsection*{[[micro/ui/Edit.ml]]}
+\subsection*{[[micro/editor/Edit.ml]]}
 
-<<micro/ui/Edit.ml>>=
+<<micro/editor/Edit.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -2845,6 +2857,66 @@ module Word = MachineWord
 
 \section{[[micro/system/]]}
 %******************************************************************************
+
+\subsection*{[[micro/editor/Ide.ml]]}
+
+<<micro/editor/Ide.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The editor as an IDE, for a module of u-ML in a pane: its names
+ * colored by what they are (a parameter, a local, a field, a type, a
+ * definition), the type of a name, and where a name is defined. The
+ * compiler's own parser and type checker tell it (Toplevel.notes):
+ * they are in the address space of the editor, with the types of every
+ * module loaded, which is what a language server builds for itself.
+ * They run when a text has stayed the same for a while, not at each
+ * key: meanwhile the view has Syntax's colors, from the characters.
+ *
+ * dropped:
+ * Against a language server: the type of a local (the type checker
+ * keeps only the globals'), the errors shown in the text (the first
+ * is kept, in error), the uses of a name, renaming, completion.
+ *)
+
+(*****************************************************************************)
+(* The texts watched *)
+(*****************************************************************************)
+
+<<type [[Ide.watched]]>>
+
+<<variables [[Ide]]>>
+
+<<function [[Ide.watch]]>>
+
+<<function [[Ide.due]]>>
+
+(*****************************************************************************)
+(* The analysis *)
+(*****************************************************************************)
+
+<<function [[Ide.style]]>>
+
+<<function [[Ide.dot]]>>
+
+<<function [[Ide.analyse]]>>
+
+<<function [[Ide.tick]]>>
+
+(*****************************************************************************)
+(* A name's type and definition *)
+(*****************************************************************************)
+
+<<function [[Ide.name_at]]>>
+
+<<function [[Ide.split]]>>
+
+<<function [[Ide.type_of]]>>
+
+<<function [[Ide.file_of]]>>
+
+<<function [[Ide.definition]]>>
+@
 
 \subsection*{[[micro/system/Desktop.ml]]}
 
@@ -2960,6 +3032,10 @@ module Word = MachineWord
 (*****************************************************************************)
 (* The mouse *)
 (*****************************************************************************)
+
+<<function [[Desktop.say]]>>
+
+<<function [[Desktop.go_to]]>>
 
 <<function [[Desktop.edit_menu]]>>
 

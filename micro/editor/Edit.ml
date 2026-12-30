@@ -1,4 +1,4 @@
-(*s: micro/ui/Edit.ml *)
+(*s: micro/editor/Edit.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -27,17 +27,22 @@
 (*****************************************************************************)
 
 (*s: function [[Edit.view]] *)
-(* [view r file]: a pane of the file, empty when there is none; a
- * document (Markdown) when its name ends in .md. *)
-let view (r : Cap.read) (file : string) : unit =
+(* [opened r file]: a pane of the file, empty when there is none; a
+ * document (Markdown) when its name ends in .md, a module analysed
+ * (Ide) when it ends in .ml. *)
+let opened (r : Cap.read) (file : string) : Panes.pane =
   let s = try Files.read r file with Not_found -> "" in
   let t : Texts.t =
     if Markdown.is_doc file then Markdown.read s else Texts.create s in
   let p = Panes.open_text file t Panes.Left in
   if String.ends_with ".ml" file then begin
-    p.body.ocaml <- true;
+    p.body.syntax <- Some Syntax.styles;
+    Ide.watch p.body file;
     Texts.insert p.toolbar.text (String.length file) " | Edit.load"
-  end
+  end;
+  p
+
+let view (r : Cap.read) (file : string) : unit = ignore (opened r file)
 (*e: function [[Edit.view]] *)
 
 (*****************************************************************************)
@@ -168,4 +173,4 @@ let load (_ : Cap.t) : string list =
   let p = edited "Edit.load" in
   Command.load p.name (Texts.contents p.body.text)
 (*e: function [[Edit.load]] *)
-(*e: micro/ui/Edit.ml *)
+(*e: micro/editor/Edit.ml *)

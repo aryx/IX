@@ -28,7 +28,9 @@ type token =
 (*e: type [[Lexer.token]] *)
 
 (*s: type [[Lexer.t]] *)
-type t = { tok : token; tline : int }
+(* A token, its line, and where it ends in the text, for the editor
+ * (Parser.notes). *)
+type t = { tok : token; tline : int; tend : int }
 (*e: type [[Lexer.t]] *)
 
 (*s: exception [[Lexer.Error]] *)
@@ -262,7 +264,7 @@ let rec next (st : state) : token =
  * those from st's place on. *)
 let rec all (st : state) (acc : t list) : t list =
   let tok = next st in
-  let t = { tok; tline = st.line } in
+  let t = { tok; tline = st.line; tend = st.pos } in
   if tok = Eof then List.rev (t :: acc) else all st (t :: acc)
 
 let tokens (file : string) (text : string) : t array =

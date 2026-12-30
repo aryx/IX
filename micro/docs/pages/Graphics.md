@@ -12,9 +12,9 @@ Panes in two columns, each a toolbar and a body, both texts of the one
 document model; the commands act on the last selection.
 `Edit.view "micro/ui/Texts.ml"`
 `Edit.view "micro/ui/Panes.ml"`
-`Edit.view "micro/ui/Edit.ml"`
+`Edit.view "micro/editor/Edit.ml"`
 A file whose name ends in *.ml* is shown in OCaml's
 colours, its keywords, comments, strings and capitalized names:
-`Edit.view "micro/ui/Syntax.ml"`
+`Edit.view "micro/editor/Syntax.ml"`
 
 `Edit.view "micro/system/Help.md"`

@@ -412,16 +412,56 @@ let released (c : char) : unit =
 (* The mouse *)
 (*****************************************************************************)
 
+(*s: function [[Desktop.say]] *)
+(* [say s]: s at the end of the Log, and on the console. *)
+let say (s : string) : unit =
+  print_endline s;
+  Texts.insert log (Texts.length log) (s ^ "\n");
+  match !log_pane_ with
+  | Some l -> TextView.reveal l.body (Texts.length log); touch l
+  | None -> ()
+(*e: function [[Desktop.say]] *)
+
+(*s: function [[Desktop.go_to]] *)
+(* [go_to v at]: the caret where the name at at in v is defined, in the
+ * pane of its module, opened when it is another's that no pane shows
+ * (Ide.definition). *)
+let go_to (v : TextView.t) (at : int) : unit =
+  match Ide.definition caps.read v at with
+  | None -> say "no definition known"
+  | Some (file, i) -> (
+      let w =
+        match Panes.named file with
+        | _ when file = "" -> v
+        | Some q -> q.body
+        | None -> (Edit.opened caps.read file).body
+      in
+      match Panes.of_view w with
+      | Some p ->
+          give_keys p w None;
+          move_caret w i;
+          if i < w.org then w.org <- fst (Texts.line w.text i);
+          TextView.reveal w i;
+          touch p
+      | None -> ())
+(*e: function [[Desktop.go_to]] *)
+
 (*s: function [[Desktop.edit_menu]] *)
 (* The right button's menu on the text of v, in p, at at. Run is first,
  * under the mouse, so that a right click runs the phrase as the middle
- * button does, for a mouse that has none. *)
+ * button does, for a mouse that has none. A module has two more items,
+ * the type and the definition of the name clicked (Ide). *)
 let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
     : (string * (unit -> unit)) list =
   let edit (f : TextView.t -> unit) () : unit = typing_ := None; f v in
   [ ("Run", (fun () -> run p v at)); ("Cut", edit Edit.cut);
     ("Copy", edit Edit.copy); ("Paste", edit Edit.paste);
     ("Undo", edit Edit.undo) ]
+  @ (match v.syntax with
+     | Some _ ->
+         [ ("Type", (fun () -> say (Ide.type_of v at)));
+           ("Definition", (fun () -> go_to v at)) ]
+     | None -> [])
 (*e: function [[Desktop.edit_menu]] *)
 
 (*s: function [[Desktop.clicked]] *)
@@ -537,11 +577,15 @@ let redraw () : unit =
 (*e: function [[Desktop.redraw]] *)
 
 (*s: function [[Desktop.ticked]] *)
-(* A period passed: the applications and the elements told. *)
+(* A period passed: the applications and the elements told, and the
+ * modules that stayed the same analysed (Ide). *)
 let ticked () : unit =
   Panes.live () |> List.iter (fun (p : Panes.pane) ->
     (match p.app with Some app -> tell p app UI.Tick | None -> ());
     Texts.elements p.body.text |> List.iter (fun e -> tell p e UI.Tick)
+  );
+  Ide.tick () |> List.iter (fun (v : TextView.t) ->
+    match Panes.of_view v with Some p -> touch p | None -> ()
   )
 (*e: function [[Desktop.ticked]] *)
 
@@ -571,7 +615,7 @@ let rest : int = 10
 let rec loop (before : int) (due : int) : unit =
   let wait =
     match Panes.live () with
-    | [] when Thread.count () = 1 -> 0
+    | [] when Thread.count () = 1 && not (Ide.due ()) -> 0
     | _ -> max 1 (min period (due - Clock.millis caps.clock))
   in
   match Input.wait caps.input wait with

@@ -52,7 +52,7 @@ architecture is known to fit in them.
 | the three buttons: point, execute, select | point and execute the same; select by the left button held, as today's systems do, and the right button a menu, as rio's (Cut, Copy, Paste, Undo, Run); the buttons as plan9port maps them on a trackpad | `system/Desktop.ml` |
 | texts whose pieces have a font and a colour | texts whose characters have a style | `ui/Texts.ml` |
 | elements (Szyperski's Write): a character standing for an object that draws itself | the same, kept in the file as the phrase that made it | `ui/Texts.ml`, `ui/Markdown.ml` |
-| commands that act on the last selection, wherever it is | `Edit.style` and the other commands | `ui/Edit.ml` |
+| commands that act on the last selection, wherever it is | `Edit.style` and the other commands | `editor/Edit.ml` |
 | tool texts: a page of commands to click | the help's pages | `system/Help.md`, `docs/pages/` |
 
 ### What u-IX changes
@@ -102,7 +102,7 @@ architecture is known to fit in them.
 - **What u-IX has that Project Oberon 2013 has not.** A network: IP,
   UDP, TCP, DNS, HTTP, and HTML read in a pane, in about 900 lines
   (`net/`, `apps/Web.ml`). The disk's files kept by snapshots
-  (`apps/Vcs.ml`), OCaml shown in colours (`ui/Syntax.ml`), and a shell
+  (`apps/Vcs.ml`), OCaml shown in colours (`editor/Syntax.ml`), and a shell
   of Unix's form translated to the toplevel's phrases (`apps/Shell.ml`).
   Each is small, and they are paid for by what u-IX leaves out (below).
 

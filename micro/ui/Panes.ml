@@ -210,6 +210,14 @@ let of_view (v : TextView.t) : pane option =
   | [] -> None
 (*e: function [[Panes.of_view]] *)
 
+(*s: function [[Panes.named]] *)
+(* A pane of the file name, if one is open. *)
+let named (name : string) : pane option =
+  match List.filter (fun p -> p.name = name) !panes_ with
+  | p :: _ -> Some p
+  | [] -> None
+(*e: function [[Panes.named]] *)
+
 (*s: function [[Panes.live]] *)
 (* The panes given the time: the applications', and those whose text
  * holds elements. *)

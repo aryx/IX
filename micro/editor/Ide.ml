@@ -1,0 +1,217 @@
+(*s: micro/editor/Ide.ml *)
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The editor as an IDE, for a module of u-ML in a pane: its names
+ * colored by what they are (a parameter, a local, a field, a type, a
+ * definition), the type of a name, and where a name is defined. The
+ * compiler's own parser and type checker tell it (Toplevel.notes):
+ * they are in the address space of the editor, with the types of every
+ * module loaded, which is what a language server builds for itself.
+ * They run when a text has stayed the same for a while, not at each
+ * key: meanwhile the view has Syntax's colors, from the characters.
+ *
+ * dropped:
+ * Against a language server: the type of a local (the type checker
+ * keeps only the globals'), the errors shown in the text (the first
+ * is kept, in error), the uses of a name, renaming, completion.
+ *)
+
+(*****************************************************************************)
+(* The texts watched *)
+(*****************************************************************************)
+
+(*s: type [[Ide.watched]] *)
+(* A module's view, and what its text was when last looked at: for how
+ * many ticks it stayed so, then its names (Command.notes) and error. *)
+type watched = {
+  view : TextView.t;
+  file : string;
+  mutable seen : string;
+  mutable quiet : int;
+  mutable notes : (int * int * char * int) list;
+  mutable error : string;
+}
+(*e: type [[Ide.watched]] *)
+
+(*s: variables [[Ide]] *)
+let watched_ : watched list ref = ref []
+
+(* The ticks that a text stays the same before its analysis: 0.3 s. *)
+let quiet : int = 6
+(*e: variables [[Ide]] *)
+
+(*s: function [[Ide.watch]] *)
+(* [watch v file]: the view v of the module file analysed from now on. *)
+let watch (v : TextView.t) (file : string) : unit =
+  watched_ :=
+    { view = v; file; seen = ""; quiet = 0; notes = []; error = "" }
+    :: !watched_
+(*e: function [[Ide.watch]] *)
+
+(*s: function [[Ide.due]] *)
+(* Whether a text waits for its analysis, so that the desktop gives
+ * the time (Desktop.loop). *)
+let due () : bool = List.exists (fun w -> w.quiet < quiet) !watched_
+(*e: function [[Ide.due]] *)
+
+(*****************************************************************************)
+(* The analysis *)
+(*****************************************************************************)
+
+(*s: function [[Ide.style]] *)
+(* The style of a name's role (Parser.role#), when it has its own. *)
+let style (r : char) : Texts.style option =
+  match r with
+  | 'p' -> Some Texts.Param
+  | 'l' -> Some Texts.Local
+  | 't' -> Some Texts.Type
+  | 'f' -> Some Texts.Field
+  | 'd' -> Some Texts.Defined
+  | _ -> None
+(*e: function [[Ide.style]] *)
+
+(*s: function [[Ide.dot]] *)
+(* Where the last part of the name at a, n long, starts in s: after
+ * the module's, Texts in Texts.t. *)
+let rec dot (s : string) (a : int) (n : int) (i : int) : int =
+  if i <= a then a
+  else if s.[i - 1] = '.' then i
+  else dot s a n (i - 1)
+(*e: function [[Ide.dot]] *)
+
+(*s: function [[Ide.analyse]] *)
+(* [analyse w]: its text's names and error, and the view's styles,
+ * Syntax's with the names' laid over, but on a module's part, kept
+ * while the text is the same (TextView.styles). *)
+let analyse (w : watched) : unit =
+  w.seen <- w.view.text.s;
+  w.quiet <- quiet;
+  let notes, error = Command.notes w.file w.seen in
+  w.notes <- notes;
+  w.error <- error;
+  let out = Bytes.of_string (TextView.styles w.view) in
+  notes |> List.iter (fun ((a, n, r, _) : int * int * char * int) ->
+    match style r with
+    | Some l ->
+        let b = dot w.seen a n (a + n) in
+        Bytes.fill out b (a + n - b) (Texts.style_byte l)
+    | None -> ()
+  );
+  w.view.colored <- (w.seen, Bytes.to_string out)
+(*e: function [[Ide.analyse]] *)
+
+(*s: function [[Ide.tick]] *)
+(* [tick ()]: each text that stayed the same for long enough analysed;
+ * the views whose colors changed. *)
+let tick () : TextView.t list =
+  watched_ := List.filter (fun w -> Panes.of_view w.view <> None) !watched_;
+  !watched_
+  |> List.filter (fun (w : watched) ->
+         if w.view.text.s != w.seen then begin
+           w.seen <- w.view.text.s;
+           w.quiet <- 0;
+           false
+         end
+         else if w.quiet >= quiet then false
+         else begin
+           w.quiet <- w.quiet + 1;
+           w.quiet = quiet && (analyse w; true)
+         end)
+  |> List.map (fun (w : watched) -> w.view)
+(*e: function [[Ide.tick]] *)
+
+(*****************************************************************************)
+(* A name's type and definition *)
+(*****************************************************************************)
+
+(*s: function [[Ide.name_at]] *)
+(* The view's analysis, made now if its text changed since, and the
+ * name at i in it: start, length, role, and where it is bound. *)
+let name_at (v : TextView.t) (i : int)
+    : (watched * (int * int * char * int)) option =
+  match List.filter (fun w -> w.view == v) !watched_ with
+  | [] -> None
+  | w :: _ -> (
+      if w.seen != v.text.s || w.quiet < quiet then analyse w;
+      match
+        List.filter (fun ((a, n, _, _) : int * int * char * int) ->
+            i >= a && i < a + n) w.notes
+      with
+      | x :: _ -> Some (w, x)
+      | [] -> None)
+(*e: function [[Ide.name_at]] *)
+
+(*s: function [[Ide.split]] *)
+(* [split w name]: the module and the value of a global name: List.map,
+ * or a name of w's own module. *)
+let split (w : watched) (name : string) : string * string =
+  match String.split_on_char '.' name with
+  | [ x ] ->
+      let base = List.nth (List.rev (String.split_on_char '/' w.file)) 0 in
+      (String.sub base 0 (String.length base - 3), x)
+  | parts ->
+      let x = List.nth (List.rev parts) 0 in
+      (String.sub name 0 (String.length name - String.length x - 1), x)
+(*e: function [[Ide.split]] *)
+
+(*s: function [[Ide.type_of]] *)
+(* [type_of v i]: the name at i, and its type as the toplevel prints it
+ * when it is a global value; for a parameter or a local, where it is
+ * bound; a type is said to be one. *)
+let type_of (v : TextView.t) (i : int) : string =
+  match name_at v i with
+  | None -> "no name there"
+  | Some (w, (a, n, r, at)) -> (
+      let name = String.sub w.seen a n in
+      match r with
+      | 'p' | 'l' ->
+          let line = List.length (String.split_on_char '\n'
+                                    (String.sub w.seen 0 at)) in
+          name ^ ": " ^ (if r = 'p' then "a parameter" else "a local")
+          ^ ", bound line " ^ string_of_int line
+      | 't' -> name ^ ": a type"
+      | _ -> (
+          let m, x = split w name in
+          match List.assoc_opt x (Command.names (m ^ ".")) with
+          | Some t -> m ^ "." ^ x ^ " : " ^ t
+          | None -> name ^ ": no type known"))
+(*e: function [[Ide.type_of]] *)
+
+(*s: function [[Ide.file_of]] *)
+(* The file of the module m on the disk, "" if none. *)
+let file_of (r : Cap.read) (m : string) : string =
+  match
+    List.filter (fun f -> f = m ^ ".ml" || String.ends_with ("/" ^ m ^ ".ml") f)
+      (Files.list r)
+  with
+  | f :: _ -> f
+  | [] -> ""
+(*e: function [[Ide.file_of]] *)
+
+(*s: function [[Ide.definition]] *)
+(* [definition r v i]: where the name at i is defined, its file and the
+ * place there, "" for v's own text; None when it is not known. A global
+ * is looked for among the definitions of its module's file, a value's,
+ * a type's or a field's as the name is: a name bound to itself. *)
+let definition (r : Cap.read) (v : TextView.t) (i : int)
+    : (string * int) option =
+  match name_at v i with
+  | None -> None
+  | Some (_, (_, _, _, at)) when at >= 0 -> Some ("", at)
+  | Some (w, (a, n, kind, _)) ->
+      let m, x = split w (String.sub w.seen a n) in
+      let own = fst (split w "x") = m in
+      let file = if own then w.file else file_of r m in
+      if file = "" then None
+      else
+        let text = if own then w.seen else Files.read r file in
+        let notes = if own then w.notes else fst (Command.notes file text) in
+        let role = if kind = 't' || kind = 'f' then kind else 'd' in
+        let defines ((b, k, r, at) : int * int * char * int) : bool =
+          r = role && at = b && String.sub text b k = x in
+        match List.filter defines notes with
+        | (b, _, _, _) :: _ -> Some ((if own then "" else file), b)
+        | [] -> None
+(*e: function [[Ide.definition]] *)
+(*e: micro/editor/Ide.ml *)

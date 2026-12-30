@@ -37,8 +37,10 @@ type t = {
   mutable shown : line list;  (* its lines there; []: all is to draw *)
   (*e: [[TextView.t]] fields, on the screen *)
   (*s: [[TextView.t]] fields, colors of OCaml *)
-  mutable ocaml : bool;  (* highlighted as OCaml (Syntax) *)
-  mutable colored : string * string;  (* a text, and its Syntax.styles *)
+  (* how a program is coloured, from its text (Syntax.styles); None for
+   * a text that has its own styles *)
+  mutable syntax : (string -> string) option;
+  mutable colored : string * string;  (* a text, and its syntax's styles *)
   (*e: [[TextView.t]] fields, colors of OCaml *)
   (*s: [[TextView.t]] field, bar of the caret *)
   mutable bar : Graphics.rect option;  (* where it is drawn *)
@@ -59,7 +61,7 @@ let create (text : Texts.t) (ground : ground) : t =
     shown = [];
     (*e: [[TextView.create()]] on the screen *)
     (*s: [[TextView.create()]] colors of OCaml *)
-    ocaml = false; colored = ("", "");
+    syntax = None; colored = ("", "");
     (*e: [[TextView.create()]] colors of OCaml *)
     (*s: [[TextView.create()]] bar of the caret *)
     bar = None;
@@ -180,6 +182,9 @@ let ink (l : Texts.style) : int * bool =
   | Texts.Mark -> pick (192, 192, 192) (105, 105, 105) false
   | Texts.Punctuation -> pick (0, 128, 128) (0, 255, 255) false
   | Texts.Operator -> pick (0, 96, 192) (0, 154, 205) false
+  | Texts.Param -> pick (0, 0, 192) (92, 172, 238) false
+  | Texts.Local -> pick (0, 160, 224) (135, 206, 255) false
+  | Texts.Type -> pick (64, 128, 0) (152, 251, 152) false
 (*e: function [[TextView.ink]] *)
 
 (*s: function [[TextView.glyph]] *)
@@ -306,14 +311,17 @@ let scroll_shown (b : Graphics.bitmap) (v : t) (now : line list) : unit =
 (*e: function [[TextView.scroll_shown]] *)
 
 (*s: function [[TextView.styles]] *)
-(* The styles the view shows: its text's, or Syntax's when it is OCaml.
- * opti: Syntax's are kept while the text is the same string, which each
- * edit makes anew (Texts): they were 8 M of the 12 M instructions of a
- * line scrolled in Desktop.ml. *)
+(* The styles the view shows: its text's, or its syntax's for a program.
+ * opti: the syntax's are kept while the text is the same string, which
+ * each edit makes anew (Texts): they were 8 M of the 12 M instructions
+ * of a line scrolled in Desktop.ml. *)
 let styles (v : t) : string =
   let s = v.text.s in
-  if v.ocaml && fst v.colored != s then v.colored <- (s, Syntax.styles s);
-  if v.ocaml then snd v.colored else v.text.styles
+  match v.syntax with
+  | None -> v.text.styles
+  | Some f ->
+      if fst v.colored != s then v.colored <- (s, f s);
+      snd v.colored
 (*e: function [[TextView.styles]] *)
 
 (*s: function [[TextView.same]] *)

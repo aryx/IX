@@ -62,7 +62,7 @@ layer, the organization of the code).
    ix would match. The detection of the header comment needs this too,
    since a mark becomes the first comment of a file. To check it, a
    marked copy of `micro/` must count the same lines as `micro/` does.
-2. `ui/Syntax.ml` gets a new class, `'m'`, for a comment that opens with
+2. `editor/Syntax.ml` gets a new class, `'m'`, for a comment that opens with
    `(*s:`, `(*e:` or `(*x:`. This is the test that efuns uses for its
    own colour of the marks, DimGray.
 3. `ui/TextView.ml` draws `'m'` in a new `light_grey` of

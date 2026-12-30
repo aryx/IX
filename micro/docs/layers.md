@@ -50,7 +50,7 @@ so given; few are ported.
 | utils: cat, ls, wc... | functions applied at the toplevel | `apps/Utils` |
 | windows | panes | a window system |
 | debug, prof, trace | values inspected from the toplevel | debugging |
-| emacs, ed | the text panes, edited where they are shown | `ui/Edit` |
+| emacs, ed | the text panes, edited where they are shown | `editor/Edit` |
 | troff, office | one document model, and a sheet in its own file; slides as a document's sections | `ui/Markdown`, `office/Word`, `office/Sheet`, `office/Slides`; a program for each use of text |
 | calc | the calculator | `apps/Calc` |
 | tetris | a snake | `games/Snake` |

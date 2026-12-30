@@ -1065,7 +1065,8 @@ The total is more than the 10~000 LOC of the
 Introduction because the table also counts the games, the demos, and the examples, which the system does not need. Without them,
 there are about 10~200 LOC.
 
-% The numbers are those of make loc on 2026-12-26, file by file.
+% The numbers are those of make loc on 2026-12-26, file by file, and
+% Ide's of 2026-12-30.
 \begin{table}[!ht]\centering
 {\small
 \begin{tabular}{lclr}
@@ -1093,9 +1094,9 @@ running a phrase & \ref{chap:toplevel} & [[kernel/image/]] [[Toplevel]] [[kernel
 boot & \ref{chap:boot} & [[kernel/image/]] [[Boot]] & 49 \\
 \midrule
 drawing, font & \ref{chap:graphics} & [[graphics/]] [[Font]] [[Graphics]] & 291 \\
-texts, their formats & \ref{chap:documents} & [[ui/]] [[Texts]] [[Markdown]] [[Syntax]] & 386 \\
+texts, their formats & \ref{chap:documents} & [[ui/]] [[Texts]] [[Markdown]] [[editor/]] [[Syntax]] & 386 \\
 a text on the screen & \ref{chap:textview} & [[ui/]] [[TextView]] & 350 \\
-panes, editing & \ref{chap:panes} & [[ui/]] [[UI]] [[Panes]] [[Edit]] & 297 \\
+panes, editing & \ref{chap:panes} & [[ui/]] [[UI]] [[Panes]] [[editor/]] [[Edit]] & 297 \\
 main loop & \ref{chap:desktop} & [[system/]] [[Desktop]] & 412 \\
 \midrule
 IP, UDP, names & \ref{chap:ip} & [[net/]] [[Ip]] [[Udp]] [[Dns]] & 212 \\
@@ -1105,6 +1106,7 @@ web pages & \ref{chap:web} & [[net/]] [[Http]] [[Html]] [[apps/]] [[Web]] & 481 
 \midrule
 shell, commands & \ref{chap:shell} & [[apps/]] [[Shell]] [[Utils]] [[system/]] [[Console]] & 267 \\
 version control & \ref{chap:vcs} & [[apps/]] [[Vcs]] & 108 \\
+an IDE & \ref{chap:ide} & [[editor/]] [[Ide]] & 190 \\
 small applications & \ref{chap:calc} & [[apps/]] [[Calc]] [[Time]] [[Music]] & 355 \\
 office & \ref{chap:office} & [[office/]] [[Sheet]] [[Chart]] [[Paint]] [[Word]] [[Slides]] [[Office]] & 846 \\
 games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wolfenstein]] [[WolfensteinArt]] [[Cave]] & 1737 \\
@@ -1112,7 +1114,7 @@ a demo & \ref{chap:games} & [[demos/]] [[Mandelbrot]] & 123 \\
 \midrule
 profiling & \ref{chap:profiling} & [[kernel/]] [[Usage]] [[apps/]] [[Memory]] & 227 \\
 \otoprule
-Total & & & 12182 \\
+Total & & & 12372 \\
 \bottomrule
 \end{tabular}
 }
@@ -3819,7 +3821,9 @@ Each token is stored with its line, for the error messages. All the errors of th
 use the same exception:
 
 <<type [[Lexer.t]]>>=
-type t = { tok : token; tline : int }
+(* A token, its line, and where it ends in the text, for the editor
+ * (Parser.notes). *)
+type t = { tok : token; tline : int; tend : int }
 @
 
 <<exception [[Lexer.Error]]>>=
@@ -3948,7 +3952,7 @@ All the tokens of a file are read at once and stored in an array:
  * those from st's place on. *)
 let rec all (st : state) (acc : t list) : t list =
   let tok = next st in
-  let t = { tok; tline = st.line } in
+  let t = { tok; tline = st.line; tend = st.pos } in
   if tok = Eof then List.rev (t :: acc) else all st (t :: acc)
 
 let tokens (file : string) (text : string) : t array =
@@ -4154,11 +4158,17 @@ The \book{CompilerGenerator} explains how Yacc makes its tables, and the
 \book{Compiler} contains a complete grammar for it, the one of C.
 
 \section{The basic operations}
+\label{sec:parser-state}
 
 The state of the parser is the array of tokens and an index in it:
 
 <<type [[Parser.state]]>>=
-type state = { toks : Lexer.t array; mutable p : int; pfile : string }
+type state = {
+  toks : Lexer.t array;
+  mutable p : int;
+  pfile : string;
+  <<[[Parser.state]] fields for the editor>>
+}
 @
 
 <<functions [[Parser]] current token>>=
@@ -4302,7 +4312,10 @@ and tsuffix (st : state) (t : Tree.ty) : Tree.ty =
   | Lexer.Lid _ -> tsuffix st (Tree.Tycon (tname st, [ t ]))
   | _ -> t
 
-and tname (st : state) : string = take st lid_of "a type"
+and tname (st : state) : string =
+  let t = take st lid_of "a type" in
+  note st Type (-1);
+  t
 @
 
 \section{Patterns}
@@ -4371,7 +4384,9 @@ and patom (st : state) : Tree.pat =
   advance st;
   match t with
   | Lexer.Kw "_" -> Tree.Pany
-  | Lexer.Lid x when not (String.contains x '.') -> Tree.Pvar x
+  | Lexer.Lid x when not (String.contains x '.') ->
+      bind st x st.binder;
+      Tree.Pvar x
   | Lexer.Int n -> Tree.Pint n
   | Lexer.Char c -> Tree.Pchar c
   | Lexer.String s -> Tree.Pstring s
@@ -4451,9 +4466,10 @@ and exprnoseq (st : state) : Tree.expr =
       let_in st ln
   | Lexer.Kw "fun" ->
       advance st;
-      let params = fun_params st in
-      expect st "->";
-      lambda params (expr st) ln
+      scoped st (fun () ->
+          let params = fun_params st in
+          expect st "->";
+          lambda params (expr st) ln)
   | Lexer.Kw "match" ->
       advance st;
       let e = expr st in
@@ -4487,10 +4503,12 @@ and cases (st : state) : Tree.case list =
   sep_by st "|" case
 
 and case (st : state) : Tree.case =
-  let p = pattern st in
-  let g = if accept st "when" then Some (expr st) else None in
-  expect st "->";
-  ({ cpat = p; cguard = g; cbody = expr st } : Tree.case)
+  scoped st (fun () ->
+      st.binder <- Local;
+      let p = pattern st in
+      let g = if accept st "when" then Some (expr st) else None in
+      expect st "->";
+      ({ cpat = p; cguard = g; cbody = expr st } : Tree.case))
 @
 
 Again the body is an [[expr]]. If it finishes with another [[match]], this one takes all the cases that follow. This is why
@@ -4504,6 +4522,7 @@ A parameter is a pattern without parentheses, followed by another one, until the
 and fun_params (st : state) : (Tree.pat * Tree.ty option) list =
   if is st "->" || is st "=" || is st ":" then []
   else
+    let () = st.binder <- Param in
     let p =
       match patom st with
       | Tree.Ptyped (p, t) -> (p, Some t)
@@ -4556,16 +4575,20 @@ a [[match]] with only one case:
 (* [let_in st ln]: let b and ... in e, let rec f = ... in e or let p = e
  * in e, after the let. *)
 and let_in (st : state) (ln : int) : Tree.expr =
+  scoped st (fun () -> let_body st ln)
+
+and let_body (st : state) (ln : int) : Tree.expr =
   match () with
   | _ when accept st "rec" ->
-      let f, e = binding st in
+      let f, e = binding Local st in
       expect st "in";
       Tree.Letrec (f, e, expr st)
   | _ when binds_name st ->
-      let bs = sep_by st "and" binding in
+      let bs = sep_by st "and" (binding Local) in
       expect st "in";
       Tree.Let (bs, expr st)
   | _ ->
+      st.binder <- Local;
       let p = pattern st in
       expect st "=";
       let e = expr st in
@@ -4588,15 +4611,21 @@ and binds_name (st : state) : bool =
 @
 
 <<function [[Parser.binding]]>>=
-and binding (st : state) : string * Tree.expr =
+(* [binding r st]: a name, as an r, its parameters and its value. *)
+and binding (r : role) (st : state) : string * Tree.expr =
   let ln = line st in
   let name = value_name st in
-  let params = fun_params st in
-  let result = if accept st ":" then Some (ty st) else None in
-  expect st "=";
-  let body = expr st in
-  let body = match result with Some t -> Tree.Annot (body, t) | None -> body in
-  (name, lambda params body ln)
+  (match st.toks.(st.p - 1).tok with
+   | Lexer.Lid _ -> bind st name r
+   | _ -> ());
+  scoped st (fun () ->
+      let params = fun_params st in
+      let result = if accept st ":" then Some (ty st) else None in
+      expect st "=";
+      let body = expr st in
+      let body =
+        match result with Some t -> Tree.Annot (body, t) | None -> body in
+      (name, lambda params body ln))
 @
 
 The name may be an operator between parentheses. The library uses this to define [[=]] or [[^]]:
@@ -4777,7 +4806,7 @@ and dotted (st : state) : Tree.expr =
     | _ when accept st "[" ->
         let i = block st "]" in
         more (Tree.Apply (Tree.Var "String.get", [ e; i ]))
-    | _ -> more (Tree.Field (e, lid st))
+    | _ -> more (Tree.Field (e, field_name st))
   in
   more (atom st)
 @
@@ -4802,7 +4831,9 @@ and atom (st : state) : Tree.expr =
   | Lexer.Int n -> Tree.Int n
   | Lexer.Char c -> Tree.Char c
   | Lexer.String s -> Tree.String s
-  | Lexer.Lid x -> Tree.Var x
+  | Lexer.Lid x ->
+      use st x;
+      Tree.Var x
   | Lexer.Kw "true" -> Tree.Constr ("true", [])
   | Lexer.Kw "false" -> Tree.Constr ("false", [])
   | Lexer.Uid c -> Tree.Constr (c, [])
@@ -4831,12 +4862,15 @@ and atom (st : state) : Tree.expr =
       Tree.While (c, block st "done")
   | Lexer.Kw "for" ->
       let i = own_lid st in
+      let at = st.p - 1 in
       expect st "=";
       let a = expr st in
       expect st "to";
       let b = expr st in
       expect st "do";
-      Tree.For (i, a, b, block st "done")
+      scoped st (fun () ->
+          bind_at st i Local at;
+          Tree.For (i, a, b, block st "done"))
   | _ ->
       st.p <- st.p - 1;
       error st "an expression expected"
@@ -4858,8 +4892,13 @@ and record (st : state) : Tree.expr =
 
 (* x = e, or x alone for x = x. *)
 and field (st : state) : string * Tree.expr =
-  let f = lid st in
+  let f = field_name st in
   if accept st "=" then (f, exprnoseq st) else (f, Tree.Var f)
+
+and field_name (st : state) : string =
+  let f = lid st in
+  note st Field (-1);
+  f
 @
 
 \section{Toplevel definitions}
@@ -4883,10 +4922,12 @@ let item (st : state) : Tree.item =
   let ln = line st in
   let t = peek st in
   advance st;
+  st.scope <- [];
   match t with
   | Lexer.Kw "let" ->
       let recursive = accept st "rec" in
-      if binds_name st then Tree.Ilet (recursive, sep_by st "and" binding, ln)
+      if binds_name st then
+        Tree.Ilet (recursive, sep_by st "and" (binding Defined), ln)
       else (
         (match pattern st with
          | Tree.Pany | Tree.Pconstr ("()", []) -> ()
@@ -4922,6 +4963,7 @@ let tydef (st : state) : Tree.tydef =
     | _ -> []
   in
   let name = own_lid st in
+  note st Type (st.p - 1);
   expect st "=";
   let kind =
     match peek st with
@@ -4949,6 +4991,7 @@ let tvar (st : state) : string =
 let field_decl (st : state) : string * bool * Tree.ty =
   let m = accept st "mutable" in
   let f = own_lid st in
+  note st Field (st.p - 1);
   expect st ":";
   (f, m, ty st)
 @
@@ -4962,8 +5005,12 @@ let rec all (st : state) : Tree.item list =
     let i = item st in
     i :: all st
 
+let create (file : string) (text : string) (noting : bool) : state =
+  { toks = Lexer.tokens file text; p = 0; pfile = file;
+    noting; notes = []; scope = []; binder = Local }
+
 let parse (file : string) (text : string) : Tree.item list =
-  all { toks = Lexer.tokens file text; p = 0; pfile = file }
+  all (create file text false)
 @
 
 \section{Exercises}
@@ -10305,7 +10352,7 @@ copies it in the memory of a new process. The \book{Linker} explains the first o
 On \unix, five programs are necessary to go from a source to a running program: the compiler, the assembler, the linker, the shell that asks for the execution, and the kernel that reads the executable. They
 communicate with files whose formats must be specified: assembly, object files, archives, and executables. In \uix, everything happens in the same memory:
 \begin{vdiagram}
-    "ui/Edit.ml", its text
+    "editor/Edit.ml", its text
         |  Parser.parse
         |  Types.check_module      with the types of the modules loaded before
         |  Compile.compile_module  with their addresses
@@ -10366,7 +10413,7 @@ let run_checked (t : t) (file : string) (m : string)
   Trap.free run
 @
 
-As in \ocaml, the name of the module comes from the name of the file, so [[ui/Edit.ml]] is the module [[Edit]]. The chunk that names the functions is for the profiler (Appendix~\ref{chap:profiling}).
+As in \ocaml, the name of the module comes from the name of the file, so [[editor/Edit.ml]] is the module [[Edit]]. The chunk that names the functions is for the profiler (Appendix~\ref{chap:profiling}).
 
 You recognize the steps of the figure. The result of [<Compile.link()>] is the list of the instructions, and three labels, the closure of the initialization and the limits of the global variables:
 
@@ -10739,6 +10786,7 @@ let load (t : t) (file : string) (text : string) : string * string =
 @
 
 \section{How to call the toplevel?}
+\label{sec:toplevel-how}
 
 Now comes a strange problem. The desktop wants to run a phrase. But the toplevel is in the image, with the compiler, and the desktop is in the modules loaded
 after. The loaded modules do not see those of the image. There is nothing like [<Toplevel.eval()>] in their world.
@@ -10759,15 +10807,16 @@ in a place known by both sides is enough:
 \end{vdiagram}
 
 <<function [[Toplevel.serve]]>>=
-(* [serve t]: eval t, value t, answer t, names t and load t at the kernel's
- * entry, for Command. *)
+(* [serve t]: eval t, value t, answer t, names t, load t and notes t at
+ * the kernel's entry, for Command. *)
 let serve (t : t) : unit =
   let a = Heap.code 4 in
   let f
       : (string -> string) * (string -> string -> 'a) * (string -> string)
         * (string -> (string * string) list)
-        * (string -> string -> string * string) =
-    (eval t, value t, answer t, names t, load t)
+        * (string -> string -> string * string)
+        * (string -> string -> (int * int * char * int) list * string) =
+    (eval t, value t, answer t, names t, load t, notes t)
   in
   Mem.poke a (Mem.addr f);
   Heap.add_roots a (a + 4);
@@ -10786,12 +10835,13 @@ Why is there a word between the machine and the tuple? The tuple is in the heap,
 the collector corrects it at each collection. The address of the word itself never changes.
 
 <<function [[Command.toplevel]]>>=
-(* The toplevel's five functions: run, value, answer, names and load,
- * in that order (Toplevel.serve). *)
+(* The toplevel's six functions: run, value, answer, names, load and
+ * notes, in that order (Toplevel.serve). *)
 let toplevel ()
     : (string -> string) * (string -> string -> 'a) * (string -> string)
       * (string -> (string * string) list)
-      * (string -> string -> string * string) =
+      * (string -> string -> string * string)
+      * (string -> string -> (int * int * char * int) list * string) =
   let a = Mem.entry () in
   if a = 0 then failwith "Command: no toplevel";
   Mem.obj (Mem.peek a)
@@ -10809,7 +10859,7 @@ The other functions of [[Command]] use this tuple, and add the limit of time of 
  * does: "- : int = 3"; or what went wrong. Failure when there is no
  * toplevel. *)
 let run (phrase : string) : string =
-  let f, _, _, _, _ = toplevel () in
+  let f, _, _, _, _, _ = toplevel () in
   Trap.limited (fun () -> f phrase)
 @
 
@@ -10819,14 +10869,14 @@ let run (phrase : string) : string =
  * the phrase is wrong. As Mem.obj, the caller says the type it wants:
  * ty is checked, the result's type is the caller's word. *)
 let value (phrase : string) (ty : string) : 'a =
-  let _, f, _, _, _ = toplevel () in
+  let _, f, _, _, _, _ = toplevel () in
   Trap.limited (fun () -> f phrase ty)
 @
 
 <<function [[Command.answer]]>>=
 (* [answer phrase]: run, the value as a shell prints it (Toplevel.answer). *)
 let answer (phrase : string) : string =
-  let _, _, f, _, _ = toplevel () in
+  let _, _, f, _, _, _ = toplevel () in
   Trap.limited (fun () -> f phrase)
 @
 
@@ -10834,7 +10884,7 @@ let answer (phrase : string) : string =
 (* [names prefix]: the values loaded whose name starts with prefix, with
  * their types (Toplevel.names). *)
 let names (prefix : string) : (string * string) list =
-  let _, _, _, f, _ = toplevel () in
+  let _, _, _, f, _, _ = toplevel () in
   f prefix
 @
 
@@ -10852,7 +10902,7 @@ let typed (l : (string * string) list) : string list =
 let load (file : string) (text : string) : string list =
   if not (String.ends_with ".ml" file) then
     failwith (file ^ ": its name does not end in .ml");
-  let _, _, _, _, f = toplevel () in
+  let _, _, _, _, f, _ = toplevel () in
   let m, error = Trap.limited (fun () -> f file text) in
   if error <> "" then failwith error;
   typed (names (m ^ "."))
@@ -11560,7 +11610,7 @@ would contain the part of each pixel that is covered. This is what Nile does.
 \chapter{Documents}
 %******************************************************************************
 \label{chap:documents}
-%files: ui/Texts.ml Markdown.ml Syntax.ml
+%files: ui/Texts.ml Markdown.ml editor/Syntax.ml
 
 Look at the screen of \uix. The file you edit is a text. The Log is a text, and so are the Launcher, the bar at the top of each pane, the shell, the help, and
 a page of the Web. In another system, each of these would come from a different program with a different idea of what a text is. Here
@@ -11601,12 +11651,14 @@ In Figure~\ref{fig:element}, a snake was inserted in the page of the help, at th
  * control, of loops, of exceptions, of modules), the names it defines,
  * its modules, constructors and fields, its numbers, strings and
  * characters (Literal), comments, syncweb's marks, punctuation and
- * operators. *)
+ * operators; the last three, its parameters, locals and types, are the
+ * parser's (Ide). *)
 type style =
   | Plain | Heading | Strong | Emphasis | Code
   | Keyword | Control | Loop | Exn | Modular
   | Defined | Module | Constructor | Field
   | Number | Literal | Comment | Mark | Punctuation | Operator
+  | Param | Local | Type
 @
 
 <<constant [[Texts.element_char]]>>=
@@ -11650,6 +11702,7 @@ let style_byte (l : style) : char =
   | Exn -> 'x' | Modular -> 'o' | Defined -> 'd' | Module -> 'M'
   | Constructor -> 'C' | Field -> 'f' | Number -> 'n' | Literal -> 'l'
   | Comment -> 'r' | Mark -> 'm' | Punctuation -> 'u' | Operator -> 'a'
+  | Param -> 'P' | Local -> 'L' | Type -> 'T'
 
 (* The style of each byte: an array, since a view asks it of each
  * character it draws. *)
@@ -11657,7 +11710,7 @@ let styles_ : style array =
   let a = Array.make 128 Plain in
   [ Heading; Strong; Emphasis; Code; Keyword; Control; Loop; Exn;
     Modular; Defined; Module; Constructor; Field; Number; Literal;
-    Comment; Mark; Punctuation; Operator ]
+    Comment; Mark; Punctuation; Operator; Param; Local; Type ]
   |> List.iter (fun (l : style) -> a.(Char.code (style_byte l)) <- l);
   a
 
@@ -12063,6 +12116,7 @@ The elements are created at the end, when the text is complete. If the phrase fa
 in the text, between its braces. Nothing is lost, and the user can see the problem.
 
 \section{The colors of a program: [[Syntax]]}
+\label{sec:syntax}
 
 When a pane shows a module of u-ML, its words have colors, as in Figure~\ref{fig:colors}. They are styles too, the ones after [[Code]] in the type [<Texts.style>], but
 of a program, not of a document: they depend only on the characters, so no file stores them, and they are computed again each time the text changes. The function [<Syntax.styles()>]
@@ -12597,6 +12651,9 @@ let ink (l : Texts.style) : int * bool =
   | Texts.Mark -> pick (192, 192, 192) (105, 105, 105) false
   | Texts.Punctuation -> pick (0, 128, 128) (0, 255, 255) false
   | Texts.Operator -> pick (0, 96, 192) (0, 154, 205) false
+  | Texts.Param -> pick (0, 0, 192) (92, 172, 238) false
+  | Texts.Local -> pick (0, 160, 224) (135, 206, 255) false
+  | Texts.Type -> pick (64, 128, 0) (152, 251, 152) false
 @
 
 \subsection{The light and the dark look}
@@ -12657,23 +12714,28 @@ for some kinds of words other colors than the ones of efuns. The dark orange of 
 A text does not say that a word is a keyword: the styles of a program are not in the text, but computed by [<Syntax.styles()>] and kept by the view:
 
 <<[[TextView.t]] fields, colors of OCaml>>=
-mutable ocaml : bool;  (* highlighted as OCaml (Syntax) *)
-mutable colored : string * string;  (* a text, and its Syntax.styles *)
+(* how a program is coloured, from its text (Syntax.styles); None for
+ * a text that has its own styles *)
+mutable syntax : (string -> string) option;
+mutable colored : string * string;  (* a text, and its syntax's styles *)
 @
 
 <<[[TextView.create()]] colors of OCaml>>=
-ocaml = false; colored = ("", "");
+syntax = None; colored = ("", "");
 @
 
 <<function [[TextView.styles]]>>=
-(* The styles the view shows: its text's, or Syntax's when it is OCaml.
- * opti: Syntax's are kept while the text is the same string, which each
- * edit makes anew (Texts): they were 8 M of the 12 M instructions of a
- * line scrolled in Desktop.ml. *)
+(* The styles the view shows: its text's, or its syntax's for a program.
+ * opti: the syntax's are kept while the text is the same string, which
+ * each edit makes anew (Texts): they were 8 M of the 12 M instructions
+ * of a line scrolled in Desktop.ml. *)
 let styles (v : t) : string =
   let s = v.text.s in
-  if v.ocaml && fst v.colored != s then v.colored <- (s, Syntax.styles s);
-  if v.ocaml then snd v.colored else v.text.styles
+  match v.syntax with
+  | None -> v.text.styles
+  | Some f ->
+      if fst v.colored != s then v.colored <- (s, f s);
+      snd v.colored
 @
 
 The whole text is analyzed again after each modification, because one character is enough to begin a comment and change the color of all that follows. But if the text is the same, as when one scrolls, the result of the last time is still good.
@@ -12872,7 +12934,7 @@ does not need much to support several fonts. What would be more difficult is a t
 \chapter{Panes and Editing}
 %******************************************************************************
 \label{chap:panes}
-%files: ui/UI.ml Panes.ml Edit.ml
+%files: ui/UI.ml Panes.ml editor/Edit.ml
 
 The screen must be divided between several texts and applications. Most systems have windows, which can overlap, and which are managed by a special program, the window system. In
 \uix, as in Oberon, the screen is divided like the page of a newspaper, and nothing is hidden. In this chapter I will present the {panes}, then what an application must do to live in one, and
@@ -13230,17 +13292,22 @@ If only the content of a pane has changed, it is enough to draw this pane. If th
 Where is the editor? There is no program for it. Typing in a text works in all the panes, as we will see in the next chapter. What remains is a few functions, used as commands:
 
 <<function [[Edit.view]]>>=
-(* [view r file]: a pane of the file, empty when there is none; a
- * document (Markdown) when its name ends in .md. *)
-let view (r : Cap.read) (file : string) : unit =
+(* [opened r file]: a pane of the file, empty when there is none; a
+ * document (Markdown) when its name ends in .md, a module analysed
+ * (Ide) when it ends in .ml. *)
+let opened (r : Cap.read) (file : string) : Panes.pane =
   let s = try Files.read r file with Not_found -> "" in
   let t : Texts.t =
     if Markdown.is_doc file then Markdown.read s else Texts.create s in
   let p = Panes.open_text file t Panes.Left in
   if String.ends_with ".ml" file then begin
-    p.body.ocaml <- true;
+    p.body.syntax <- Some Syntax.styles;
+    Ide.watch p.body file;
     Texts.insert p.toolbar.text (String.length file) " | Edit.load"
-  end
+  end;
+  p
+
+let view (r : Cap.read) (file : string) : unit = ignore (opened r file)
 @
 
 <<function [[Edit.save]]>>=
@@ -13447,6 +13514,7 @@ let keyed_ : UI.element option ref = ref None
 @
 
 \section{The loop}
+\label{sec:desktop-loop}
 
 <<function [[Desktop.loop]]>>=
 (* [loop before due]: the events handled from now on, before the
@@ -13463,7 +13531,7 @@ let keyed_ : UI.element option ref = ref None
 let rec loop (before : int) (due : int) : unit =
   let wait =
     match Panes.live () with
-    | [] when Thread.count () = 1 -> 0
+    | [] when Thread.count () = 1 && not (Ide.due ()) -> 0
     | _ -> max 1 (min period (due - Clock.millis caps.clock))
   in
   match Input.wait caps.input wait with
@@ -13500,7 +13568,7 @@ was just pressed.
 The parameter [[due]] is for the games and the clocks, which want to be called 20 times per second, even if the user does nothing. We call this a {tick}. The next tick is computed from the date when the previous one should have arrived, and not from the current time. Otherwise each small delay would be added to the others, and a game
 would be slower than it should be.
 
-If no pane wants ticks and there is no other thread, the loop waits without limit. The machine then uses no processor at all.
+If no pane wants ticks, there is no other thread, and no module waits for its analysis (Chapter~\ref{chap:ide}), the loop waits without limit. The machine then uses no processor at all.
 
 <<constant [[Desktop.period]]>>=
 (* The time between two ticks, in ms: 20 frames a second for a game. *)
@@ -13516,11 +13584,15 @@ let rest : int = 10
 @
 
 <<function [[Desktop.ticked]]>>=
-(* A period passed: the applications and the elements told. *)
+(* A period passed: the applications and the elements told, and the
+ * modules that stayed the same analysed (Ide). *)
 let ticked () : unit =
   Panes.live () |> List.iter (fun (p : Panes.pane) ->
     (match p.app with Some app -> tell p app UI.Tick | None -> ());
     Texts.elements p.body.text |> List.iter (fun e -> tell p e UI.Tick)
+  );
+  Ide.tick () |> List.iter (fun (v : TextView.t) ->
+    match Panes.of_view v with Some p -> touch p | None -> ()
   )
 @
 
@@ -14037,13 +14109,31 @@ were making:
 <<function [[Desktop.edit_menu]]>>=
 (* The right button's menu on the text of v, in p, at at. Run is first,
  * under the mouse, so that a right click runs the phrase as the middle
- * button does, for a mouse that has none. *)
+ * button does, for a mouse that has none. A module has two more items,
+ * the type and the definition of the name clicked (Ide). *)
 let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
     : (string * (unit -> unit)) list =
   let edit (f : TextView.t -> unit) () : unit = typing_ := None; f v in
   [ ("Run", (fun () -> run p v at)); ("Cut", edit Edit.cut);
     ("Copy", edit Edit.copy); ("Paste", edit Edit.paste);
     ("Undo", edit Edit.undo) ]
+  @ (match v.syntax with
+     | Some _ ->
+         [ ("Type", (fun () -> say (Ide.type_of v at)));
+           ("Definition", (fun () -> go_to v at)) ]
+     | None -> [])
+@
+
+The items Type and Definition are those of the IDE (Chapter~\ref{chap:ide}). The type is written at the end of the Log, as the value of a phrase is:
+
+<<function [[Desktop.say]]>>=
+(* [say s]: s at the end of the Log, and on the console. *)
+let say (s : string) : unit =
+  print_endline s;
+  Texts.insert log (Texts.length log) (s ^ "\n");
+  match !log_pane_ with
+  | Some l -> TextView.reveal l.body (Texts.length log); touch l
+  | None -> ()
 @
 
 Nothing is drawn by these actions: when the button is let go, [[menu_moved]] draws all the panes again ([<Panes.repaint()>]), since the menu was over them.
@@ -15931,7 +16021,7 @@ There are no pictures, no tables with columns, no forms, and no JavaScript. Many
 \label{part:applications}
 
 This part presents the programs for which one uses a computer: a shell, a version
-control system, small tools, an office suite, and games. They show what the previous
+control system, an IDE, small tools, an office suite, and games. They show what the previous
 parts were good for, because most of the work is already done there. This is why these programs are so
 short, and why they can be read in any order.
 
@@ -15943,9 +16033,9 @@ short, and why they can be read in any order.
 
 Any phrase of u-ML can be executed in \uix, so in theory a shell is not necessary. But compare these two lines:
 \begin{vdiagram}
-   List.length (Utils.grep "let" (Utils.cat env.read "micro/ui/Edit.ml"))
+   List.length (Utils.grep "let" (Utils.cat env.read "micro/editor/Edit.ml"))
 
-   cat micro/ui/Edit.ml | grep let | List.length
+   cat micro/editor/Edit.ml | grep let | List.length
 \end{vdiagram}
 
 They do the same thing. The first one is exact, and the second one is pleasant to type. In this chapter I will present a {shell} that translates the second form to the first one, and the commands that one uses with it.
@@ -16495,6 +16585,451 @@ Here is an example of session. Each line is a phrase to click on, or to type in 
 
 The history is a line. There are no {branches}, and thus nothing to {merge}, which is the most difficult part of the real tools. One cannot see which lines changed either. This program is for one person and one
 machine.
+
+%******************************************************************************
+\chapter{An IDE}
+%******************************************************************************
+\label{chap:ide}
+%files: editor/Ide.ml, and the notes of compiler/Parser.ml
+
+An editor for programmers colours the words of a program, says the type of a name, and jumps to its definition. Today this is the work of a {language server}, a
+separate program that the editor talks to by a protocol, LSP~\cite{lsp}. For \ocaml, this server has its own copy of the parser and the type checker, reads the
+compiled interfaces of the other modules from the disk, and keeps all this up to date while the user types. It has tens of thousands of lines.
+
+In \uix, all this is already there. The compiler is in the same address space as the editor, and the toplevel has the types of every module loaded
+(Chapter~\ref{chap:toplevel}). In this chapter I will present an IDE of less than 400 lines that uses them: the names of a module coloured by what they are, and
+two items in the menu of the right button, Type and Definition.
+
+\section{Overview}
+
+[[Syntax]] colours a program from its characters (Section~\ref{sec:syntax}). It sees that [[v]] is a name, but not whether it is a parameter, a local, or a function of
+another module. The parser knows it, with a little help: the names bound around each name it reads. The work is divided as follows:
+\begin{vdiagram}
+   a key typed              the text changes       Syntax's colours, at once
+       |
+   6 ticks later, the text the same (0.3 s)
+       |
+   Ide.tick                 Desktop.ticked asks for it
+       |
+   Command.notes            the toplevel, which has the compiler
+       |  Parser.notes       each name: its role, where it is bound
+       |  Types.check_module the first error, against the other modules
+       v
+   Ide.analyse              the roles laid over Syntax's colours
+
+   the right button         Type        Ide.type_of     the Log
+                            Definition  Ide.definition  a caret, a pane
+\end{vdiagram}
+
+The analysis is not made at each key. Parsing and checking Desktop.ml costs about 12 million instructions, about a tenth of a second on the machine. This would
+be too long between two keys, but it is nothing when the user stops typing. The text keeps the colours of [[Syntax]] meanwhile, and they are almost the same.
+
+\section{The notes of the parser}
+
+A name has a {role}:
+
+<<type [[Parser.role]]>>=
+(* What a name is, for the editor (Ide): a definition of the module, a
+ * parameter, a local, a field, a type, or a global, bound in no scope
+ * around it. *)
+type role = Defined | Param | Local | Field | Type | Global
+@
+
+The parser's state has four more fields (Section~\ref{sec:parser-state}). The notes are a list of tokens, the position of the token in the array of tokens, so that
+the parsing functions do not need to compute a place in the text:
+
+<<[[Parser.state]] fields for the editor>>=
+(* what the editor wants (notes()), when noting: each name read, its
+ * role, and the token where it is bound, -1 for a global; the names
+ * bound around the one read, the role that a pattern's names take *)
+noting : bool;
+mutable notes : (int * role * int) list;
+mutable scope : (string * role * int) list;
+mutable binder : role;
+@
+
+The field [[noting]] is false when the compiler parses a module to compile it. The notes are then not made, and the compiler is as fast as before.
+
+A {scope} is the list of the names that are bound where the parser is: the parameters of the functions around, the locals of the [[let]]s, the variables of the
+patterns. When a name is used, the first one of the same name in this list is the one it means, as in the type checker. A name that is not in the list is a
+global, of this module or of another one:
+
+<<functions [[Parser]] notes for the editor>>=
+(* [note st r at]: the name just read noted, its role r, bound at the
+ * token at; a definition is bound to itself. *)
+let note (st : state) (r : role) (at : int) : unit =
+  if st.noting then st.notes <- (st.p - 1, r, at) :: st.notes
+
+(* [bind_at st x r i]: the name x of the token i bound, as an r. *)
+let bind_at (st : state) (x : string) (r : role) (i : int) : unit =
+  if st.noting then begin
+    st.notes <- (i, r, i) :: st.notes;
+    st.scope <- (x, r, i) :: st.scope
+  end
+
+(* [bind st x r]: the name x just read bound. *)
+let bind (st : state) (x : string) (r : role) : unit =
+  bind_at st x r (st.p - 1)
+
+let rec bound (x : string) (l : (string * role * int) list) : role * int =
+  match l with
+  | [] -> (Global, -1)
+  | (y, r, at) :: rest -> if y = x then (r, at) else bound x rest
+
+(* [use st x]: the name x just read, in an expression. *)
+let use (st : state) (x : string) : unit =
+  if st.noting then
+    let r, at = bound x st.scope in
+    note st r at
+
+(* [scoped st f]: f's value, the names that f bound forgotten after. *)
+let scoped (st : state) (f : unit -> 'a) : 'a =
+  let s = st.scope in
+  let x = f () in
+  st.scope <- s;
+  x
+@
+
+These functions are called from the parsing functions of Chapter~\ref{chap:parsing}: [<Parser.patom()>] binds the variables of a pattern, [<Parser.atom()>] uses a
+name, [[scoped]] is around a [[fun]], a [[for]], a case of a [[match]], and the body of a [[let]]. The role of a pattern's names depends on where the pattern is.
+In [[fun_params]] they are parameters, in a [[let]] or a case they are locals. Rather than give this role to every function that parses a pattern, the state
+remembers it, in [[binder]].
+
+The editor wants to colour a module that does not parse yet, while the user writes it. The parser of the compiler stops at the first error. This one parses the
+items one by one, and after an error it skips to the next keyword that starts a line, as each item of \uix does:
+
+<<function [[Parser.notes]]>>=
+(* [notes file text]: the state, whose notes are text's names for the
+ * editor (Ide), the items, and the first error, "" if none. An item
+ * that does not parse is skipped, up to the next one: a keyword that
+ * starts a line, as each item of u-IX does. *)
+let notes (file : string) (text : string)
+    : state * Tree.item list * string =
+  let st = create file text true in
+  let starts_item () : bool =
+    match peek st with
+    | Lexer.Eof -> true
+    | Lexer.Kw k when List.mem k [ "let"; "type"; "exception"; "external" ] ->
+        let at = st.toks.(st.p).tend - String.length k in
+        at = 0 || text.[at - 1] = '\n'
+    | _ -> false
+  in
+  let items = ref [] and error = ref "" in
+  while peek st <> Lexer.Eof do
+    try items := item st :: !items
+    with Lexer.Error (_, n, msg) ->
+      if !error = "" then error := string_of_int n ^ ": " ^ msg;
+      advance st;
+      while not (starts_item ()) do advance st done
+  done;
+  (st, List.rev !items, !error)
+@
+
+\section{Through the toplevel}
+
+A loaded module cannot call the parser: the compiler is in the image, and its modules are not visible to the others (Section~\ref{sec:toplevel-how}). So the
+toplevel gives one more function. It type-checks the module against the types of the other modules loaded, without its own old ones ([<Types.without()>]),
+since the module may have changed. It also translates the tokens into places in the text, which is all the editor needs:
+
+<<function [[Toplevel.notes]]>>=
+(* [notes t file text]: the names of text, for the editor (Ide): each
+ * one's start, length, role (Parser.role#, as a letter) and the start
+ * of the name it is bound to, -1 for a global; then the first error,
+ * the parser's or the type checker's, which checks the module against
+ * the others loaded, "" if none. *)
+let notes (t : t) (file : string) (text : string)
+    : (int * int * char * int) list * string =
+  try
+    let st, items, error = Parser.notes file text in
+    let m = Sources.module_name file in
+    let error =
+      if error <> "" then error
+      else
+        try
+          ignore (Types.check_module (Types.without t.load.types m) file m
+                    items);
+          ""
+        with Lexer.Error (_, n, msg) -> string_of_int n ^ ": " ^ msg
+    in
+    let size (i : int) : int = String.length (Lexer.show st.toks.(i).tok) in
+    let start (i : int) : int =
+      if i < 0 then -1 else st.toks.(i).tend - size i in
+    let letter (r : Parser.role) : char =
+      match r with
+      | Parser.Defined -> 'd' | Parser.Param -> 'p' | Parser.Local -> 'l'
+      | Parser.Field -> 'f' | Parser.Type -> 't' | Parser.Global -> 'g'
+    in
+    ( List.map (fun ((i, r, at) : int * Parser.role * int) ->
+          (start i, size i, letter r, start at)) (List.rev st.notes),
+      error )
+  with
+  | Lexer.Error (_, n, msg) -> ([], string_of_int n ^ ": " ^ msg)
+  | e -> ([], raised e)
+@
+
+<<function [[Command.notes]]>>=
+(* [notes file text]: text's names, where each is bound, and its first
+ * error (Toplevel.notes). *)
+let notes (file : string) (text : string)
+    : (int * int * char * int) list * string =
+  let _, _, _, _, _, f = toplevel () in
+  Trap.limited (fun () -> f file text)
+@
+
+The function runs under [<Trap.limited()>], as the other commands, so that a bug of the parser on a strange text does not stop the desktop.
+
+\section{Watching the texts}
+
+[<Edit.opened()>] asks the IDE to watch each pane of a module. For each one, it keeps the text that it saw last, and for how many ticks it stayed the same:
+
+<<type [[Ide.watched]]>>=
+(* A module's view, and what its text was when last looked at: for how
+ * many ticks it stayed so, then its names (Command.notes) and error. *)
+type watched = {
+  view : TextView.t;
+  file : string;
+  mutable seen : string;
+  mutable quiet : int;
+  mutable notes : (int * int * char * int) list;
+  mutable error : string;
+}
+@
+<<variables [[Ide]]>>=
+let watched_ : watched list ref = ref []
+
+(* The ticks that a text stays the same before its analysis: 0.3 s. *)
+let quiet : int = 6
+@
+<<function [[Ide.watch]]>>=
+(* [watch v file]: the view v of the module file analysed from now on. *)
+let watch (v : TextView.t) (file : string) : unit =
+  watched_ :=
+    { view = v; file; seen = ""; quiet = 0; notes = []; error = "" }
+    :: !watched_
+@
+
+At each tick, a text that changed starts to count again, and a text that stayed the same for six ticks is analysed once. A pane that was closed is forgotten:
+
+<<function [[Ide.tick]]>>=
+(* [tick ()]: each text that stayed the same for long enough analysed;
+ * the views whose colors changed. *)
+let tick () : TextView.t list =
+  watched_ := List.filter (fun w -> Panes.of_view w.view <> None) !watched_;
+  !watched_
+  |> List.filter (fun (w : watched) ->
+         if w.view.text.s != w.seen then begin
+           w.seen <- w.view.text.s;
+           w.quiet <- 0;
+           false
+         end
+         else if w.quiet >= quiet then false
+         else begin
+           w.quiet <- w.quiet + 1;
+           w.quiet = quiet && (analyse w; true)
+         end)
+  |> List.map (fun (w : watched) -> w.view)
+@
+
+The desktop waits without limit when no pane wants the ticks (Section~\ref{sec:desktop-loop}). But then the text would never be analysed. So the loop asks
+[[due]] too:
+
+<<function [[Ide.due]]>>=
+(* Whether a text waits for its analysis, so that the desktop gives
+ * the time (Desktop.loop). *)
+let due () : bool = List.exists (fun w -> w.quiet < quiet) !watched_
+@
+
+\section{The colours}
+
+The analysis takes the colours of [[Syntax]], the ones the view had, and puts the role's colour over each name that has one. A global keeps the colour of
+[[Syntax]]: there are too many of them, and a text where everything has a colour is not easier to read. The colours are given to the view as if [[Syntax]]
+had computed them ([<TextView.styles()>]), so the drawing does not change:
+
+<<function [[Ide.style]]>>=
+(* The style of a name's role (Parser.role#), when it has its own. *)
+let style (r : char) : Texts.style option =
+  match r with
+  | 'p' -> Some Texts.Param
+  | 'l' -> Some Texts.Local
+  | 't' -> Some Texts.Type
+  | 'f' -> Some Texts.Field
+  | 'd' -> Some Texts.Defined
+  | _ -> None
+@
+<<function [[Ide.analyse]]>>=
+(* [analyse w]: its text's names and error, and the view's styles,
+ * Syntax's with the names' laid over, but on a module's part, kept
+ * while the text is the same (TextView.styles). *)
+let analyse (w : watched) : unit =
+  w.seen <- w.view.text.s;
+  w.quiet <- quiet;
+  let notes, error = Command.notes w.file w.seen in
+  w.notes <- notes;
+  w.error <- error;
+  let out = Bytes.of_string (TextView.styles w.view) in
+  notes |> List.iter (fun ((a, n, r, _) : int * int * char * int) ->
+    match style r with
+    | Some l ->
+        let b = dot w.seen a n (a + n) in
+        Bytes.fill out b (a + n - b) (Texts.style_byte l)
+    | None -> ()
+  );
+  w.view.colored <- (w.seen, Bytes.to_string out)
+@
+
+A name with a module, like [[TextView.t]], is one token. Only its last part takes the colour, since the module's keeps the colour of a module:
+
+<<function [[Ide.dot]]>>=
+(* Where the last part of the name at a, n long, starts in s: after
+ * the module's, Texts in Texts.t. *)
+let rec dot (s : string) (a : int) (n : int) (i : int) : int =
+  if i <= a then a
+  else if s.[i - 1] = '.' then i
+  else dot s a n (i - 1)
+@
+
+\section{Type and Definition}
+
+The two items of the menu need the name under the mouse. If the text changed since the last analysis, it is made now. The user is waiting, but only once:
+
+<<function [[Ide.name_at]]>>=
+(* The view's analysis, made now if its text changed since, and the
+ * name at i in it: start, length, role, and where it is bound. *)
+let name_at (v : TextView.t) (i : int)
+    : (watched * (int * int * char * int)) option =
+  match List.filter (fun w -> w.view == v) !watched_ with
+  | [] -> None
+  | w :: _ -> (
+      if w.seen != v.text.s || w.quiet < quiet then analyse w;
+      match
+        List.filter (fun ((a, n, _, _) : int * int * char * int) ->
+            i >= a && i < a + n) w.notes
+      with
+      | x :: _ -> Some (w, x)
+      | [] -> None)
+@
+
+For a global, the toplevel already knows its type: it is what it prints for the completion of the shell ([<Command.names()>]). For a parameter or a local, it
+does not, since the type checker forgets the types of the locals once a function is checked. So the IDE says where the name is bound:
+
+<<function [[Ide.split]]>>=
+(* [split w name]: the module and the value of a global name: List.map,
+ * or a name of w's own module. *)
+let split (w : watched) (name : string) : string * string =
+  match String.split_on_char '.' name with
+  | [ x ] ->
+      let base = List.nth (List.rev (String.split_on_char '/' w.file)) 0 in
+      (String.sub base 0 (String.length base - 3), x)
+  | parts ->
+      let x = List.nth (List.rev parts) 0 in
+      (String.sub name 0 (String.length name - String.length x - 1), x)
+@
+<<function [[Ide.type_of]]>>=
+(* [type_of v i]: the name at i, and its type as the toplevel prints it
+ * when it is a global value; for a parameter or a local, where it is
+ * bound; a type is said to be one. *)
+let type_of (v : TextView.t) (i : int) : string =
+  match name_at v i with
+  | None -> "no name there"
+  | Some (w, (a, n, r, at)) -> (
+      let name = String.sub w.seen a n in
+      match r with
+      | 'p' | 'l' ->
+          let line = List.length (String.split_on_char '\n'
+                                    (String.sub w.seen 0 at)) in
+          name ^ ": " ^ (if r = 'p' then "a parameter" else "a local")
+          ^ ", bound line " ^ string_of_int line
+      | 't' -> name ^ ": a type"
+      | _ -> (
+          let m, x = split w name in
+          match List.assoc_opt x (Command.names (m ^ ".")) with
+          | Some t -> m ^ "." ^ x ^ " : " ^ t
+          | None -> name ^ ": no type known"))
+@
+
+The definition of a local or a parameter is in the notes, where it is bound. For a global, the IDE looks for its module's file, and analyses it too. A definition
+is a note bound to itself: for a value, the note of its name with the role [[Defined]], and for a type or a field, the one where the type definition names it:
+
+<<function [[Ide.file_of]]>>=
+(* The file of the module m on the disk, "" if none. *)
+let file_of (r : Cap.read) (m : string) : string =
+  match
+    List.filter (fun f -> f = m ^ ".ml" || String.ends_with ("/" ^ m ^ ".ml") f)
+      (Files.list r)
+  with
+  | f :: _ -> f
+  | [] -> ""
+@
+<<function [[Ide.definition]]>>=
+(* [definition r v i]: where the name at i is defined, its file and the
+ * place there, "" for v's own text; None when it is not known. A global
+ * is looked for among the definitions of its module's file, a value's,
+ * a type's or a field's as the name is: a name bound to itself. *)
+let definition (r : Cap.read) (v : TextView.t) (i : int)
+    : (string * int) option =
+  match name_at v i with
+  | None -> None
+  | Some (_, (_, _, _, at)) when at >= 0 -> Some ("", at)
+  | Some (w, (a, n, kind, _)) ->
+      let m, x = split w (String.sub w.seen a n) in
+      let own = fst (split w "x") = m in
+      let file = if own then w.file else file_of r m in
+      if file = "" then None
+      else
+        let text = if own then w.seen else Files.read r file in
+        let notes = if own then w.notes else fst (Command.notes file text) in
+        let role = if kind = 't' || kind = 'f' then kind else 'd' in
+        let defines ((b, k, r, at) : int * int * char * int) : bool =
+          r = role && at = b && String.sub text b k = x in
+        match List.filter defines notes with
+        | (b, _, _, _) :: _ -> Some ((if own then "" else file), b)
+        | [] -> None
+@
+
+The desktop does the rest. When the definition is in another file, it shows it in the pane of this file, or opens a new one with [<Edit.opened()>], as a click on [[Edit.view]] would do:
+
+<<function [[Desktop.go_to]]>>=
+(* [go_to v at]: the caret where the name at at in v is defined, in the
+ * pane of its module, opened when it is another's that no pane shows
+ * (Ide.definition). *)
+let go_to (v : TextView.t) (at : int) : unit =
+  match Ide.definition caps.read v at with
+  | None -> say "no definition known"
+  | Some (file, i) -> (
+      let w =
+        match Panes.named file with
+        | _ when file = "" -> v
+        | Some q -> q.body
+        | None -> (Edit.opened caps.read file).body
+      in
+      match Panes.of_view w with
+      | Some p ->
+          give_keys p w None;
+          move_caret w i;
+          if i < w.org then w.org <- fst (Texts.line w.text i);
+          TextView.reveal w i;
+          touch p
+      | None -> ())
+@
+
+<<function [[Panes.named]]>>=
+(* A pane of the file name, if one is open. *)
+let named (name : string) : pane option =
+  match List.filter (fun p -> p.name = name) !panes_ with
+  | p :: _ -> Some p
+  | [] -> None
+@
+
+The definition can be above what the pane shows, and [<TextView.reveal()>] only scrolls down, so [[go_to]] first moves the origin up when it must.
+
+This is the advantage of a system where the pieces are small and work together. An editor for programmers usually has its own tabs, its own list of the open
+files, and its own way to show a type. Here a definition is shown in a pane like any other, and a type is printed in the Log, like the value of a phrase.
+
+\section{What is missing}
+
+A language server does more. The type of a local is not known, because the type checker keeps only the types of the globals. The error found by the analysis is
+kept but not shown in the text. There is no list of the places where a name is used, no renaming, and no completion in the editor. The first two would be easy:
+the notes already say where each name is bound, so its uses are the notes that point to the same place.
 
 %******************************************************************************
 \chapter{Small Applications}

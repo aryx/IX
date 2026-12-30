@@ -13537,7 +13537,9 @@ The middle button has the same role as in Oberon: it executes. The two others do
 a text is copied or deleted by pressing a second button while the first one is held, an {interclick}. On the trackpad of a laptop, where the middle and the right
 buttons are a click with a key held, two buttons at once are not possible. So \uix does what today's systems do. The left button places the caret, and selects when
 it is held and moved. The right button shows a menu, as in rio, with the actions of an editor: Cut, Copy, Paste, Undo, and Run, which is the middle button again for
-the trackpad.
+the trackpad. Figure~\ref{fig:menu} shows this menu over a word just selected, its item Copy under the mouse.
+
+\pane{edit}{0 600 300 768}{The menu of the right button, held over a selection.}{fig:menu}
 
 There is still one selection that matters more than the others, the last one ([<TextView.selection>]), on which the commands clicked with the middle button work. A
 click of the left button makes an empty one where the caret goes, which is where [<Edit.insert()>] puts its element.

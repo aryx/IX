@@ -27,7 +27,8 @@
 # edit types in a new file, then selects by the left button held, types
 # over a selection, and cuts, pastes, undoes, copies and runs by the
 # right button's menu; Edit.save, after the paste and at the end, says
-# how long the file is.
+# how long the file is. It ends with the menu held over a selection,
+# the book's figure of it.
 # examples has the four of examples/ in panes, a word typed to Echo and
 # Counter's button clicked three times.
 # shapes and views are two programs without the desktop, figures of the

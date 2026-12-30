@@ -14,7 +14,7 @@ The two earlier surveys are `docs/plans/done/plan_fundamentals.md`
 (m-IX) and `tiny/docs/plans/done/plan_tiny_fundamentals.md` (t-IX).
 
 **Status: under way (2026-12-24): gaps 1, 5, 6, 7 and 9 are fixed,
-and most of 8 (2026-12-26).** The survey was made by reading most of
+and most of 8 (2026-12-26), 10 and 11 (2026-12-30).** The survey was made by reading most of
 `micro/` and by running probes on u-IX's console.
 Each gap below says "run" when a probe showed it (the appendix has the
 probes) and "read" when it comes from the code alone. A gap that was
@@ -198,11 +198,18 @@ program, so what is lost is every text not saved.
     Fix: `Edit.cut`, `Edit.copy` and `Edit.paste` as commands, with the
     styles and the elements kept. Oberon also has mouse chords for them.
     About 25 lines.
+    Done (2026-12-30), another way: the left button held selects, and
+    the right button is a menu, as rio's, with Cut, Copy, Paste, Undo
+    and Run (Run for the trackpad, where the middle button is awkward).
+    Oberon's chords cannot be made on a trackpad. The test is the
+    screen's `edit` scenario.
 11. **No undo** (read). `Edit.ml` lists it as dropped. t-IX's survey put
     tiny-emacs' undo among its four fundamentals. It is cheap here: a
     text is an immutable string of characters, another of styles and a
     list of elements, so an undo keeps the three from before the edit.
     The memory it holds needs a bound. About 20 lines.
+    Done (2026-12-30): `Texts.mark` and `Texts.undo`, 20 states a
+    text; the keys typed since the last click are one step. No redo.
 12. **Unsaved text is thrown away without a question** (read).
     `Panes.close` closes the pane whatever its text, and so does the
     end of the window. m-IX fixed the same in mini-office.

@@ -11,12 +11,15 @@
  *     Edit.save env.disk          - : int = 1834
  *     Edit.load env               - : string list = ["main : unit -> unit"]
  *
+ * The right button's menu (Desktop) cuts, copies, pastes and undoes in
+ * the text clicked, by cut, copy, paste and undo below.
+ *
  * dropped:
  * Against t-IX's editors, emacs (TinyEditorScreen) and ed
- * (TinyEditorLine): Emacs's keys, the kill and the yank, undo, the
- * search, macros and M-x; and sam's language of commands. A text is
- * typed in where the caret is, moved in with the arrows and the mouse,
- * and changed by a command clicked.
+ * (TinyEditorLine): Emacs's keys, the kill ring (one text is kept, the
+ * last cut or copied), redo, the search, macros and M-x; and sam's
+ * language of commands. A text is typed in where the caret is, moved
+ * in with the arrows and the mouse, and changed by a command clicked.
  *)
 
 (*****************************************************************************)
@@ -56,6 +59,7 @@ let selected (who : string) : TextView.t =
 let style (l : Texts.style) : unit =
   let v = selected "Edit.style" in
   let a, z = v.sel in
+  Texts.mark v.text;
   Texts.set_styles v.text [ (a, z, l) ]
 (*e: function [[Edit.style]] *)
 
@@ -66,8 +70,68 @@ let style (l : Texts.style) : unit =
 let insert (phrase : string) : unit =
   let v = selected "Edit.insert" in
   let e : UI.element = Command.value phrase "UI.element" in
+  Texts.mark v.text;
   Texts.insert_element v.text (fst v.sel) phrase e
 (*e: function [[Edit.insert]] *)
+
+(*****************************************************************************)
+(* Cut, copy, paste and undo *)
+(*****************************************************************************)
+
+(*s: constant [[Edit.snarf_]] *)
+(* The text cut or copied last, its styles and elements with it: Plan
+ * 9's snarf. *)
+let snarf_ : Texts.t ref = ref (Texts.create "")
+(*e: constant [[Edit.snarf_]] *)
+
+(*s: function [[Edit.copy]] *)
+(* [copy v]: v's selection kept, when it is not empty. *)
+let copy (v : TextView.t) : unit =
+  let a, z = v.sel in
+  if a < z then snarf_ := Texts.copy v.text a z
+(*e: function [[Edit.copy]] *)
+
+(*s: function [[Edit.place]] *)
+(* v's caret, and its empty selection, at i. *)
+let place (v : TextView.t) (i : int) : unit =
+  v.sel <- (i, i);
+  if v.caret >= 0 then v.caret <- i
+(*e: function [[Edit.place]] *)
+
+(*s: function [[Edit.cut]] *)
+(* [cut v]: v's selection kept, and taken out of its text. *)
+let cut (v : TextView.t) : unit =
+  let a, z = v.sel in
+  if a < z then begin
+    copy v;
+    Texts.mark v.text;
+    Texts.delete v.text a z;
+    place v a
+  end
+(*e: function [[Edit.cut]] *)
+
+(*s: function [[Edit.paste]] *)
+(* [paste v]: what was kept put in place of v's selection, or where it
+ * is when empty. An element cannot be in two places, since it has a
+ * state of its own: each is made again by its phrase, as when a page is
+ * read (Markdown), and is the same one when that fails. *)
+let paste (v : TextView.t) : unit =
+  let u = !snarf_ in
+  let again ((p, e) : string * UI.element) : string * UI.element =
+    try (p, UI.guard (Command.value p "UI.element")) with _ -> (p, e) in
+  let a, z = v.sel in
+  Texts.mark v.text;
+  Texts.delete v.text a z;
+  Texts.paste v.text a { u with elements = List.map again u.elements };
+  place v (a + Texts.length u)
+(*e: function [[Edit.paste]] *)
+
+(*s: function [[Edit.undo]] *)
+(* [undo v]: v's text as before its last edit. *)
+let undo (v : TextView.t) : unit =
+  if Texts.undo v.text then
+    place v (min (fst v.sel) (Texts.length v.text))
+(*e: function [[Edit.undo]] *)
 
 (*****************************************************************************)
 (* The current pane *)

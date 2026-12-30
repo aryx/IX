@@ -5,16 +5,25 @@
  * The desktop, which is the system's loop, as Oberon's: the screen made
  * of the Launcher and the Log panes, then each event of the keys and
  * the mouse handled, and the screen drawn again, until the input ends.
- * The mouse's buttons are Oberon's:
+ * The mouse's middle button is Oberon's, the left and the right are
+ * today's:
  *
- *     left      the caret there, and the keys typed go there
+ *     left      the caret there, and the keys typed go there; held, a
+ *               selection from there to where it is let go, which the
+ *               keys typed replace
  *     middle    the phrase there run by the toplevel, its value in the
  *               log: the selection if the click is in it, else the
  *               text between the nearest '\n' or '|' (a toolbar's
  *               commands are set off by '|', and so are the Launcher's
  *               columns)
- *     right     a selection, from where it is pressed to where it is
- *               let go
+ *     right     a menu, held as rio's: on a text, Cut, Copy, Paste,
+ *               Undo and Run, the caret moved there first when the
+ *               click is not in the selection; elsewhere, the system's
+ *               menu (the panes to open)
+ *
+ * Run is the middle button's, for a trackpad, where it is awkward.
+ * Undo takes back the last edit of the text: the keys typed since the
+ * last click, or one Cut, Paste or command.
  *
  * On a Mac's trackpad, tiny-machine-window makes an Option-click the
  * middle button and a Command-click the right one, as plan9port does.
@@ -56,10 +65,14 @@ let launcher : Texts.t =
 (*e: constants [[Desktop]] texts of the system *)
 
 (*s: variables [[Desktop]] focus *)
-(* The view the keys go to, and its pane; where the right button
- * was pressed. *)
+(* The view the keys go to, and its pane; the view where the left
+ * button was pressed on the text, and where, the selection's start;
+ * the text the keys typed in since the last click, which a mark of it
+ * (Texts.mark) came before, so that an undo takes them back together. *)
 let focus_ : (Panes.pane * TextView.t) option ref = ref None
+let selecting_ : TextView.t option ref = ref None
 let anchor_ : int ref = ref 0
+let typing_ : Texts.t option ref = ref None
 
 (* The element clicked last, in the focus's view: it takes the keys. *)
 let keyed_ : UI.element option ref = ref None
@@ -137,26 +150,33 @@ let open_log () : unit =
 (*e: functions [[Desktop]] Launcher and Log *)
 
 (*s: variables [[Desktop]] menu *)
-(* The background's menu, as rio's: shown while the right button is held
- * where no pane is, the item under the mouse selected, run when the
- * button is let go. So that closing every pane leaves a way back. *)
-let items : (string * (unit -> unit)) list =
+(* The menus, as rio's: shown while the right button is held, the item
+ * under the mouse selected, run when the button is let go. The system's
+ * is where no pane is, so that closing every pane leaves a way back;
+ * menu_ is the one shown. *)
+let system : (string * (unit -> unit)) list =
   [ ("Launcher", open_launcher); ("Log", open_log);
     ("Shell", (fun () -> Shell.view caps.read));
     ("Help", (fun () -> Edit.view caps.read "micro/system/Help.md"));
     ("Notes", (fun () -> Edit.view caps.read "notes")) ]
 
-let popup : TextView.t =
-  TextView.create (Texts.create (String.concat "\n" (List.map fst items)))
-    Graphics.paper
-
+let popup : TextView.t = TextView.create (Texts.create "") Graphics.paper
+let menu_ : (string * (unit -> unit)) list ref = ref []
 let shown_ : bool ref = ref false
 (*e: variables [[Desktop]] menu *)
 
 (*s: function [[Desktop.show_menu]] *)
-let show_menu (x : int) (y : int) : unit =
+let show_menu (items : (string * (unit -> unit)) list) (x : int) (y : int)
+    : unit =
+  menu_ := items;
+  Texts.replace popup.text
+    (Texts.create (String.concat "\n" (List.map fst items)));
   (* the longest name, and its '\n', which has a cell too *)
-  let w = (9 * Font.width) + 8 and h = (List.length items * Font.height) + 8 in
+  let wider (n : int) ((s, _) : string * (unit -> unit)) : int =
+    max n (String.length s) in
+  let longest = List.fold_left wider 0 items in
+  let w = ((longest + 1) * Font.width) + 8
+  and h = (List.length items * Font.height) + 8 in
   let x = min x (screen.width - w) and y = min y (screen.height - h) in
   popup.rect <- { left = x; top = y; right = x + w; bottom = y + h };
   popup.sel <- (0, 0);
@@ -175,7 +195,7 @@ let menu_moved (x : int) (y : int) (buttons : int) : unit =
     shown_ := false;
     Panes.repaint ();
     let a, z = popup.sel in
-    if a < z then List.assoc (Texts.sub popup.text a z) items ()
+    if a < z then List.assoc (Texts.sub popup.text a z) !menu_ ()
   end
 (*e: function [[Desktop.menu_moved]] *)
 
@@ -203,10 +223,14 @@ let flipped_ : bool ref = ref false
 (* [move_caret v i]: v's caret moved to i, -1 for none. opti: its bar
  * alone is drawn, not its pane, which makes an arrow or a click 20
  * times faster. A closed pane's view is no longer on the screen:
- * nothing to draw. *)
+ * nothing to draw. A caret at i is also an empty selection there, and
+ * the pane is drawn again when its view had a selection to take away. *)
 let move_caret (v : TextView.t) (i : int) : unit =
+  let shown = fst v.sel < snd v.sel in
   v.caret <- i;
+  if i >= 0 then v.sel <- (i, i);
   match Panes.of_view v with
+  | Some p when shown && i >= 0 -> touch p
   | Some _ ->
       TextView.hide_caret screen v;
       TextView.show_caret screen v;
@@ -239,6 +263,7 @@ let opened (before : Panes.pane option) : bool =
           give_keys w w.body None;
           touch w;
           w.body.caret <- Texts.length w.body.text;
+          w.body.sel <- (w.body.caret, w.body.caret);
           true)
   | _ -> false
 (*e: function [[Desktop.opened]] *)
@@ -303,6 +328,7 @@ let enter (p : Panes.pane) (v : TextView.t) : unit =
       let s, e = Texts.line v.text v.caret in
       Texts.insert v.text e (answer (Texts.sub v.text s e));
       v.caret <- Texts.length v.text;
+      v.sel <- (v.caret, v.caret);
       TextView.reveal v v.caret
   | None -> ()
 (*e: function [[Desktop.enter]] *)
@@ -310,7 +336,8 @@ let enter (p : Panes.pane) (v : TextView.t) : unit =
 (*s: function [[Desktop.typed]] *)
 (* The key c to the focus: to its application or element, which take
  * every key, else to its text, where the arrows move the caret, or
- * scroll when there is none. *)
+ * scroll when there is none, and the other keys replace the selection
+ * if any. *)
 let typed (c : char) : unit =
   match !focus_ with
   | None -> ()
@@ -328,22 +355,37 @@ let typed (c : char) : unit =
       | None, None, Some a ->
           (* the pane drawn again only when it scrolled (move_caret) *)
           let org = v.org in
+          typing_ := None;
           move_caret v (arrow v.text v.caret a);
           if v.caret < v.org then TextView.scroll v (-1)
           else TextView.reveal v v.caret;
           if v.org <> org then touch p
       | None, None, None when c = '\n' && at_end p v -> touch p; enter p v
-      | None, None, None when c = '\008' || c = '\127' ->
-          touch p;
-          if v.caret > 0 then begin
-            Texts.delete v.text (v.caret - 1) v.caret;
-            v.caret <- v.caret - 1
-          end
       | None, None, None ->
           touch p;
-          if Char.code c < 128 then begin
-            Texts.insert v.text v.caret (String.make 1 c);
-            v.caret <- v.caret + 1
+          let back = c = '\008' || c = '\127' in
+          if back || Char.code c < 128 then begin
+            let begun =
+              match !typing_ with Some t -> t == v.text | None -> false in
+            if not begun then begin
+              Texts.mark v.text;
+              typing_ := Some v.text
+            end;
+            (* the selection, else the character before, rubbed out *)
+            let a, z = v.sel in
+            if a < z then begin
+              Texts.delete v.text a z;
+              v.caret <- a
+            end
+            else if back && v.caret > 0 then begin
+              Texts.delete v.text (v.caret - 1) v.caret;
+              v.caret <- v.caret - 1
+            end;
+            if not back then begin
+              Texts.insert v.text v.caret (String.make 1 c);
+              v.caret <- v.caret + 1
+            end;
+            v.sel <- (v.caret, v.caret)
           end)
 (*e: function [[Desktop.typed]] *)
 
@@ -363,6 +405,16 @@ let released (c : char) : unit =
 (* The mouse *)
 (*****************************************************************************)
 
+(*s: function [[Desktop.edit_menu]] *)
+(* The right button's menu on the text of v, in p, at at. *)
+let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
+    : (string * (unit -> unit)) list =
+  let edit (f : TextView.t -> unit) () : unit = typing_ := None; f v in
+  [ ("Cut", edit Edit.cut); ("Copy", edit Edit.copy);
+    ("Paste", edit Edit.paste); ("Undo", edit Edit.undo);
+    ("Run", (fun () -> run p v at)) ]
+(*e: function [[Desktop.edit_menu]] *)
+
 (*s: function [[Desktop.clicked]] *)
 (* The mouse at x y with its buttons, before the ones of the event
  * before. opti: TextView.locate, a layout of the view, is called only by
@@ -375,7 +427,7 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
       let before = Panes.current () in
       menu_moved x y buttons;
       ignore (opened before)
-  | None -> if pressed Input.right then show_menu x y
+  | None -> if pressed Input.right then show_menu system x y
   | Some (p, v) when pressed Input.wheel_up || pressed Input.wheel_down ->
       (* as Plan 9's buttons 8 and 16, by as many lines as the event has
        * steps *)
@@ -386,6 +438,8 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
   (*s: [[Desktop.clicked()]] cases, left button *)
   | Some (p, v) when pressed Input.left -> (
       Panes.set_current p;
+      typing_ := None;
+      selecting_ := None;
       match p.app with
       | Some app when v == p.body ->
           give_keys p v None; tell p app (UI.Press (v.rect, x, y))
@@ -394,10 +448,12 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
           | Some (e, r) ->
               give_keys p v (Some e); tell p e (UI.Press (r, x, y))
           | None ->
+              let i = TextView.locate v x y in
               give_keys p v None;
-              if fst v.sel < snd v.sel then touch p;
-              v.sel <- (0, 0);
-              move_caret v (TextView.locate v x y)))
+              move_caret v i;
+              TextView.selection := Some v;
+              selecting_ := Some v;
+              anchor_ := i))
   (*e: [[Desktop.clicked()]] cases, left button *)
   (*s: [[Desktop.clicked()]] cases, middle button *)
   | Some (p, v) when pressed Input.middle -> (
@@ -410,21 +466,38 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
        | None -> ());
       match !log_pane_ with Some l -> touch l | None -> ())
   (*e: [[Desktop.clicked()]] cases, middle button *)
-  (*s: [[Desktop.clicked()]] cases, selection and drag *)
-  | Some (p, v) when pressed Input.right ->
-      let i = TextView.locate v x y in
-      anchor_ := i;
-      TextView.selection := Some v;
-      v.sel <- (i, i);
-      touch p
-  | Some (p, v) when buttons land Input.right <> 0 ->
-      let i = TextView.locate v x y in
-      v.sel <- (min !anchor_ i, max !anchor_ i);
-      touch p
-  | Some (p, v) when buttons land Input.left <> 0 -> (
+  (*s: [[Desktop.clicked()]] cases, menu of the right button *)
+  | Some (p, v) when pressed Input.right -> (
+      typing_ := None;
       match p.app with
-      | Some app when v == p.body -> tell p app (UI.Drag (v.rect, x, y))
-      | _ -> (
+      | Some _ when v == p.body -> show_menu system x y
+      | _ ->
+          (* the menu acts where the click is, unless it is in the
+           * selection *)
+          let i = TextView.locate v x y in
+          let a, z = v.sel in
+          if not (a < z && i >= a && i < z) then begin
+            give_keys p v None;
+            move_caret v i
+          end;
+          TextView.selection := Some v;
+          show_menu (edit_menu p v i) x y)
+  (*e: [[Desktop.clicked()]] cases, menu of the right button *)
+  (*s: [[Desktop.clicked()]] cases, selection and drag *)
+  | Some (p, v) when buttons land Input.left <> 0 -> (
+      match (!selecting_, p.app) with
+      | Some w, _ ->
+          (* a selection, in the view where the left button was pressed *)
+          if w == v then begin
+            let i = TextView.locate v x y in
+            let sel = (min !anchor_ i, max !anchor_ i) in
+            if sel <> v.sel then touch p;
+            v.sel <- sel;
+            v.caret <- i
+          end
+      | None, Some app when v == p.body ->
+          tell p app (UI.Drag (v.rect, x, y))
+      | None, _ -> (
           match TextView.hit v x y with
           | Some (e, r) -> tell p e (UI.Drag (r, x, y))
           | None -> ()))

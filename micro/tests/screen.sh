@@ -24,6 +24,10 @@
 # waits to be shot by two guards, starts again, and shoots one.
 # cave plays the text adventure to its good end, by words typed and
 # phrases clicked; demos has Life and Mandelbrot at work, each in a pane.
+# edit types in a new file, then selects by the left button held, types
+# over a selection, and cuts, pastes, undoes, copies and runs by the
+# right button's menu; Edit.save, after the paste and at the end, says
+# how long the file is.
 # examples has the four of examples/ in panes, a word typed to Echo and
 # Counter's button clicked three times.
 # shapes and views are two programs without the desktop, figures of the
@@ -39,7 +43,7 @@ work
 LAUNCHER=micro/tests/screen/Launcher.txt
 boot_image $W/boot.img || exit 1
 status=0
-for x in ${*:-hello shapes views system apps doc web paint sheet chart music slides breakout platformer wolfenstein flat guards cave demos examples release word raise forever stop}; do
+for x in ${*:-hello shapes views system apps doc edit web paint sheet chart music slides breakout platformer wolfenstein flat guards cave demos examples release word raise forever stop}; do
   T=micro/tests/screen/$x
   boot_input "$(base) $(cat $T/modules)" micro/fonts/plan9.hex \
     $(cat $T/files 2> /dev/null) > $W/input

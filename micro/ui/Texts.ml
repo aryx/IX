@@ -33,11 +33,14 @@ let element_char : char = '\001'
 (* The characters in one string, made anew at each edit: a text of u-IX
  * is a page or two, and a string is the simplest model. The styles are
  * a second string, a byte a character; the elements a list, in the
- * order of their characters. *)
+ * order of their characters. Since the strings are never changed, the
+ * text as it was before an edit is the three values it had, which past
+ * keeps for an undo. *)
 type t = {
   mutable s : string;
   mutable styles : string;
   mutable elements : (string * UI.element) list;  (* with their phrase *)
+  mutable past : (string * string * (string * UI.element) list) list;
 }
 (*e: type [[Texts.t]] *)
 
@@ -70,7 +73,7 @@ let style (t : t) (i : int) : style =
 (* A text of plain characters. *)
 let create (s : string) : t =
   { s; styles = String.make (String.length s) (style_byte Plain);
-    elements = [] }
+    elements = []; past = [] }
 (*e: function [[Texts.create]] *)
 
 (*s: function [[Texts.replace]] *)
@@ -180,6 +183,57 @@ let phrase (t : t) (at : int) : string = fst (List.nth t.elements (before t at))
 (*s: function [[Texts.elements]] *)
 let elements (t : t) : UI.element list = List.map snd t.elements
 (*e: function [[Texts.elements]] *)
+
+(*s: function [[Texts.copy]] *)
+(* [copy t a b]: a new text of t's characters from a to b, b excluded,
+ * with their styles and their elements. *)
+let copy (t : t) (a : int) (b : int) : t =
+  let ka = before t a and kb = before t b in
+  { s = sub t a b; styles = sub_styles t a b;
+    elements = List.filteri (fun k _ -> k >= ka && k < kb) t.elements;
+    past = [] }
+(*e: function [[Texts.copy]] *)
+
+(*s: function [[Texts.paste]] *)
+(* [paste t at u]: u's characters, styles and elements inserted before
+ * at. *)
+let paste (t : t) (at : int) (u : t) : unit =
+  let k = before t at in
+  t.elements <-
+    List.filteri (fun j _ -> j < k) t.elements
+    @ u.elements @ List.filteri (fun j _ -> j >= k) t.elements;
+  splice t at at u.s u.styles
+(*e: function [[Texts.paste]] *)
+
+(*****************************************************************************)
+(* Undo *)
+(*****************************************************************************)
+
+(*s: constant [[Texts.undos]] *)
+(* The states a text keeps: each holds the strings of a whole text. *)
+let undos : int = 20
+(*e: constant [[Texts.undos]] *)
+
+(*s: function [[Texts.mark]] *)
+(* [mark t]: t as it is now kept, for undo to bring back. *)
+let mark (t : t) : unit =
+  t.past <-
+    List.filteri (fun k _ -> k < undos) ((t.s, t.styles, t.elements) :: t.past)
+(*e: function [[Texts.mark]] *)
+
+(*s: function [[Texts.undo]] *)
+(* [undo t]: t as at its last mark, which is forgotten; false when t
+ * has none. *)
+let undo (t : t) : bool =
+  match t.past with
+  | [] -> false
+  | (s, l, e) :: rest ->
+      t.s <- s;
+      t.styles <- l;
+      t.elements <- e;
+      t.past <- rest;
+      true
+(*e: function [[Texts.undo]] *)
 
 (*****************************************************************************)
 (* The lines *)

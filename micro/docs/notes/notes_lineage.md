@@ -49,7 +49,7 @@ architecture is known to fit in them.
 | no preemption: a command runs until it returns | the same: a thread runs until it yields, so a loop that never yields holds u-IX | `kernel/Thread.ml` |
 | the screen cut into tracks of viewers, the user's track and the system's | the same, as columns of panes, the user's on the left two thirds | `ui/Panes.ml` |
 | the System.Tool text and the Log | the Launcher and the Log panes | `system/Launcher.txt`, `system/Desktop.ml` |
-| the three buttons: point, execute, select | the same, as plan9port maps them on a trackpad | `system/Desktop.ml` |
+| the three buttons: point, execute, select | point and execute the same; select by the left button held, as today's systems do, and the right button a menu, as rio's (Cut, Copy, Paste, Undo, Run); the buttons as plan9port maps them on a trackpad | `system/Desktop.ml` |
 | texts whose pieces have a font and a colour | texts whose characters have a style | `ui/Texts.ml` |
 | elements (Szyperski's Write): a character standing for an object that draws itself | the same, kept in the file as the phrase that made it | `ui/Texts.ml`, `ui/Markdown.ml` |
 | commands that act on the last selection, wherever it is | `Edit.style` and the other commands | `ui/Edit.ml` |

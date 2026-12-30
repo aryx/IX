@@ -68,7 +68,8 @@ let create (text : Texts.t) (paper : int) : t =
 
 (*s: constant [[TextView.selection]] *)
 (* The view of the last selection, which commands act on wherever
- * they are clicked, as in Oberon. *)
+ * they are clicked, as in Oberon. A left click makes one too, empty,
+ * where the caret goes: Edit.insert puts its element there. *)
 let selection : t option ref = ref None
 (*e: constant [[TextView.selection]] *)
 
@@ -196,7 +197,8 @@ let glyph (b : Graphics.bitmap) (font : Font.t) (v : t) (i : int) (x : int)
  * the selection starts and ends in them. *)
 let line (v : t) (classes : string) (from : int) (til : int) (top : int)
     (bottom : int) : line =
-  let a, z = v.sel in
+  (* an empty selection, a click's, is drawn as none: no line to draw *)
+  let a, z = if fst v.sel < snd v.sel then v.sel else (0, 0) in
   let key =
     String.concat "\n"
       [ Texts.sub v.text from til;

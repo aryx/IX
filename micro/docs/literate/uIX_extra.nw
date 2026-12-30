@@ -2426,6 +2426,20 @@ module Word = MachineWord
 
 <<function [[Texts.elements]]>>
 
+<<function [[Texts.copy]]>>
+
+<<function [[Texts.paste]]>>
+
+(*****************************************************************************)
+(* Undo *)
+(*****************************************************************************)
+
+<<constant [[Texts.undos]]>>
+
+<<function [[Texts.mark]]>>
+
+<<function [[Texts.undo]]>>
+
 (*****************************************************************************)
 (* The lines *)
 (*****************************************************************************)
@@ -2747,12 +2761,15 @@ module Word = MachineWord
  *     Edit.save env.disk          - : int = 1834
  *     Edit.load env               - : string list = ["main : unit -> unit"]
  *
+ * The right button's menu (Desktop) cuts, copies, pastes and undoes in
+ * the text clicked, by cut, copy, paste and undo below.
+ *
  * dropped:
  * Against t-IX's editors, emacs (TinyEditorScreen) and ed
- * (TinyEditorLine): Emacs's keys, the kill and the yank, undo, the
- * search, macros and M-x; and sam's language of commands. A text is
- * typed in where the caret is, moved in with the arrows and the mouse,
- * and changed by a command clicked.
+ * (TinyEditorLine): Emacs's keys, the kill ring (one text is kept, the
+ * last cut or copied), redo, the search, macros and M-x; and sam's
+ * language of commands. A text is typed in where the caret is, moved
+ * in with the arrows and the mouse, and changed by a command clicked.
  *)
 
 (*****************************************************************************)
@@ -2770,6 +2787,22 @@ module Word = MachineWord
 <<function [[Edit.style]]>>
 
 <<function [[Edit.insert]]>>
+
+(*****************************************************************************)
+(* Cut, copy, paste and undo *)
+(*****************************************************************************)
+
+<<constant [[Edit.snarf_]]>>
+
+<<function [[Edit.copy]]>>
+
+<<function [[Edit.place]]>>
+
+<<function [[Edit.cut]]>>
+
+<<function [[Edit.paste]]>>
+
+<<function [[Edit.undo]]>>
 
 (*****************************************************************************)
 (* The current pane *)
@@ -2796,16 +2829,25 @@ module Word = MachineWord
  * The desktop, which is the system's loop, as Oberon's: the screen made
  * of the Launcher and the Log panes, then each event of the keys and
  * the mouse handled, and the screen drawn again, until the input ends.
- * The mouse's buttons are Oberon's:
+ * The mouse's middle button is Oberon's, the left and the right are
+ * today's:
  *
- *     left      the caret there, and the keys typed go there
+ *     left      the caret there, and the keys typed go there; held, a
+ *               selection from there to where it is let go, which the
+ *               keys typed replace
  *     middle    the phrase there run by the toplevel, its value in the
  *               log: the selection if the click is in it, else the
  *               text between the nearest '\n' or '|' (a toolbar's
  *               commands are set off by '|', and so are the Launcher's
  *               columns)
- *     right     a selection, from where it is pressed to where it is
- *               let go
+ *     right     a menu, held as rio's: on a text, Cut, Copy, Paste,
+ *               Undo and Run, the caret moved there first when the
+ *               click is not in the selection; elsewhere, the system's
+ *               menu (the panes to open)
+ *
+ * Run is the middle button's, for a trackpad, where it is awkward.
+ * Undo takes back the last edit of the text: the keys typed since the
+ * last click, or one Cut, Paste or command.
  *
  * On a Mac's trackpad, tiny-machine-window makes an Option-click the
  * middle button and a Command-click the right one, as plan9port does.
@@ -2891,6 +2933,8 @@ module Word = MachineWord
 (*****************************************************************************)
 (* The mouse *)
 (*****************************************************************************)
+
+<<function [[Desktop.edit_menu]]>>
 
 <<function [[Desktop.clicked]]>>
 

@@ -393,11 +393,11 @@ could also write [<Calc.view>] in the middle of a letter and
 click on it there. The commands of the toolbars, such as [<Panes.close>], work
 in the same way.
 
-The three buttons of the mouse have these roles, which come from Oberon:
+The three buttons of the mouse have these roles. The middle one comes from Oberon, and the two others work as in today's systems:
 \begin{itemize}
-\item the {left} button moves the caret, where the keys typed will go;
+\item the {left} button moves the caret, where the keys typed will go, and selects some text when it is held down;
 \item the {middle} button executes the text under the mouse;
-\item the {right} button selects some text.
+\item the {right} button shows a menu to cut, copy, paste, undo, and also to execute.
 \end{itemize}
 
 What is executed is an \co{expression} of the programming language. In the Log
@@ -11612,11 +11612,14 @@ let element_char : char = '\001'
 (* The characters in one string, made anew at each edit: a text of u-IX
  * is a page or two, and a string is the simplest model. The styles are
  * a second string, a byte a character; the elements a list, in the
- * order of their characters. *)
+ * order of their characters. Since the strings are never changed, the
+ * text as it was before an edit is the three values it had, which past
+ * keeps for an undo. *)
 type t = {
   mutable s : string;
   mutable styles : string;
   mutable elements : (string * UI.element) list;  (* with their phrase *)
+  mutable past : (string * string * (string * UI.element) list) list;
 }
 @
 
@@ -11651,7 +11654,7 @@ let style (t : t) (i : int) : style =
 (* A text of plain characters. *)
 let create (s : string) : t =
   { s; styles = String.make (String.length s) (style_byte Plain);
-    elements = [] }
+    elements = []; past = [] }
 @
 
 <<function [[Texts.replace]]>>=
@@ -11770,6 +11773,66 @@ let phrase (t : t) (at : int) : string = fst (List.nth t.elements (before t at))
 <<function [[Texts.elements]]>>=
 let elements (t : t) : UI.element list = List.map snd t.elements
 @
+
+\subsection{Copying and undoing}
+
+To cut and paste, the editor needs a piece of a text with its styles and elements, not only its characters. That piece is itself a text, whose
+list keeps only the elements among the characters copied:
+
+<<function [[Texts.copy]]>>=
+(* [copy t a b]: a new text of t's characters from a to b, b excluded,
+ * with their styles and their elements. *)
+let copy (t : t) (a : int) (b : int) : t =
+  let ka = before t a and kb = before t b in
+  { s = sub t a b; styles = sub_styles t a b;
+    elements = List.filteri (fun k _ -> k >= ka && k < kb) t.elements;
+    past = [] }
+@
+
+<<function [[Texts.paste]]>>=
+(* [paste t at u]: u's characters, styles and elements inserted before
+ * at. *)
+let paste (t : t) (at : int) (u : t) : unit =
+  let k = before t at in
+  t.elements <-
+    List.filteri (fun j _ -> j < k) t.elements
+    @ u.elements @ List.filteri (fun j _ -> j >= k) t.elements;
+  splice t at at u.s u.styles
+@
+
+The choice of strings has another advantage. An edit never changes a string: [[splice]] makes new ones and puts them in the record. So
+the text as it was before an edit is just the three values its fields had, and keeping them costs no copy. Undo is then two functions: [[mark]]
+saves the fields before an edit, and [[undo]] puts them back:
+
+<<constant [[Texts.undos]]>>=
+(* The states a text keeps: each holds the strings of a whole text. *)
+let undos : int = 20
+@
+
+<<function [[Texts.mark]]>>=
+(* [mark t]: t as it is now kept, for undo to bring back. *)
+let mark (t : t) : unit =
+  t.past <-
+    List.filteri (fun k _ -> k < undos) ((t.s, t.styles, t.elements) :: t.past)
+@
+
+<<function [[Texts.undo]]>>=
+(* [undo t]: t as at its last mark, which is forgotten; false when t
+ * has none. *)
+let undo (t : t) : bool =
+  match t.past with
+  | [] -> false
+  | (s, l, e) :: rest ->
+      t.s <- s;
+      t.styles <- l;
+      t.elements <- e;
+      t.past <- rest;
+      true
+@
+
+The cost is in memory: each saved state keeps a whole copy of the text alive, so the list is bounded. This is also why the text does not
+mark itself at each change. A mark for each key typed would keep a copy of the page for each character. The caller decides what one step
+is, and [[Desktop]] makes all the keys typed since the last click a single step (Section~\ref{sec:desktop-keys}).
 
 \subsection{Lines}
 
@@ -12084,13 +12147,14 @@ The marks of the literate programming tool used for this book are also in the so
 
 \section{What is missing}
 
-There is no {undo}, which is maybe what one misses most in this editor. It would be easy to add in [<Texts.splice()>], through which all the changes go: it is enough to
-remember what was replaced. There is only one font, and no way to center a title or to place a picture on the side of a paragraph.
+The undo goes back only, with no {redo}, and only twenty steps. There is only one font, and no way to center a title or to place a picture on the side of a paragraph.
 
 \section{Exercises}
 
 \begin{enumerate}
-\item Add the undo. A text keeps what each call to [<Texts.splice()>] replaced, and a command [[Edit.undo]] puts it back. How should ten characters typed one after the other be undone?
+\item Add the redo. What must [<Texts.undo()>] keep, and when must it be forgotten?
+
+\item A saved state keeps the whole text, even when one character changed. Keep instead what each call to [<Texts.splice()>] replaced. How much memory does it save, and how much code does it cost?
 
 \item A string is copied for each key typed. Measure the cost of a key in a text of 1 kilobyte, then of 100 kilobytes. From which size does it become visible?
 
@@ -12179,7 +12243,8 @@ One selection is special, the last one made by the user. The commands work on it
 
 <<constant [[TextView.selection]]>>=
 (* The view of the last selection, which commands act on wherever
- * they are clicked, as in Oberon. *)
+ * they are clicked, as in Oberon. A left click makes one too, empty,
+ * where the caret goes: Edit.insert puts its element there. *)
 let selection : t option ref = ref None
 @
 
@@ -12321,7 +12386,8 @@ let same (l : line) (o : line) : bool =
  * the selection starts and ends in them. *)
 let line (v : t) (classes : string) (from : int) (til : int) (top : int)
     (bottom : int) : line =
-  let a, z = v.sel in
+  (* an empty selection, a click's, is drawn as none: no line to draw *)
+  let a, z = if fst v.sel < snd v.sel then v.sel else (0, 0) in
   let key =
     String.concat "\n"
       [ Texts.sub v.text from til;
@@ -13054,6 +13120,7 @@ The other commands change the last selection:
 let style (l : Texts.style) : unit =
   let v = selected "Edit.style" in
   let a, z = v.sel in
+  Texts.mark v.text;
   Texts.set_styles v.text [ (a, z, l) ]
 @
 
@@ -13064,6 +13131,7 @@ let style (l : Texts.style) : unit =
 let insert (phrase : string) : unit =
   let v = selected "Edit.insert" in
   let e : UI.element = Command.value phrase "UI.element" in
+  Texts.mark v.text;
   Texts.insert_element v.text (fst v.sel) phrase e
 @
 
@@ -13075,10 +13143,79 @@ let selected (who : string) : TextView.t =
   | None -> failwith (who ^ ": no selection")
 @
 
+\subsection{Cut, copy, paste and undo}
+
+The last functions are not phrases to click but the actions of the menu of the right button, which [[Desktop]] shows on a text (Section~\ref{sec:desktop-mouse}).
+So they take the view that was clicked, not the last selection. What was cut or copied is kept in a text, with its styles and elements. \plan calls it the {snarf}, and
+so does this global:
+
+<<constant [[Edit.snarf_]]>>=
+(* The text cut or copied last, its styles and elements with it: Plan
+ * 9's snarf. *)
+let snarf_ : Texts.t ref = ref (Texts.create "")
+@
+
+<<function [[Edit.copy]]>>=
+(* [copy v]: v's selection kept, when it is not empty. *)
+let copy (v : TextView.t) : unit =
+  let a, z = v.sel in
+  if a < z then snarf_ := Texts.copy v.text a z
+@
+
+<<function [[Edit.cut]]>>=
+(* [cut v]: v's selection kept, and taken out of its text. *)
+let cut (v : TextView.t) : unit =
+  let a, z = v.sel in
+  if a < z then begin
+    copy v;
+    Texts.mark v.text;
+    Texts.delete v.text a z;
+    place v a
+  end
+@
+
+An empty selection is where the next edit goes: a click of the left button puts the caret there and makes an empty selection at the same place. After an edit, both
+must move together:
+
+<<function [[Edit.place]]>>=
+(* v's caret, and its empty selection, at i. *)
+let place (v : TextView.t) (i : int) : unit =
+  v.sel <- (i, i);
+  if v.caret >= 0 then v.caret <- i
+@
+
+Pasting has a difficulty that a text of characters does not have. An element is not a value that can be in two places. It has a state, the number shown by a calculator
+for example, and it is drawn in one box. So each element is created again by its phrase, as when a document is read from a file:
+
+<<function [[Edit.paste]]>>=
+(* [paste v]: what was kept put in place of v's selection, or where it
+ * is when empty. An element cannot be in two places, since it has a
+ * state of its own: each is made again by its phrase, as when a page is
+ * read (Markdown), and is the same one when that fails. *)
+let paste (v : TextView.t) : unit =
+  let u = !snarf_ in
+  let again ((p, e) : string * UI.element) : string * UI.element =
+    try (p, UI.guard (Command.value p "UI.element")) with _ -> (p, e) in
+  let a, z = v.sel in
+  Texts.mark v.text;
+  Texts.delete v.text a z;
+  Texts.paste v.text a { u with elements = List.map again u.elements };
+  place v (a + Texts.length u)
+@
+
+<<function [[Edit.undo]]>>=
+(* [undo v]: v's text as before its last edit. *)
+let undo (v : TextView.t) : unit =
+  if Texts.undo v.text then
+    place v (min (fst v.sel) (Texts.length v.text))
+@
+
+Each edit marks the text first, so that one undo takes back exactly one command. This is also true of [<Edit.style()>] and [<Edit.insert()>] above.
+
 \section{What is missing}
 
-A pane cannot be moved, nor made bigger with the mouse. There is also no way to search a word or to copy and paste a text, which a real editor must have. All
-of them could be added as commands in [[Edit]], without a change in the other modules.
+A pane cannot be moved, nor made bigger with the mouse. There is also no way to search a word, which a real editor must have. Both
+could be added as commands in [[Edit]], without a change in the other modules. The snarf is only \uix's: a text copied in another program of the host cannot be pasted here.
 
 \book{Windows} presents rio, the window system of \plan, where each window believes that it has the whole screen for itself.
 
@@ -13127,13 +13264,17 @@ let launcher : Texts.t =
     (try Files.read caps.read "micro/system/Launcher.txt" with Not_found -> "")
 @
 
-The {focus} is the view that receives the keys:
+The {focus} is the view that receives the keys. The other globals remember the selection that the left button is making, and the text that the keys are changing, for the undo:
 
 <<variables [[Desktop]] focus>>=
-(* The view the keys go to, and its pane; where the right button
- * was pressed. *)
+(* The view the keys go to, and its pane; the view where the left
+ * button was pressed on the text, and where, the selection's start;
+ * the text the keys typed in since the last click, which a mark of it
+ * (Texts.mark) came before, so that an undo takes them back together. *)
 let focus_ : (Panes.pane * TextView.t) option ref = ref None
+let selecting_ : TextView.t option ref = ref None
 let anchor_ : int ref = ref 0
+let typing_ : Texts.t option ref = ref None
 
 (* The element clicked last, in the focus's view: it takes the keys. *)
 let keyed_ : UI.element option ref = ref None
@@ -13254,10 +13395,14 @@ The caret is an exception. When you press an arrow, only the caret moves, and dr
 (* [move_caret v i]: v's caret moved to i, -1 for none. opti: its bar
  * alone is drawn, not its pane, which makes an arrow or a click 20
  * times faster. A closed pane's view is no longer on the screen:
- * nothing to draw. *)
+ * nothing to draw. A caret at i is also an empty selection there, and
+ * the pane is drawn again when its view had a selection to take away. *)
 let move_caret (v : TextView.t) (i : int) : unit =
+  let shown = fst v.sel < snd v.sel in
   v.caret <- i;
+  if i >= 0 then v.sel <- (i, i);
   match Panes.of_view v with
+  | Some p when shown && i >= 0 -> touch p
   | Some _ ->
       TextView.hide_caret screen v;
       TextView.show_caret screen v;
@@ -13271,11 +13416,13 @@ let flipped_ : bool ref = ref false
 @
 
 \section{The keyboard}
+\label{sec:desktop-keys}
 
 <<function [[Desktop.typed]]>>=
 (* The key c to the focus: to its application or element, which take
  * every key, else to its text, where the arrows move the caret, or
- * scroll when there is none. *)
+ * scroll when there is none, and the other keys replace the selection
+ * if any. *)
 let typed (c : char) : unit =
   match !focus_ with
   | None -> ()
@@ -13293,27 +13440,45 @@ let typed (c : char) : unit =
       | None, None, Some a ->
           (* the pane drawn again only when it scrolled (move_caret) *)
           let org = v.org in
+          typing_ := None;
           move_caret v (arrow v.text v.caret a);
           if v.caret < v.org then TextView.scroll v (-1)
           else TextView.reveal v v.caret;
           if v.org <> org then touch p
       | None, None, None when c = '\n' && at_end p v -> touch p; enter p v
-      | None, None, None when c = '\008' || c = '\127' ->
-          touch p;
-          if v.caret > 0 then begin
-            Texts.delete v.text (v.caret - 1) v.caret;
-            v.caret <- v.caret - 1
-          end
       | None, None, None ->
           touch p;
-          if Char.code c < 128 then begin
-            Texts.insert v.text v.caret (String.make 1 c);
-            v.caret <- v.caret + 1
+          let back = c = '\008' || c = '\127' in
+          if back || Char.code c < 128 then begin
+            let begun =
+              match !typing_ with Some t -> t == v.text | None -> false in
+            if not begun then begin
+              Texts.mark v.text;
+              typing_ := Some v.text
+            end;
+            (* the selection, else the character before, rubbed out *)
+            let a, z = v.sel in
+            if a < z then begin
+              Texts.delete v.text a z;
+              v.caret <- a
+            end
+            else if back && v.caret > 0 then begin
+              Texts.delete v.text (v.caret - 1) v.caret;
+              v.caret <- v.caret - 1
+            end;
+            if not back then begin
+              Texts.insert v.text v.caret (String.make 1 c);
+              v.caret <- v.caret + 1
+            end;
+            v.sel <- (v.caret, v.caret)
           end)
 @
 
 The order of the cases gives the priorities. If the pane contains an application, it receives all the keys. Otherwise, if the user clicked on an element of the text, this element receives them. Otherwise
-the key is for the text itself. An arrow moves the caret, or scrolls if there is no caret. The other keys insert a character, or delete one.
+the key is for the text itself. An arrow moves the caret, or scrolls if there is no caret. The other keys first remove the selection, when there is one, then insert a character, or delete one.
+
+The first key typed in a text marks it ([<Texts.mark()>]), and the next ones do not, as long as [[typing_]] is the same text. So the Undo of the menu takes back
+all the keys typed since the last click as one step, and not one character at a time. A click or an arrow starts a new step.
 
 And this is all the editor of \uix. It has no modes, no shortcuts, and no configuration.
 
@@ -13353,6 +13518,7 @@ let enter (p : Panes.pane) (v : TextView.t) : unit =
       let s, e = Texts.line v.text v.caret in
       Texts.insert v.text e (answer (Texts.sub v.text s e));
       v.caret <- Texts.length v.text;
+      v.sel <- (v.caret, v.caret);
       TextView.reveal v v.caret
   | None -> ()
 @
@@ -13365,8 +13531,16 @@ let at_end (p : Panes.pane) (v : TextView.t) : bool =
 @
 
 \section{The mouse}
+\label{sec:desktop-mouse}
 
-The three buttons have the same roles as in Oberon: the left one places the caret, the middle one executes, and the right one selects.
+The middle button has the same role as in Oberon: it executes. The two others do not. In Oberon, the left button places the caret and the right one selects, and
+a text is copied or deleted by pressing a second button while the first one is held, an {interclick}. On the trackpad of a laptop, where the middle and the right
+buttons are a click with a key held, two buttons at once are not possible. So \uix does what today's systems do. The left button places the caret, and selects when
+it is held and moved. The right button shows a menu, as in rio, with the actions of an editor: Cut, Copy, Paste, Undo, and Run, which is the middle button again for
+the trackpad.
+
+There is still one selection that matters more than the others, the last one ([<TextView.selection>]), on which the commands clicked with the middle button work. A
+click of the left button makes an empty one where the caret goes, which is where [<Edit.insert()>] puts its element.
 
 <<function [[Desktop.clicked]]>>=
 (* The mouse at x y with its buttons, before the ones of the event
@@ -13378,6 +13552,7 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
   <<[[Desktop.clicked()]] cases, menu and wheel>>
   <<[[Desktop.clicked()]] cases, left button>>
   <<[[Desktop.clicked()]] cases, middle button>>
+  <<[[Desktop.clicked()]] cases, menu of the right button>>
   <<[[Desktop.clicked()]] cases, selection and drag>>
 @
 
@@ -13388,7 +13563,7 @@ Each case tests if a button was just pressed, or is still down while the mouse m
     let before = Panes.current () in
     menu_moved x y buttons;
     ignore (opened before)
-| None -> if pressed Input.right then show_menu x y
+| None -> if pressed Input.right then show_menu system x y
 | Some (p, v) when pressed Input.wheel_up || pressed Input.wheel_down ->
     (* as Plan 9's buttons 8 and 16, by as many lines as the event has
      * steps *)
@@ -13400,6 +13575,8 @@ Each case tests if a button was just pressed, or is still down while the mouse m
 <<[[Desktop.clicked()]] cases, left button>>=
 | Some (p, v) when pressed Input.left -> (
     Panes.set_current p;
+    typing_ := None;
+    selecting_ := None;
     match p.app with
     | Some app when v == p.body ->
         give_keys p v None; tell p app (UI.Press (v.rect, x, y))
@@ -13408,10 +13585,12 @@ Each case tests if a button was just pressed, or is still down while the mouse m
         | Some (e, r) ->
             give_keys p v (Some e); tell p e (UI.Press (r, x, y))
         | None ->
+            let i = TextView.locate v x y in
             give_keys p v None;
-            if fst v.sel < snd v.sel then touch p;
-            v.sel <- (0, 0);
-            move_caret v (TextView.locate v x y)))
+            move_caret v i;
+            TextView.selection := Some v;
+            selecting_ := Some v;
+            anchor_ := i))
 @
 
 <<[[Desktop.clicked()]] cases, middle button>>=
@@ -13426,21 +13605,46 @@ Each case tests if a button was just pressed, or is still down while the mouse m
     match !log_pane_ with Some l -> touch l | None -> ())
 @
 
-<<[[Desktop.clicked()]] cases, selection and drag>>=
-| Some (p, v) when pressed Input.right ->
-    let i = TextView.locate v x y in
-    anchor_ := i;
-    TextView.selection := Some v;
-    v.sel <- (i, i);
-    touch p
-| Some (p, v) when buttons land Input.right <> 0 ->
-    let i = TextView.locate v x y in
-    v.sel <- (min !anchor_ i, max !anchor_ i);
-    touch p
-| Some (p, v) when buttons land Input.left <> 0 -> (
+The right button shows the menu of a text. It works where the click is, as in most systems: when the click is outside the selection, the caret goes there first,
+so that Paste inserts at that place. When the click is in the selection, the selection stays, and Cut or Copy can take it. An application has no text to edit, and gets the
+menu of the system instead (Section~\ref{sec:desktop-menu}):
+
+<<[[Desktop.clicked()]] cases, menu of the right button>>=
+| Some (p, v) when pressed Input.right -> (
+    typing_ := None;
     match p.app with
-    | Some app when v == p.body -> tell p app (UI.Drag (v.rect, x, y))
-    | _ -> (
+    | Some _ when v == p.body -> show_menu system x y
+    | _ ->
+        (* the menu acts where the click is, unless it is in the
+         * selection *)
+        let i = TextView.locate v x y in
+        let a, z = v.sel in
+        if not (a < z && i >= a && i < z) then begin
+          give_keys p v None;
+          move_caret v i
+        end;
+        TextView.selection := Some v;
+        show_menu (edit_menu p v i) x y)
+@
+
+A selection follows the mouse only in the view where the left button was pressed on the text, which [[selecting_]] remembers. A press on an element, such as
+the calculator in a page, leaves it empty, so that dragging over the calculator does not also select the text around it:
+
+<<[[Desktop.clicked()]] cases, selection and drag>>=
+| Some (p, v) when buttons land Input.left <> 0 -> (
+    match (!selecting_, p.app) with
+    | Some w, _ ->
+        (* a selection, in the view where the left button was pressed *)
+        if w == v then begin
+          let i = TextView.locate v x y in
+          let sel = (min !anchor_ i, max !anchor_ i) in
+          if sel <> v.sel then touch p;
+          v.sel <- sel;
+          v.caret <- i
+        end
+    | None, Some app when v == p.body ->
+        tell p app (UI.Drag (v.rect, x, y))
+    | None, _ -> (
         match TextView.hit v x y with
         | Some (e, r) -> tell p e (UI.Drag (r, x, y))
         | None -> ()))
@@ -13513,6 +13717,7 @@ let opened (before : Panes.pane option) : bool =
           give_keys w w.body None;
           touch w;
           w.body.caret <- Texts.length w.body.text;
+          w.body.sel <- (w.body.caret, w.body.caret);
           true)
   | _ -> false
 @
@@ -13581,7 +13786,8 @@ let reference (t : Texts.t) (at : int) : string option =
     find 0
 @
 
-\section{The Launcher, the Log, and the menu}
+\section{The Launcher, the Log, and the menus}
+\label{sec:desktop-menu}
 
 <<functions [[Desktop]] Launcher and Log>>=
 let log_pane_ : Panes.pane option ref = ref None
@@ -13591,29 +13797,37 @@ let open_log () : unit =
   log_pane_ := Some (Panes.open_text "Log" log Panes.Right)
 @
 
-If all the panes are closed, there is no text to click on, and the user would be stuck. So the right button on the background shows a menu:
+If all the panes are closed, there is no text to click on, and the user would be stuck. So the right button on the background shows the menu of the system,
+which opens the panes again. The same code shows the menu of a text, so the items are a list given to [[show_menu]], each with what to do:
 
 <<variables [[Desktop]] menu>>=
-(* The background's menu, as rio's: shown while the right button is held
- * where no pane is, the item under the mouse selected, run when the
- * button is let go. So that closing every pane leaves a way back. *)
-let items : (string * (unit -> unit)) list =
+(* The menus, as rio's: shown while the right button is held, the item
+ * under the mouse selected, run when the button is let go. The system's
+ * is where no pane is, so that closing every pane leaves a way back;
+ * menu_ is the one shown. *)
+let system : (string * (unit -> unit)) list =
   [ ("Launcher", open_launcher); ("Log", open_log);
     ("Shell", (fun () -> Shell.view caps.read));
     ("Help", (fun () -> Edit.view caps.read "micro/system/Help.md"));
     ("Notes", (fun () -> Edit.view caps.read "notes")) ]
 
-let popup : TextView.t =
-  TextView.create (Texts.create (String.concat "\n" (List.map fst items)))
-    Graphics.paper
-
+let popup : TextView.t = TextView.create (Texts.create "") Graphics.paper
+let menu_ : (string * (unit -> unit)) list ref = ref []
 let shown_ : bool ref = ref false
 @
 
 <<function [[Desktop.show_menu]]>>=
-let show_menu (x : int) (y : int) : unit =
+let show_menu (items : (string * (unit -> unit)) list) (x : int) (y : int)
+    : unit =
+  menu_ := items;
+  Texts.replace popup.text
+    (Texts.create (String.concat "\n" (List.map fst items)));
   (* the longest name, and its '\n', which has a cell too *)
-  let w = (9 * Font.width) + 8 and h = (List.length items * Font.height) + 8 in
+  let wider (n : int) ((s, _) : string * (unit -> unit)) : int =
+    max n (String.length s) in
+  let longest = List.fold_left wider 0 items in
+  let w = ((longest + 1) * Font.width) + 8
+  and h = (List.length items * Font.height) + 8 in
   let x = min x (screen.width - w) and y = min y (screen.height - h) in
   popup.rect <- { left = x; top = y; right = x + w; bottom = y + h };
   popup.sel <- (0, 0);
@@ -13632,11 +13846,26 @@ let menu_moved (x : int) (y : int) (buttons : int) : unit =
     shown_ := false;
     Panes.repaint ();
     let a, z = popup.sel in
-    if a < z then List.assoc (Texts.sub popup.text a z) items ()
+    if a < z then List.assoc (Texts.sub popup.text a z) !menu_ ()
   end
 @
 
 The menu is a view of a small text, and the item under the mouse is a selection in this view. So there is no special code to draw a menu.
+
+The menu of a text is made at each click, since its actions need the view that was clicked and the place. Each edit also ends the step of the undo that the keys
+were making:
+
+<<function [[Desktop.edit_menu]]>>=
+(* The right button's menu on the text of v, in p, at at. *)
+let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
+    : (string * (unit -> unit)) list =
+  let edit (f : TextView.t -> unit) () : unit = typing_ := None; f v in
+  [ ("Cut", edit Edit.cut); ("Copy", edit Edit.copy);
+    ("Paste", edit Edit.paste); ("Undo", edit Edit.undo);
+    ("Run", (fun () -> run p v at)) ]
+@
+
+Nothing is drawn by these actions: when the button is let go, [[menu_moved]] draws all the panes again ([<Panes.repaint()>]), since the menu was over them.
 
 \section{Starting}
 
@@ -13665,7 +13894,7 @@ You now know how the system works, from the instruction to the click. The next t
 \begin{enumerate}
 \item Change the background of the desktop, then add your own command in its menu.
 
-\item The menu of the background is a view of a small text. Use the same idea for a second menu, which appears with the right button on a toolbar, and proposes to close the pane or to save it.
+\item The right button on a toolbar shows the menu of a text, as on any text. Give the toolbars a menu of their own, which proposes to close the pane or to save it.
 
 \item $\star$ Execute each phrase in its own thread, so that a long command does not block the screen. What happens if the user clicks on a second phrase before the end of the first one? And if both change the same text?
 \end{enumerate}

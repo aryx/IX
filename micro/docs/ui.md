@@ -113,10 +113,11 @@ Desktop's globals say where the next event goes:
 |---|---|
 | `focus_` | the pane and the view the keys go to |
 | `keyed_` | the element clicked last in that view: it takes the keys |
-| `anchor_` | where the right button was pressed, the selection's start |
+| `selecting_`, `anchor_` | the view where the left button was pressed on the text, and where: the selection's start |
+| `typing_` | the text typed in since the last click, one step for an undo |
 | `touched_` | the panes to draw again after this event |
 | `flipped_` | a caret was moved on the screen, with no pane to draw |
-| `shown_` | the background's menu is up (the right button held off any pane) |
+| `shown_`, `menu_` | a menu is up, and its items (the right button held) |
 | `log_pane_` | the Log's pane, scrolled to the end of each answer |
 
 ```
@@ -128,7 +129,8 @@ Desktop.loop
   |                     app.update (Key c)      an application
   |                     keyed_.update (Key c)   an element clicked
   |                     enter                   Return at a shell's end
-  |                     the text edited, or the caret moved (arrows)
+  |                     the text edited (the selection replaced),
+  |                     or the caret moved (arrows)
   |
   +- Release c -----> released: to the app or the element clicked
   |
@@ -136,12 +138,16 @@ Desktop.loop
   |                     the menu up   menu_moved, the item run when let go
   |                     wheel         TextView.scroll
   |                     left          Press to the app or element,
-  |                                   or the caret; focus_ set
-  |                     left held     Drag to the app or element
+  |                                   or the caret, an empty selection;
+  |                                   focus_ set
+  |                     left held     Drag to the app or element, or
+  |                                   sel from anchor_
   |                     middle        run: the phrase under the mouse
   |                                   -> Command.run -> the toplevel
   |                                   -> its answer in the Log
-  |                     right         TextView.selection, sel from anchor_
+  |                     right         a menu: on a text, Cut, Copy,
+  |                                   Paste, Undo, Run (Edit.cut...);
+  |                                   elsewhere, the system's
   |
   +- a tick due ----> ticked: Tick to the apps and elements
   |  (Timeout, or       (update true: draw it again)

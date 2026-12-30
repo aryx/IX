@@ -1,11 +1,11 @@
 # u-IX
-The mouse: **left** puts the caret, **middle** runs the phrase under
-it, the line or the selection, **right** selects. A phrase is u-ML,
+The mouse: **left** puts the caret, held selects; **middle** runs the
+phrase under it; **right** shows a menu, Cut, Copy... A phrase is u-ML,
 run by the toplevel, its value in the Log; a function is given the
 capability it wants, the toplevel's env: `Edit.save` for `Edit.save env.disk`.
 
 # Styles
-Select with the right button, then click a style with the middle one:
+Select, then click a style with the middle button:
 `Edit.style Texts.Heading`
 `Edit.style Texts.Strong`
 `Edit.style Texts.Emphasis`
@@ -19,7 +19,7 @@ On a trackpad, Option-click is the middle button, Command-click
 the right one.
 
 # Elements
-Select a place with the right button, then click:
+Click a place, then click with the middle button:
 `Edit.insert "Calc.element ()"`
 A calculator in the page, which `Edit.save` keeps.
 
@@ -33,10 +33,10 @@ A page for each layer of u-IX, its commands to click:
 `Edit.view "micro/docs/pages/Web.md"`
 
 # Panes
-With every pane closed, the right button on the background shows
-a menu: Launcher, Log, Shell, Help, Notes. The arrows move the caret;
-up and down scroll where there is none, and the wheel where the mouse
-is.
+The right button where no pane is shows a menu: Launcher, Log,
+Shell, Help, Notes, so closing every pane leaves a way back. The
+arrows move the caret; up and down scroll where there is none, and
+the wheel where the mouse is.
 
 # Shell
 Commands typed, as Unix's, then Return: *help* lists them, *ls*,

@@ -228,6 +228,14 @@ None of these ideas is new. What is new, as far as I know, is their combination:
 language, which compiles itself and its whole system in 10~000 LOC, whose types are the only
 protection of the memory and the devices, and whose toplevel is the shell.
 
+This combination has a consequence that I did not expect when I started. Because the parts of \uix are few, and each is general, a new feature is often a few lines of glue between
+parts that already work. Everything is in one address space, where the toplevel compiles any phrase, knows the types of every module, and prints any value. Any
+text is shown in a pane, any phrase or place in it can be clicked, and the Log keeps the answers. A document can hold live elements, kept as the phrases that made
+them. So an IDE that colours the names of a module by what they are and finds their definitions needs no language server: it asks the compiler, which is already
+there (Chapter~\ref{chap:ide}). A notebook is a document whose lines of code get their answers, and a profiler shows where the time goes by colouring the code
+itself (Appendix~\ref{chap:profiling}). The IDE takes about 350 lines, the profiler 100, and the notebook 50, and none needs a window, no file format, no protocol, and no parser of its own. In a
+system of separate programs, each of these would be a program, and most of its code would be the interfaces with the others.
+
 Finally, \uix does not run on an existing processor but on a machine
 of its own, a very simple one, emulated by a small program. This is
 of course a way to avoid the complexity of real hardware. But the

@@ -157,6 +157,8 @@ applications, on the host and under t-IX:
 What is left is in
 [`docs/plans/plan_micro_fundamentals.md`](docs/plans/plan_micro_fundamentals.md):
 the fundamental features that are still missing, and the budget.
+[`docs/plans/plan_combinations.md`](docs/plans/plan_combinations.md)
+lists features made of u-IX's parts, a few lines each.
 
 u-IX builds itself in three stages, as t-IX and m-IX do. From
 `micro/`, `make stage0` builds the host's micro-ml and micro-machine

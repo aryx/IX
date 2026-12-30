@@ -15,6 +15,22 @@
  * Against a language server: the type of a local (the type checker
  * keeps only the globals'), the errors shown in the text (the first
  * is kept, in error), the uses of a name, renaming, completion.
+ *
+ * todo:
+ * - Show the error: the first one, kept in error, as a place in the
+ *   pane's toolbar or the Log, its line underlined.
+ * - Uses: a menu item that lists the places where a name is used, the
+ *   notes bound to the same place, in the Log, each a place to click.
+ * - Search: Edit.find "word", its matches in the Log as places, as
+ *   acme's Look.
+ * - Diff: a module against a snapshot (Vcs.get), its changed lines in
+ *   the Log as places; blame: each line colored by the snapshot that
+ *   last changed it, laid over as the heat is.
+ * - Tests in the background: when a module is loaded again, its tests
+ *   run in a thread, under Trap.limited, a failure said as a place.
+ * - The type of a local: the type checker would keep the type of each
+ *   name it binds, by the place of its note.
+ * - Completion: in the shell, from Command.names; then in the editor.
  *)
 
 (*****************************************************************************)

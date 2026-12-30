@@ -467,7 +467,10 @@ can use this name.
 $-536870912$ to $536870911$.\footnote{A word of the machine has 32 bits, but two are lost. The machine
 computes with 31 bits only, because it must also run where the integers of its host have no more
 (Chapter~\ref{chap:machine}). And one bit of each value says if it is an integer or an address, for the garbage
-collector (Section~\ref{sec:values}). \ocaml loses only the second one.}
+collector (Section~\ref{sec:values}). \ocaml uses such a bit too, but
+it runs on the processor directly, so it loses only this one: its
+integers have 31 bits on a 32-bit processor, and 63 bits on the 64-bit
+processors of today's machines.}
 \end{enumerate}
 
 u-ML also leaves out what this system can live without: functors, objects, labels, [[open]],

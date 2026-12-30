@@ -275,9 +275,56 @@ let opened (before : Panes.pane option) : bool =
   | _ -> false
 (*e: function [[Desktop.opened]] *)
 
-(*s: function [[Desktop.run]] *)
-(* [run p v at]: the phrase at in the view v of p run, in the log. *)
-let run (p : Panes.pane) (v : TextView.t) (at : int) : unit =
+(*s: function [[Desktop.say]] *)
+(* [say s]: s at the end of the Log, and on the console. *)
+let say (s : string) : unit =
+  print_endline s;
+  Texts.insert log (Texts.length log) (s ^ "\n");
+  match !log_pane_ with
+  | Some l -> TextView.reveal l.body (Texts.length log); touch l
+  | None -> ()
+(*e: function [[Desktop.say]] *)
+
+(*s: function [[Desktop.show]] *)
+(* [show file v i]: the caret at i, in the pane of file, opened when no
+ * pane shows it; in v when file is None. *)
+let show (file : string option) (v : TextView.t) (i : int) : unit =
+  let w =
+    match file with
+    | None -> v
+    | Some f -> (
+        match Panes.named f with
+        | Some q -> q.body
+        | None -> (Edit.opened caps.read f).body)
+  in
+  match Panes.of_view w with
+  | Some p ->
+      let i = min i (Texts.length w.text) in
+      give_keys p w None;
+      move_caret w i;
+      if i < w.org then w.org <- fst (Texts.line w.text i);
+      TextView.reveal w i;
+      touch p
+  | None -> ()
+(*e: function [[Desktop.show]] *)
+
+(*s: function [[Desktop.place_at]] *)
+(* The place, a file and a line, of the word at in v, if it is one
+ * (Ide.place): micro/ui/Panes.ml:42 in an error of the Log. *)
+let place_at (v : TextView.t) (at : int) : (string * int) option =
+  let a, z = v.sel in
+  if a < z && at >= a && at < z then None
+  else
+    let stop (i : int) : bool =
+      String.contains " \n\t|()\"," (Texts.get v.text i) in
+    let a, z = Texts.span v.text at stop in
+    if a < z then Ide.place (Texts.sub v.text a z) else None
+(*e: function [[Desktop.place_at]] *)
+
+(*s: function [[Desktop.run_phrase]] *)
+(* [run_phrase p v at]: the phrase at in the view v of p run, in the
+ * log. *)
+let run_phrase (p : Panes.pane) (v : TextView.t) (at : int) : unit =
   let s = String.trim (phrase v at) in
   if s <> "" then begin
     Panes.set_current p;
@@ -300,6 +347,22 @@ let run (p : Panes.pane) (v : TextView.t) (at : int) : unit =
     | Some l -> TextView.reveal l.body (Texts.length log)
     | None -> ()
   end
+(*e: function [[Desktop.run_phrase]] *)
+
+(*s: function [[Desktop.run]] *)
+(* [run p v at]: what a click of the middle button does at at: the file
+ * shown at its line when the word there is a place of a file on the
+ * disk, else the phrase run. *)
+let run (p : Panes.pane) (v : TextView.t) (at : int) : unit =
+  match place_at v at with
+  | Some (file, line) when Files.exists caps.read file ->
+      let text =
+        match Panes.named file with
+        | Some q -> q.body.text.s
+        | None -> Files.read caps.read file
+      in
+      show (Some file) v (Ide.line_start text line 0)
+  | _ -> run_phrase p v at
 (*e: function [[Desktop.run]] *)
 
 (*****************************************************************************)
@@ -412,45 +475,29 @@ let released (c : char) : unit =
 (* The mouse *)
 (*****************************************************************************)
 
-(*s: function [[Desktop.say]] *)
-(* [say s]: s at the end of the Log, and on the console. *)
-let say (s : string) : unit =
-  print_endline s;
-  Texts.insert log (Texts.length log) (s ^ "\n");
-  match !log_pane_ with
-  | Some l -> TextView.reveal l.body (Texts.length log); touch l
-  | None -> ()
-(*e: function [[Desktop.say]] *)
-
 (*s: function [[Desktop.go_to]] *)
-(* [go_to v at]: the caret where the name at at in v is defined, in the
- * pane of its module, opened when it is another's that no pane shows
+(* [go_to v at]: the caret where the name at at in v is defined
  * (Ide.definition). *)
 let go_to (v : TextView.t) (at : int) : unit =
   match Ide.definition caps.read v at with
   | None -> say "no definition known"
-  | Some (file, i) -> (
-      let w =
-        match Panes.named file with
-        | _ when file = "" -> v
-        | Some q -> q.body
-        | None -> (Edit.opened caps.read file).body
-      in
-      match Panes.of_view w with
-      | Some p ->
-          give_keys p w None;
-          move_caret w i;
-          if i < w.org then w.org <- fst (Texts.line w.text i);
-          TextView.reveal w i;
-          touch p
-      | None -> ())
+  | Some (file, i) -> show (if file = "" then None else Some file) v i
 (*e: function [[Desktop.go_to]] *)
+
+(*s: function [[Desktop.inspect]] *)
+(* [inspect v at]: the value of the global at at in v, now, as the
+ * toplevel prints it, in the Log (Ide.global). *)
+let inspect (v : TextView.t) (at : int) : unit =
+  match Ide.global v at with
+  | Some x -> say (x ^ "\n  " ^ Command.run x)
+  | None -> say "no global there"
+(*e: function [[Desktop.inspect]] *)
 
 (*s: function [[Desktop.edit_menu]] *)
 (* The right button's menu on the text of v, in p, at at. Run is first,
  * under the mouse, so that a right click runs the phrase as the middle
- * button does, for a mouse that has none. A module has two more items,
- * the type and the definition of the name clicked (Ide). *)
+ * button does, for a mouse that has none. A module has three more items,
+ * the type, the value and the definition of the name clicked (Ide). *)
 let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
     : (string * (unit -> unit)) list =
   let edit (f : TextView.t -> unit) () : unit = typing_ := None; f v in
@@ -460,6 +507,7 @@ let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
   @ (match v.syntax with
      | Some _ ->
          [ ("Type", (fun () -> say (Ide.type_of v at)));
+           ("Value", (fun () -> inspect v at));
            ("Definition", (fun () -> go_to v at)) ]
      | None -> [])
 (*e: function [[Desktop.edit_menu]] *)

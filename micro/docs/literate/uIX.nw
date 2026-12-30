@@ -10665,13 +10665,16 @@ You may think that using a complete compiler for [[1 + 2]] is too much. But it t
 the small programs and a compiler for the others have always some differences between the two.
 
 \section{Printing a value}
+\label{sec:toplevel-print}
 
 At run time, a value has no type. The word 7 is the integer 3, but it is also the character of code 3, or the fourth constructor of some type. So one cannot print
 a value without its type:
 
 <<function [[Toplevel.show]]>>=
-(* [show ts ty v]: the value v of type ty, as OCaml's toplevel prints it. *)
-let rec show (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
+(* [show l ty v]: the value v of type ty, as OCaml's toplevel prints it,
+ * with the types and the records' fields of the modules l loaded. *)
+let rec show (l : Load.t) (ty : Types.ty) (v : 'a) : string =
+  let ts = l.types in
   match Types.head ts ty with
   | Types.Tcon ("int", []) -> string_of_int (magic_ v)
   | Types.Tcon ("bool", []) -> if magic_ v then "true" else "false"
@@ -10680,19 +10683,48 @@ let rec show (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
   | Types.Tcon ("unit", []) -> "()"
   | Types.Tcon ("->", _) -> "<fun>"
   | Types.Tcon ("list", [ a ]) ->
-      "[" ^ String.concat "; " (List.map (show ts a) (magic_ v)) ^ "]"
+      "[" ^ String.concat "; " (List.map (show l a) (magic_ v)) ^ "]"
   | Types.Tcon ("*", tys) ->
-      let fields = List.mapi (fun i t -> show ts t (field_ v i)) tys in
+      let fields = List.mapi (fun i t -> show l t (field_ v i)) tys in
       "(" ^ String.concat ", " fields ^ ")"
   | Types.Tcon ("Stdlib.option", [ _ ]) when is_int_ v -> "None"
-  | Types.Tcon ("Stdlib.option", [ a ]) -> "Some " ^ show ts a (field_ v 0)
+  | Types.Tcon ("Stdlib.option", [ a ]) -> "Some " ^ show l a (field_ v 0)
+  | Types.Tcon (n, args) when Hashtbl.find_opt ts.kinds n = Some Types.Drecord
+    ->
+      record l n args v
   | _ -> "<abstr>"
+
+(* The record v of type n with args: each field, in the order of the
+ * block (Emit.finfo), with its value; a field that is a record itself
+ * is { ... }, so that a pane does not print its texts. *)
+and record (l : Load.t) (n : string) (args : Types.ty list) (v : 'a)
+    : string =
+  let fields =
+    Hashtbl.fold (fun (q : string) (d : Types.fdecl) acc ->
+        if d.ftype = n then (q, d) :: acc else acc) l.types.fdecls []
+  in
+  let index ((q, _) : string * Types.fdecl) : int =
+    (Hashtbl.find l.code.fields q).findex in
+  let sorted = List.sort (fun a b -> compare (index a) (index b)) fields in
+  let one ((q, d) : string * Types.fdecl) : string =
+    let name = List.nth (List.rev (String.split_on_char '.' q)) 0 in
+    let ty = Types.subst args d.fty in
+    let shown =
+      match Types.head l.types ty with
+      | Types.Tcon (m, _)
+        when Hashtbl.find_opt l.types.kinds m = Some Types.Drecord ->
+          "{ ... }"
+      | _ -> show l ty (field_ v (index (q, d)))
+    in
+    name ^ " = " ^ shown
+  in
+  "{ " ^ String.concat "; " (List.map one sorted) ^ " }"
 @
 
 The function follows the type and the value at the same time. The word [[magic_]] changes the type of a value without any verification, and [[field_]]
 reads a field of any block. They are safe here only because the typechecker computed [[ty]] for this value.
 
-A function is printed as [[<fun>]], and the values of the types defined in the modules as [[<abstr>]]. It would be possible to print the constructors, since the compiler knows their names, but there was no need for it.
+A record is printed with its fields, which the type checker knows by name and the code generator by index ([[Emit.finfo]]): the IDE shows the values of globals this way (Section~\ref{sec:places}). A record inside a record is printed as [[{ ... }]], so that a pane does not print the whole text it shows. A function is printed as [[<fun>]], and the values of the variants as [[<abstr>]]. It would be possible to print the constructors, since the compiler knows their names, but there was no need for it.
 
 \section{Errors}
 
@@ -10733,7 +10765,7 @@ The toplevel has two ways to print a result. The first is the one of \ocaml, wit
 (* [eval t phrase]: what it printed, or the error or the exception. *)
 let eval (t : t) (phrase : string) : string =
   attempt t phrase (fun (r : Types.ty) (v : 'a) ->
-      "- : " ^ Types.show_type r ^ " = " ^ show t.load.types r v)
+      "- : " ^ Types.show_type r ^ " = " ^ show t.load r v)
 @
 
 <<function [[Toplevel.answer]]>>=
@@ -10741,18 +10773,19 @@ let eval (t : t) (phrase : string) : string =
  * string as it is, a string list a line each, unit as nothing, any
  * other value as eval does, without its type (Shell). *)
 let answer (t : t) (phrase : string) : string =
-  attempt t phrase (plain t.load.types)
+  attempt t phrase (plain t.load)
 @
 
 <<function [[Toplevel.plain]]>>=
 (* As a shell prints v: a string as it is, a string list a line each. *)
-let plain (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
+let plain (l : Load.t) (ty : Types.ty) (v : 'a) : string =
+  let ts = l.types in
   match Types.head ts ty with
   | Types.Tcon ("unit", []) -> ""
   | Types.Tcon ("list", [ a ]) when is_string ts a ->
       String.concat "\n" (magic_ v)
   | _ when is_string ts ty -> magic_ v
-  | _ -> show ts ty v
+  | _ -> show l ty v
 @
 
 <<function [[Toplevel.is_string]]>>=
@@ -13929,11 +13962,12 @@ gives only one position in a text.
 
 \subsection{The middle button}
 
-Here is the most important function for the user, called by the middle button:
+Here is the most important function for the user, called by the middle button. It runs the phrase under the mouse (the middle button first tries the word there as a place, Section~\ref{sec:places}):
 
-<<function [[Desktop.run]]>>=
-(* [run p v at]: the phrase at in the view v of p run, in the log. *)
-let run (p : Panes.pane) (v : TextView.t) (at : int) : unit =
+<<function [[Desktop.run_phrase]]>>=
+(* [run_phrase p v at]: the phrase at in the view v of p run, in the
+ * log. *)
+let run_phrase (p : Panes.pane) (v : TextView.t) (at : int) : unit =
   let s = String.trim (phrase v at) in
   if s <> "" then begin
     Panes.set_current p;
@@ -14128,8 +14162,8 @@ were making:
 <<function [[Desktop.edit_menu]]>>=
 (* The right button's menu on the text of v, in p, at at. Run is first,
  * under the mouse, so that a right click runs the phrase as the middle
- * button does, for a mouse that has none. A module has two more items,
- * the type and the definition of the name clicked (Ide). *)
+ * button does, for a mouse that has none. A module has three more items,
+ * the type, the value and the definition of the name clicked (Ide). *)
 let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
     : (string * (unit -> unit)) list =
   let edit (f : TextView.t -> unit) () : unit = typing_ := None; f v in
@@ -14139,11 +14173,12 @@ let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
   @ (match v.syntax with
      | Some _ ->
          [ ("Type", (fun () -> say (Ide.type_of v at)));
+           ("Value", (fun () -> inspect v at));
            ("Definition", (fun () -> go_to v at)) ]
      | None -> [])
 @
 
-The items Type and Definition are those of the IDE (Chapter~\ref{chap:ide}). The type is written at the end of the Log, as the value of a phrase is:
+The items Type, Value and Definition are those of the IDE (Chapter~\ref{chap:ide}). The type and the value are written at the end of the Log, as the value of a phrase is:
 
 <<function [[Desktop.say]]>>=
 (* [say s]: s at the end of the Log, and on the console. *)
@@ -16616,8 +16651,8 @@ separate program that the editor talks to by a protocol, LSP~\cite{lsp}. For \oc
 compiled interfaces of the other modules from the disk, and keeps all this up to date while the user types. It has tens of thousands of lines.
 
 In \uix, all this is already there. The compiler is in the same address space as the editor, and the toplevel has the types of every module loaded
-(Chapter~\ref{chap:toplevel}). In this chapter I will present an IDE of less than 400 lines that uses them: the names of a module coloured by what they are, and
-two items in the menu of the right button, Type and Definition.
+(Chapter~\ref{chap:toplevel}). In this chapter I will present an IDE of less than 400 lines that uses them: the names of a module coloured by what they are,
+three items in the menu of the right button, Type, Value and Definition, and places, such as an error's file and line, that the middle button opens.
 
 \section{Overview}
 
@@ -16932,13 +16967,16 @@ For a global, the toplevel already knows its type: it is what it prints for the 
 does not, since the type checker forgets the types of the locals once a function is checked. So the IDE says where the name is bound:
 
 <<function [[Ide.split]]>>=
-(* [split w name]: the module and the value of a global name: List.map,
- * or a name of w's own module. *)
+(* [split w name]: the module and the value of a global name: List.map;
+ * a name of w's own module when the module defines it, else Stdlib's,
+ * which every module sees (ref, print_string). *)
 let split (w : watched) (name : string) : string * string =
   match String.split_on_char '.' name with
   | [ x ] ->
-      let base = List.nth (List.rev (String.split_on_char '/' w.file)) 0 in
-      (String.sub base 0 (String.length base - 3), x)
+      let defines ((b, k, r, at) : int * int * char * int) : bool =
+        r = 'd' && at = b && String.sub w.seen b k = x in
+      ((if List.exists defines w.notes then module_of w.file else "Stdlib"),
+       x)
   | parts ->
       let x = List.nth (List.rev parts) 0 in
       (String.sub name 0 (String.length name - String.length x - 1), x)
@@ -16991,7 +17029,7 @@ let definition (r : Cap.read) (v : TextView.t) (i : int)
   | Some (_, (_, _, _, at)) when at >= 0 -> Some ("", at)
   | Some (w, (a, n, kind, _)) ->
       let m, x = split w (String.sub w.seen a n) in
-      let own = fst (split w "x") = m in
+      let own = module_of w.file = m in
       let file = if own then w.file else file_of r m in
       if file = "" then None
       else
@@ -17005,30 +17043,40 @@ let definition (r : Cap.read) (v : TextView.t) (i : int)
         | [] -> None
 @
 
-The desktop does the rest. When the definition is in another file, it shows it in the pane of this file, or opens a new one with [<Edit.opened()>], as a click on [[Edit.view]] would do:
+The desktop does the rest:
 
 <<function [[Desktop.go_to]]>>=
-(* [go_to v at]: the caret where the name at at in v is defined, in the
- * pane of its module, opened when it is another's that no pane shows
+(* [go_to v at]: the caret where the name at at in v is defined
  * (Ide.definition). *)
 let go_to (v : TextView.t) (at : int) : unit =
   match Ide.definition caps.read v at with
   | None -> say "no definition known"
-  | Some (file, i) -> (
-      let w =
-        match Panes.named file with
-        | _ when file = "" -> v
+  | Some (file, i) -> show (if file = "" then None else Some file) v i
+@
+
+When the definition is in another file, [[show]] puts the caret in the pane of this file, or opens a new one with [<Edit.opened()>], as a click on [[Edit.view]] would do:
+
+<<function [[Desktop.show]]>>=
+(* [show file v i]: the caret at i, in the pane of file, opened when no
+ * pane shows it; in v when file is None. *)
+let show (file : string option) (v : TextView.t) (i : int) : unit =
+  let w =
+    match file with
+    | None -> v
+    | Some f -> (
+        match Panes.named f with
         | Some q -> q.body
-        | None -> (Edit.opened caps.read file).body
-      in
-      match Panes.of_view w with
-      | Some p ->
-          give_keys p w None;
-          move_caret w i;
-          if i < w.org then w.org <- fst (Texts.line w.text i);
-          TextView.reveal w i;
-          touch p
-      | None -> ())
+        | None -> (Edit.opened caps.read f).body)
+  in
+  match Panes.of_view w with
+  | Some p ->
+      let i = min i (Texts.length w.text) in
+      give_keys p w None;
+      move_caret w i;
+      if i < w.org then w.org <- fst (Texts.line w.text i);
+      TextView.reveal w i;
+      touch p
+  | None -> ()
 @
 
 <<function [[Panes.named]]>>=
@@ -17039,10 +17087,99 @@ let named (name : string) : pane option =
   | [] -> None
 @
 
-The definition can be above what the pane shows, and [<TextView.reveal()>] only scrolls down, so [[go_to]] first moves the origin up when it must.
+The definition can be above what the pane shows, and [<TextView.reveal()>] only scrolls down, so [[show]] first moves the origin up when it must.
 
 This is the advantage of a system where the pieces are small and work together. An editor for programmers usually has its own tabs, its own list of the open
 files, and its own way to show a type. Here a definition is shown in a pane like any other, and a type is printed in the Log, like the value of a phrase.
+
+\section{Places and values}
+\label{sec:places}
+
+Two more features come almost for free once [[show]] exists. The first one is the {place}. The compiler's errors start with a file and a line, such as
+[[micro/ui/Panes.ml:42]], and the middle button on such a word opens the file at this line. It is a small version of the plumber of \plan, which decides what
+to do with a word by its shape. A place is a word like the others in a text, so anything that prints places can be navigated: the errors in the Log, but
+also a phrase typed in the Launcher, or a list of the uses of a name if a command printed one:
+
+<<function [[Desktop.run]]>>=
+(* [run p v at]: what a click of the middle button does at at: the file
+ * shown at its line when the word there is a place of a file on the
+ * disk, else the phrase run. *)
+let run (p : Panes.pane) (v : TextView.t) (at : int) : unit =
+  match place_at v at with
+  | Some (file, line) when Files.exists caps.read file ->
+      let text =
+        match Panes.named file with
+        | Some q -> q.body.text.s
+        | None -> Files.read caps.read file
+      in
+      show (Some file) v (Ide.line_start text line 0)
+  | _ -> run_phrase p v at
+@
+<<function [[Desktop.place_at]]>>=
+(* The place, a file and a line, of the word at in v, if it is one
+ * (Ide.place): micro/ui/Panes.ml:42 in an error of the Log. *)
+let place_at (v : TextView.t) (at : int) : (string * int) option =
+  let a, z = v.sel in
+  if a < z && at >= a && at < z then None
+  else
+    let stop (i : int) : bool =
+      String.contains " \n\t|()\"," (Texts.get v.text i) in
+    let a, z = Texts.span v.text at stop in
+    if a < z then Ide.place (Texts.sub v.text a z) else None
+@
+<<function [[Ide.place]]>>=
+(* [place s]: the file and the line of a place, micro/ui/Panes.ml:42,
+ * as the compiler's errors say it; None for any other word. *)
+let place (s : string) : (string * int) option =
+  match String.split_on_char ':' s with
+  | file :: line :: _ when String.contains file '.' && line <> "" -> (
+      try Some (file, int_of_string line) with Failure _ -> None)
+  | _ -> None
+@
+<<function [[Ide.line_start]]>>=
+(* Where the line n (from 1) of s starts; its end when it is shorter. *)
+let rec line_start (s : string) (n : int) (i : int) : int =
+  if n <= 1 then i
+  else
+    match (try Some (String.index_from s i '\n') with Not_found -> None) with
+    | Some j -> line_start s (n - 1) (j + 1)
+    | None -> String.length s
+@
+
+The second one is the value of a global. The right button's Value on a name prints, in the Log, what the global holds now. This is Smalltalk's inspector, and
+here too there is nothing to build: the program that is edited is the one that runs, so the toplevel evaluates the name and prints it with its type
+(Section~\ref{sec:toplevel-print}):
+
+<<function [[Desktop.inspect]]>>=
+(* [inspect v at]: the value of the global at at in v, now, as the
+ * toplevel prints it, in the Log (Ide.global). *)
+let inspect (v : TextView.t) (at : int) : unit =
+  match Ide.global v at with
+  | Some x -> say (x ^ "\n  " ^ Command.run x)
+  | None -> say "no global there"
+@
+<<function [[Ide.global]]>>=
+(* [global v i]: the name at i with its module, Panes.current, when it
+ * is a global's, a value that the toplevel can show. *)
+let global (v : TextView.t) (i : int) : string option =
+  match name_at v i with
+  | Some (w, (a, n, r, _)) when r = 'g' || r = 'd' ->
+      let m, x = split w (String.sub w.seen a n) in
+      Some (m ^ "." ^ x)
+  | _ -> None
+@
+
+A name without a module is the module's own when it defines it, and else one of [[Stdlib]], which every module sees:
+
+<<function [[Ide.module_of]]>>=
+(* The module of a file: Panes for micro/ui/Panes.ml. *)
+let module_of (file : string) : string =
+  let base = List.nth (List.rev (String.split_on_char '/' file)) 0 in
+  String.sub base 0 (String.length base - 3)
+@
+
+With [[Edit.load]], this makes a quick loop: change a function, load the module again, click the function's phrase, and look at the value of the global it changed,
+without starting anything again.
 
 \section{What is missing}
 

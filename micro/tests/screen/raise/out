@@ -1,2 +1,2 @@
-- : Panes.pane = <abstr>
+- : Panes.pane = { name = "Bad"; toolbar = { ... }; body = { ... }; app = Some { size = (9, 9); paint = <fun>; update = <fun> }; enter = None; column = <abstr>; top = 0; bottom = 768 }
 - : int = 3

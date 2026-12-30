@@ -37,7 +37,9 @@
 # names coloured by their roles; then the right button's Type on a
 # global, a parameter and a type, and its Definition on a name of the
 # module, of another (Graphics.inside, in a new pane), and on a type of
-# that module, shown in the same pane, scrolled up.
+# that module, shown in the same pane, scrolled up; then a place,
+# Counter.ml:25, typed in the Launcher and clicked, and the Value of
+# UI.look there, a record.
 # dark switches the desktop to the dark look by the command Panes.dark,
 # over the same module and Help.md, the book's figure of it.
 # shapes and views are two programs without the desktop, figures of the

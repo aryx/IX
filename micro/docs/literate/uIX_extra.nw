@@ -1824,8 +1824,8 @@ module Word = MachineWord
  * phrase does not (Types.var), as Oberon's commands take no argument:
  * Edit.save is Edit.save env.disk, Files.list is Files.list env.read.
  * The value is printed by walking it with its type: ints, strings,
- * chars, bools, lists, tuples and options; a function is <fun>, any
- * other value <abstr>.
+ * chars, bools, lists, tuples, options and records; a function is
+ * <fun>, any other value <abstr>.
  *
  * The toplevel is the image's, since only the image's loader knows the
  * loaded modules; they call it through Command, for which serve()
@@ -2909,9 +2909,17 @@ module Word = MachineWord
 
 <<function [[Ide.name_at]]>>
 
+<<function [[Ide.module_of]]>>
+
 <<function [[Ide.split]]>>
 
 <<function [[Ide.type_of]]>>
+
+<<function [[Ide.global]]>>
+
+<<function [[Ide.place]]>>
+
+<<function [[Ide.line_start]]>>
 
 <<function [[Ide.file_of]]>>
 
@@ -3013,6 +3021,14 @@ module Word = MachineWord
 
 <<function [[Desktop.opened]]>>
 
+<<function [[Desktop.say]]>>
+
+<<function [[Desktop.show]]>>
+
+<<function [[Desktop.place_at]]>>
+
+<<function [[Desktop.run_phrase]]>>
+
 <<function [[Desktop.run]]>>
 
 (*****************************************************************************)
@@ -3033,9 +3049,9 @@ module Word = MachineWord
 (* The mouse *)
 (*****************************************************************************)
 
-<<function [[Desktop.say]]>>
-
 <<function [[Desktop.go_to]]>>
+
+<<function [[Desktop.inspect]]>>
 
 <<function [[Desktop.edit_menu]]>>
 

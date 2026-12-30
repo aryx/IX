@@ -33,7 +33,7 @@ comment beside the types:
 | `ui/Markdown` | a text read from and written to Markdown's marks |
 | `ui/Panes` | the screen's two columns, cut into panes of two views each |
 | `editor/Syntax` | OCaml's colours, as efuns': a program's style (Texts.style) for each character of a text, given to a view of a module (TextView.t#syntax) |
-| `editor/Ide` | what the compiler knows of a module, found in the background while its text is still: each name's role coloured (a parameter, a local, a field, a type), the right button's Type and Definition |
+| `editor/Ide` | what the compiler knows of a module, found in the background while its text is still: each name's role coloured (a parameter, a local, a field, a type), the right button's Type, Value and Definition; a place, file:line, opened by the middle button |
 | `editor/Edit` | the editor's commands: view, style, insert, save, load |
 | `apps/` | the applications, each a pane or an element (Web, Calc, Music, Time) |
 | `tools/` | the programmer's tools, called at the toplevel: the utilities, a shell of Unix's form, version control, a picture of the memory (Utils, Shell, Vcs, Memory) |

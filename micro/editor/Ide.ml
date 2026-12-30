@@ -142,14 +142,24 @@ let name_at (v : TextView.t) (i : int)
       | [] -> None)
 (*e: function [[Ide.name_at]] *)
 
+(*s: function [[Ide.module_of]] *)
+(* The module of a file: Panes for micro/ui/Panes.ml. *)
+let module_of (file : string) : string =
+  let base = List.nth (List.rev (String.split_on_char '/' file)) 0 in
+  String.sub base 0 (String.length base - 3)
+(*e: function [[Ide.module_of]] *)
+
 (*s: function [[Ide.split]] *)
-(* [split w name]: the module and the value of a global name: List.map,
- * or a name of w's own module. *)
+(* [split w name]: the module and the value of a global name: List.map;
+ * a name of w's own module when the module defines it, else Stdlib's,
+ * which every module sees (ref, print_string). *)
 let split (w : watched) (name : string) : string * string =
   match String.split_on_char '.' name with
   | [ x ] ->
-      let base = List.nth (List.rev (String.split_on_char '/' w.file)) 0 in
-      (String.sub base 0 (String.length base - 3), x)
+      let defines ((b, k, r, at) : int * int * char * int) : bool =
+        r = 'd' && at = b && String.sub w.seen b k = x in
+      ((if List.exists defines w.notes then module_of w.file else "Stdlib"),
+       x)
   | parts ->
       let x = List.nth (List.rev parts) 0 in
       (String.sub name 0 (String.length name - String.length x - 1), x)
@@ -178,6 +188,37 @@ let type_of (v : TextView.t) (i : int) : string =
           | None -> name ^ ": no type known"))
 (*e: function [[Ide.type_of]] *)
 
+(*s: function [[Ide.global]] *)
+(* [global v i]: the name at i with its module, Panes.current, when it
+ * is a global's, a value that the toplevel can show. *)
+let global (v : TextView.t) (i : int) : string option =
+  match name_at v i with
+  | Some (w, (a, n, r, _)) when r = 'g' || r = 'd' ->
+      let m, x = split w (String.sub w.seen a n) in
+      Some (m ^ "." ^ x)
+  | _ -> None
+(*e: function [[Ide.global]] *)
+
+(*s: function [[Ide.place]] *)
+(* [place s]: the file and the line of a place, micro/ui/Panes.ml:42,
+ * as the compiler's errors say it; None for any other word. *)
+let place (s : string) : (string * int) option =
+  match String.split_on_char ':' s with
+  | file :: line :: _ when String.contains file '.' && line <> "" -> (
+      try Some (file, int_of_string line) with Failure _ -> None)
+  | _ -> None
+(*e: function [[Ide.place]] *)
+
+(*s: function [[Ide.line_start]] *)
+(* Where the line n (from 1) of s starts; its end when it is shorter. *)
+let rec line_start (s : string) (n : int) (i : int) : int =
+  if n <= 1 then i
+  else
+    match (try Some (String.index_from s i '\n') with Not_found -> None) with
+    | Some j -> line_start s (n - 1) (j + 1)
+    | None -> String.length s
+(*e: function [[Ide.line_start]] *)
+
 (*s: function [[Ide.file_of]] *)
 (* The file of the module m on the disk, "" if none. *)
 let file_of (r : Cap.read) (m : string) : string =
@@ -201,7 +242,7 @@ let definition (r : Cap.read) (v : TextView.t) (i : int)
   | Some (_, (_, _, _, at)) when at >= 0 -> Some ("", at)
   | Some (w, (a, n, kind, _)) ->
       let m, x = split w (String.sub w.seen a n) in
-      let own = fst (split w "x") = m in
+      let own = module_of w.file = m in
       let file = if own then w.file else file_of r m in
       if file = "" then None
       else

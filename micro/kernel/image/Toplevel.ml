@@ -17,8 +17,8 @@
  * phrase does not (Types.var), as Oberon's commands take no argument:
  * Edit.save is Edit.save env.disk, Files.list is Files.list env.read.
  * The value is printed by walking it with its type: ints, strings,
- * chars, bools, lists, tuples and options; a function is <fun>, any
- * other value <abstr>.
+ * chars, bools, lists, tuples, options and records; a function is
+ * <fun>, any other value <abstr>.
  *
  * The toplevel is the image's, since only the image's loader knows the
  * loaded modules; they call it through Command, for which serve()
@@ -41,8 +41,10 @@ let create (l : Load.t) (env : Cap.t) : t = { load = l; env; n = 0 }
 (*****************************************************************************)
 
 (*s: function [[Toplevel.show]] *)
-(* [show ts ty v]: the value v of type ty, as OCaml's toplevel prints it. *)
-let rec show (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
+(* [show l ty v]: the value v of type ty, as OCaml's toplevel prints it,
+ * with the types and the records' fields of the modules l loaded. *)
+let rec show (l : Load.t) (ty : Types.ty) (v : 'a) : string =
+  let ts = l.types in
   match Types.head ts ty with
   | Types.Tcon ("int", []) -> string_of_int (magic_ v)
   | Types.Tcon ("bool", []) -> if magic_ v then "true" else "false"
@@ -51,13 +53,42 @@ let rec show (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
   | Types.Tcon ("unit", []) -> "()"
   | Types.Tcon ("->", _) -> "<fun>"
   | Types.Tcon ("list", [ a ]) ->
-      "[" ^ String.concat "; " (List.map (show ts a) (magic_ v)) ^ "]"
+      "[" ^ String.concat "; " (List.map (show l a) (magic_ v)) ^ "]"
   | Types.Tcon ("*", tys) ->
-      let fields = List.mapi (fun i t -> show ts t (field_ v i)) tys in
+      let fields = List.mapi (fun i t -> show l t (field_ v i)) tys in
       "(" ^ String.concat ", " fields ^ ")"
   | Types.Tcon ("Stdlib.option", [ _ ]) when is_int_ v -> "None"
-  | Types.Tcon ("Stdlib.option", [ a ]) -> "Some " ^ show ts a (field_ v 0)
+  | Types.Tcon ("Stdlib.option", [ a ]) -> "Some " ^ show l a (field_ v 0)
+  | Types.Tcon (n, args) when Hashtbl.find_opt ts.kinds n = Some Types.Drecord
+    ->
+      record l n args v
   | _ -> "<abstr>"
+
+(* The record v of type n with args: each field, in the order of the
+ * block (Emit.finfo), with its value; a field that is a record itself
+ * is { ... }, so that a pane does not print its texts. *)
+and record (l : Load.t) (n : string) (args : Types.ty list) (v : 'a)
+    : string =
+  let fields =
+    Hashtbl.fold (fun (q : string) (d : Types.fdecl) acc ->
+        if d.ftype = n then (q, d) :: acc else acc) l.types.fdecls []
+  in
+  let index ((q, _) : string * Types.fdecl) : int =
+    (Hashtbl.find l.code.fields q).findex in
+  let sorted = List.sort (fun a b -> compare (index a) (index b)) fields in
+  let one ((q, d) : string * Types.fdecl) : string =
+    let name = List.nth (List.rev (String.split_on_char '.' q)) 0 in
+    let ty = Types.subst args d.fty in
+    let shown =
+      match Types.head l.types ty with
+      | Types.Tcon (m, _)
+        when Hashtbl.find_opt l.types.kinds m = Some Types.Drecord ->
+          "{ ... }"
+      | _ -> show l ty (field_ v (index (q, d)))
+    in
+    name ^ " = " ^ shown
+  in
+  "{ " ^ String.concat "; " (List.map one sorted) ^ " }"
 (*e: function [[Toplevel.show]] *)
 
 (*****************************************************************************)
@@ -122,7 +153,7 @@ let attempt (t : t) (phrase : string) (out : Types.ty -> 'a -> string)
 (* [eval t phrase]: what it printed, or the error or the exception. *)
 let eval (t : t) (phrase : string) : string =
   attempt t phrase (fun (r : Types.ty) (v : 'a) ->
-      "- : " ^ Types.show_type r ^ " = " ^ show t.load.types r v)
+      "- : " ^ Types.show_type r ^ " = " ^ show t.load r v)
 (*e: function [[Toplevel.eval]] *)
 
 (*s: function [[Toplevel.is_string]] *)
@@ -132,13 +163,14 @@ let is_string (ts : Types.state) (a : Types.ty) : bool =
 
 (*s: function [[Toplevel.plain]] *)
 (* As a shell prints v: a string as it is, a string list a line each. *)
-let plain (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
+let plain (l : Load.t) (ty : Types.ty) (v : 'a) : string =
+  let ts = l.types in
   match Types.head ts ty with
   | Types.Tcon ("unit", []) -> ""
   | Types.Tcon ("list", [ a ]) when is_string ts a ->
       String.concat "\n" (magic_ v)
   | _ when is_string ts ty -> magic_ v
-  | _ -> show ts ty v
+  | _ -> show l ty v
 (*e: function [[Toplevel.plain]] *)
 
 (*s: function [[Toplevel.answer]] *)
@@ -146,7 +178,7 @@ let plain (ts : Types.state) (ty : Types.ty) (v : 'a) : string =
  * string as it is, a string list a line each, unit as nothing, any
  * other value as eval does, without its type (Shell). *)
 let answer (t : t) (phrase : string) : string =
-  attempt t phrase (plain t.load.types)
+  attempt t phrase (plain t.load)
 (*e: function [[Toplevel.answer]] *)
 
 (*s: function [[Toplevel.names]] *)

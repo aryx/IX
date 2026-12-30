@@ -5,6 +5,10 @@
 \input{Config}
 \input{Macros}
 
+% a short table of contents, of the parts and chapters only, before the
+% whole one: the book at a glance
+\usepackage{shorttoc}
+
 % The skeleton of u-IX's book, its parts and its chapters. The
 % plan is micro/docs/plans/plan_uix_nw.md; docs/latex/mkcommon says how
 % the book is made (mk pdf) and kept the same as the sources (mk sync).
@@ -50,6 +54,7 @@ Yoann Padioleau\\
 
 \begingroup
 \hypersetup{linkcolor=blue}
+\shorttableofcontents{Contents in Brief}{0}
 \tableofcontents
 \endgroup
 

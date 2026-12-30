@@ -520,7 +520,7 @@ directly:
   ======== system calls ========     | graphics  Graphics                   |
   +----------------------------+     | kernel    Files  Thread  Mem  Disk   |
   | kernel                     |     | compiler  Parser  Types  Compile     |
-  +----------------------------+     | lib       Stdlib List  Stringb       |
+  +----------------------------+     | lib       Stdlib  List  String       |
   ======== instructions ========     +============ instructions ============+
   |          hardware          |     |           micro-machine              |
   +----------------------------+     +--------------------------------------+
@@ -1072,8 +1072,9 @@ there are about 10~200 LOC.
 \toprule
 {\bf Function} & {\bf Ch.} & {\bf Files} & {\bf LOC} \\
 \otoprule
-the machine & \ref{chap:machine} & [[machine/]] [[Opcode]] [[Machine]] & 588 \\
 examples & \ref{chap:overview} & [[examples/]] [[Hello]] [[Counter]] [[Ball]] [[Echo]] & 95 \\
+\midrule
+the machine & \ref{chap:machine} & [[machine/]] [[Opcode]] [[Machine]] & 588 \\
 core library & \ref{chap:library} & [[lib/]] [[Stdlib]] [[Char]] [[List]] [[String]] [[Bytes]] [[Array]] [[Buffer]] [[Hashtbl]] & 682 \\
 \midrule
 syntax trees & \ref{chap:ast} & [[compiler/]] [[Tree]] & 63 \\

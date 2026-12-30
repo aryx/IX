@@ -31,6 +31,7 @@ A page for each layer of u-IX, its commands to click:
 `Edit.view "micro/docs/pages/Graphics.md"`
 `Edit.view "micro/docs/pages/Apps.md"`
 `Edit.view "micro/docs/pages/Web.md"`
+`Edit.view "micro/docs/pages/Debugger.md"`
 `Edit.view "micro/docs/pages/Notebook.md"`
 
 # Panes

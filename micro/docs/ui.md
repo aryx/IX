@@ -36,10 +36,11 @@ comment beside the types:
 | `editor/Ide` | what the compiler knows of a module, found in the background while its text is still: each name's role coloured (a parameter, a local, a field, a type), the right button's Type, Value and Definition; a place, file:line, opened by the middle button |
 | `editor/Edit` | the editor's commands: view, style, insert, save, load |
 | `apps/` | the applications, each a pane or an element (Web, Calc, Music, Time) |
-| `tools/` | the programmer's tools, called at the toplevel: the utilities, a shell of Unix's form, version control, a picture of the memory (Utils, Shell, Vcs, Memory) |
+| `tools/` | the programmer's tools, called at the toplevel: the utilities, a shell of Unix's form, version control (Utils, Shell, Vcs) |
+| `debugger/` | the system seen from inside: the heap read (Usage) and its picture (Memory), the profiler (Profile), a phrase's value live (Watch); the only modules but the kernel's that may read the machine's memory |
 | `office/` | the office: a document beside its commands for styles and lists, a sheet, a picture, a deck of slides (Word, Sheet, Paint, Slides) |
 | `games/` | the games, apart from the applications so that `make loc` leaves them out (Snake, Breakout, Platformer, Wolfenstein, Cave) |
-| `demos/` | two pictures that move, to look at (Life, Mandelbrot) |
+| `demos/` | two pictures that move, to look at, and a notebook (Life, Mandelbrot, Notebook) |
 | `examples/` | four programs of a few lines, to start one's own from: Hello draws, Counter has a state and a button, Ball moves with the ticks, Echo answers what is typed |
 | `system/Desktop` | the loop: the events, given to the panes, then the screen drawn |
 | `system/Console` | the other loop, without a screen: a shell on the console |

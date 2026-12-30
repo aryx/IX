@@ -32,7 +32,12 @@ kernel_unit('Clock').
 kernel_unit('Disk'). kernel_unit('Files'). kernel_unit('Screen').
 kernel_unit('Input'). kernel_unit('Command'). kernel_unit('Load').
 kernel_unit('Toplevel'). kernel_unit('Boot'). kernel_unit('Net').
-kernel_unit('Speaker'). kernel_unit('Usage'). kernel_unit('Profile').
+kernel_unit('Speaker').
+
+% The debugger's units, which read the machine as the kernel does: the
+% heap's words (Usage), the loader's names (Profile). As m-IX's acid
+% reads a process's memory through /proc.
+debugger_unit('Usage'). debugger_unit('Profile').
 
 % The devices' drivers, which may use the instruction io (Stdlib's io_):
 % Stdlib for the console, Mem for the heap's registers, Trap for the
@@ -56,10 +61,11 @@ fun_unit(I, U) :- unit_start(U, I).
 rule_broken(F, 'an external of the machine outside Mem') :-
   external_prim(F, P), machine_prim(P), not may_declare(F).
 
-% 2. Mem itself, used outside the kernel: the memory by address.
+% 2. Mem itself, used outside the kernel and the debugger: the memory
+% by address.
 rule_broken(F, 'the machine memory reached outside the kernel') :-
   external_arg(_, F, P, 1, _), machine_prim(P), fun_unit(F, U),
-  not kernel_unit(U).
+  not kernel_unit(U), not debugger_unit(U).
 
 % 3. A device without its driver: Stdlib's io_ is anyone's, the disk's
 % write as much as the console's.

@@ -1391,95 +1391,6 @@ module Word = MachineWord
 <<function [[Compile.global]]>>
 @
 
-\subsection*{[[micro/kernel/Profile.ml]]}
-
-<<micro/kernel/Profile.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * Where the time goes, in the modules loaded: a sampling profiler. While
- * it is on, each trap of the timer notes the pc of the code it stopped
- * (Trap.samples), and the timer comes more often, so that a short
- * function is seen too. The pcs are then given the names of their
- * functions, which the loader keeps in memory (Load.name). The IDE shows
- * the result in the code itself (Ide.heat).
- *
- *     Profile.start ()          the samples from now on
- *     Mandelbrot.view           some work
- *     Profile.stop ()           - : int = 812, the samples
- *     Profile.report ()         ["31% Mandelbrot.iterate"; ...]
- *
- * dropped:
- * Against micro-machine -profile, which counts each instruction from
- * outside: these are samples, of what runs under the timer only
- * (commands, the applications' functions, the threads), and the
- * collector and the image's functions (the compiler's) are not seen.
- *)
-
-(*****************************************************************************)
-(* Sampling *)
-(*****************************************************************************)
-
-<<variables [[Profile]]>>
-
-<<functions [[Profile]] start and stop>>
-
-(*****************************************************************************)
-(* Names *)
-(*****************************************************************************)
-
-<<function [[Profile.names]]>>
-
-<<function [[Profile.find]]>>
-
-(*****************************************************************************)
-(* Results *)
-(*****************************************************************************)
-
-<<function [[Profile.counts]]>>
-
-<<function [[Profile.report]]>>
-
-<<function [[Profile.shares]]>>
-@
-
-\subsection*{[[micro/kernel/Usage.ml]]}
-
-<<micro/kernel/Usage.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * What the heap is used for, for a module that shows it (Memory): how
- * much of it, and by which kinds of blocks. Only sizes and kinds are
- * given, never a value nor an address, so no capability is asked for.
- *
- * The allocator only goes up, so the blocks lie one after the other from
- * the half's start to hp, and the size in each header leads to the
- * next (Heap): the heap can be read as a list, dead blocks included.
- *
- *     [h|a a][h|b][h|c c c]...            hp
- *      0      12   20      36              where they are: offsets
- *)
-
-(*****************************************************************************)
-(* Sizes *)
-(*****************************************************************************)
-
-<<functions [[Usage]] sizes>>
-
-(*****************************************************************************)
-(* Kinds *)
-(*****************************************************************************)
-
-<<type [[Usage.kind]]>>
-
-<<function [[Usage.kind]]>>
-
-<<function [[Usage.cells]]>>
-
-<<function [[Usage.collections]]>>
-@
-
 \subsection*{[[micro/kernel/Cap.ml]]}
 
 <<micro/kernel/Cap.ml>>=
@@ -3766,6 +3677,205 @@ module Word = MachineWord
 @
 
 %******************************************************************************
+\section{[[micro/debugger/]]}
+
+\subsection*{[[micro/debugger/Usage.ml]]}
+
+<<micro/debugger/Usage.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * What the heap is used for, for a module that shows it (Memory): how
+ * much of it, and by which kinds of blocks. Only sizes and kinds are
+ * given, never a value nor an address, so no capability is asked for.
+ *
+ * The allocator only goes up, so the blocks lie one after the other from
+ * the half's start to hp, and the size in each header leads to the
+ * next (Heap): the heap can be read as a list, dead blocks included.
+ *
+ *     [h|a a][h|b][h|c c c]...            hp
+ *      0      12   20      36              where they are: offsets
+ *)
+
+(*****************************************************************************)
+(* Sizes *)
+(*****************************************************************************)
+
+<<functions [[Usage]] sizes>>
+
+(*****************************************************************************)
+(* Kinds *)
+(*****************************************************************************)
+
+<<type [[Usage.kind]]>>
+
+<<function [[Usage.kind]]>>
+
+<<function [[Usage.cells]]>>
+
+<<function [[Usage.collections]]>>
+@
+
+\subsection*{[[micro/debugger/Profile.ml]]}
+
+<<micro/debugger/Profile.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Where the time goes, in the modules loaded: a sampling profiler. While
+ * it is on, each trap of the timer notes the pc of the code it stopped
+ * (Trap.samples), and the timer comes more often, so that a short
+ * function is seen too. The pcs are then given the names of their
+ * functions, which the loader keeps in memory (Load.name). The IDE shows
+ * the result in the code itself (Ide.heat).
+ *
+ *     Profile.start ()          the samples from now on
+ *     Mandelbrot.view           some work
+ *     Profile.stop ()           - : int = 812, the samples
+ *     Profile.report ()         ["31% Mandelbrot.iterate"; ...]
+ *
+ * dropped:
+ * Against micro-machine -profile, which counts each instruction from
+ * outside: these are samples, of what runs under the timer only
+ * (commands, the applications' functions, the threads), and the
+ * collector and the image's functions (the compiler's) are not seen.
+ *)
+
+(*****************************************************************************)
+(* Sampling *)
+(*****************************************************************************)
+
+<<variables [[Profile]]>>
+
+<<functions [[Profile]] start and stop>>
+
+(*****************************************************************************)
+(* Names *)
+(*****************************************************************************)
+
+<<function [[Profile.names]]>>
+
+<<function [[Profile.find]]>>
+
+(*****************************************************************************)
+(* Results *)
+(*****************************************************************************)
+
+<<function [[Profile.counts]]>>
+
+<<function [[Profile.report]]>>
+
+<<function [[Profile.shares]]>>
+@
+
+\subsection*{[[micro/debugger/Memory.ml]]}
+
+<<micro/debugger/Memory.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The heap, seen while the system runs: its two halves as cells, each
+ * in the colour of the kind of block there, and under them how full the
+ * half in use was in the last half minute (Usage reads the blocks).
+ *
+ *     Memory.view
+ *
+ *     +----------------------------------+
+ *     | ddddffrrrrrddfddddd..............|  the half in use, bright
+ *     +----------------------------------+
+ *     | dfdrrrrrrrrrrdddfddddffdddddddddd|  the one left behind, dark
+ *     +----------------------------------+
+ *     |    /|    /|    /|                |  it fills, then a collection
+ *     | __/ | __/ | __/ | __             |  keeps only what lives
+ *     +----------------------------------+
+ *
+ * Open a game beside it: what a frame allocates is the slope. The pane
+ * allocates too, and so is in its own picture.
+ *
+ * dropped:
+ * t-IX has no such program, its heaps being each program's own.
+ *)
+
+(*****************************************************************************)
+(* Samples *)
+(*****************************************************************************)
+
+<<constants [[Memory]]>>
+
+<<type [[Memory.t]]>>
+
+<<function [[Memory.letter]]>>
+
+<<function [[Memory.sample]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<constants [[Memory]] sizes>>
+
+<<function [[Memory.color]]>>
+
+<<function [[Memory.mb]]>>
+
+<<function [[Memory.draw_half]]>>
+
+<<function [[Memory.draw_graph]]>>
+
+<<function [[Memory.draw]]>>
+
+<<function [[Memory.update]]>>
+
+<<functions [[Memory]] element and view>>
+@
+
+%******************************************************************************
+
+\subsection*{[[micro/debugger/Watch.ml]]}
+
+<<micro/debugger/Watch.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * A phrase's value, live: Watch.view "phrase" opens a pane that runs
+ * the phrase five times a second and shows its value; when the value is
+ * an int, also its curve over the last half minute. Any expression is a
+ * gauge: the heap (Usage.used ()), a game's score, a global of the
+ * module being written, loaded again by Edit.load as it changes.
+ *
+ *     Watch.view "Usage.used ()"
+ *     Edit.insert "Watch.element \"List.length Files.list\""
+ *
+ *     +--------------------------------+
+ *     | Usage.used () = 4212736        |
+ *     |      /|      /|      /         |  the curve, scaled between
+ *     |   __/ |   __/ |   __/          |  its lowest and highest
+ *     +--------------------------------+
+ *
+ * An int phrase is compiled once, as a function (fun () -> phrase),
+ * which each reading calls; another is run again by the toplevel at
+ * each reading, so it is compiled each time, five times a second.
+ *
+ * dropped:
+ * t-IX has no such program, its programs' values being in their own
+ * address spaces.
+ *)
+
+<<constants [[Watch]]>>
+
+<<type [[Watch.t]]>>
+
+<<function [[Watch.read]]>>
+
+<<function [[Watch.draw_curve]]>>
+
+<<function [[Watch.draw]]>>
+
+<<function [[Watch.update]]>>
+
+<<functions [[Watch]] element and view>>
+@
+
 \section{[[micro/apps/]]}
 %******************************************************************************
 
@@ -4224,68 +4334,6 @@ module Word = MachineWord
 <<functions [[Music]] element and view>>
 @
 
-\subsection*{[[micro/tools/Memory.ml]]}
-
-<<micro/tools/Memory.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The heap, seen while the system runs: its two halves as cells, each
- * in the colour of the kind of block there, and under them how full the
- * half in use was in the last half minute (Usage reads the blocks).
- *
- *     Memory.view
- *
- *     +----------------------------------+
- *     | ddddffrrrrrddfddddd..............|  the half in use, bright
- *     +----------------------------------+
- *     | dfdrrrrrrrrrrdddfddddffdddddddddd|  the one left behind, dark
- *     +----------------------------------+
- *     |    /|    /|    /|                |  it fills, then a collection
- *     | __/ | __/ | __/ | __             |  keeps only what lives
- *     +----------------------------------+
- *
- * Open a game beside it: what a frame allocates is the slope. The pane
- * allocates too, and so is in its own picture.
- *
- * dropped:
- * t-IX has no such program, its heaps being each program's own.
- *)
-
-(*****************************************************************************)
-(* Samples *)
-(*****************************************************************************)
-
-<<constants [[Memory]]>>
-
-<<type [[Memory.t]]>>
-
-<<function [[Memory.letter]]>>
-
-<<function [[Memory.sample]]>>
-
-(*****************************************************************************)
-(* Its pane *)
-(*****************************************************************************)
-
-<<constants [[Memory]] sizes>>
-
-<<function [[Memory.color]]>>
-
-<<function [[Memory.mb]]>>
-
-<<function [[Memory.draw_half]]>>
-
-<<function [[Memory.draw_graph]]>>
-
-<<function [[Memory.draw]]>>
-
-<<function [[Memory.update]]>>
-
-<<functions [[Memory]] element and view>>
-@
-
-%******************************************************************************
 \section{[[micro/office/]]}
 %******************************************************************************
 

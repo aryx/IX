@@ -1,4 +1,4 @@
-(*s: micro/kernel/Usage.ml *)
+(*s: micro/debugger/Usage.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -85,4 +85,4 @@ let cells (from : int) (most : int) (size : int) (each : int -> kind -> unit)
 (*s: function [[Usage.collections]] *)
 let collections () : int = Mem.collections ()
 (*e: function [[Usage.collections]] *)
-(*e: micro/kernel/Usage.ml *)
+(*e: micro/debugger/Usage.ml *)

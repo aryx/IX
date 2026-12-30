@@ -1140,9 +1140,9 @@ office & \ref{chap:office} & [[office/]] [[Sheet]] [[Chart]] [[Paint]] [[Word]] 
 games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wolfenstein]] [[WolfensteinArt]] [[Cave]] & 1737 \\
 a demo & \ref{chap:games} & [[demos/]] [[Mandelbrot]] & 123 \\
 \midrule
-profiling & \ref{chap:profiling} & [[kernel/]] [[Usage]] [[Profile]] [[tools/]] [[Memory]] & 227 \\
+debugging, profiling & \ref{chap:profiling} & [[debugger/]] [[Usage]] [[Profile]] [[Memory]] [[Watch]] & 282 \\
 \otoprule
-Total & & & 12427 \\
+Total & & & 12482 \\
 \bottomrule
 \end{tabular}
 }
@@ -7425,6 +7425,7 @@ Note how the code for one argument is obtained: the generator writes a small tre
 we already have.
 
 \subsection{Calls}
+\label{sec:known-calls}
 
 Here is the case of the calls:
 
@@ -8389,6 +8390,7 @@ let booted_ : bool ref = ref false
 user can run. The next call fails. The variable is private too, so that nobody can reset it.
 
 \section{The holes}
+\label{sec:analyze-rules}
 
 This protection is only as good as the types, and there are three ways to go around them: an [[external]], which can name any instruction of the
 machine; the module [[Mem]] of the next chapter, which can read and write any address; and the functions of [[Stdlib]] such as [[io_]],
@@ -8410,6 +8412,9 @@ It reads as follows: the rule is broken by a function [[F]] if [[F]] uses the pr
 in the list of the drivers. There are seven rules of this kind. One of them verifies the opposite problem, a function
 that asks for a capability and does not use it. A type that asks for too much is a type
 that says nothing.
+
+The rule about [[Mem]] lists the modules that may use it: the kernel's, and two of the debugger's, which read the heap and the names of the functions
+(Appendix~\ref{chap:profiling}). They give sizes, kinds and names, never an address or a value, so they ask for no capability.
 
 \section{What is missing}
 
@@ -22063,41 +22068,10 @@ Niklaus Wirth wrote that a system that is not understood in its entirety, or at 
 %##############################################################################
 
 %******************************************************************************
-\chapter{Debugging and Tests}
+\chapter{Testing}
 %******************************************************************************
-\label{chap:debugging}
+\label{chap:testing}
 %files: tests/
-
-There is no debugger in \uix. This appendix lists what one uses instead.
-
-\section{From inside}
-
-Any function of any module can be called from any text, so the toplevel is the main tool. To know what a function gives, one calls it. [[Command.names "List."]] lists the values of a module with their types, and [[ls /mod/List]] does the same in the shell. And
-[[print_string]] writes on the console of the machine, which is still visible in the terminal of the host when the screen does not work.
-
-\section{From outside}
-
-The machine is a program, and can be asked to say what it does:
-\begin{center}
-\begin{tabular}{lp{0.65\textwidth}}
-\toprule
-{\bf Option of micro-machine} & {\bf What it shows} \\
-\otoprule
-{\tt -t} & each instruction, when it is executed \\
-{\tt -count} & the number of instructions, for each opcode \\
-{\tt -profile -map file} & the number of instructions, for each function (Appendix~\ref{chap:profiling}) \\
-{\tt -screen file} & the last picture of the screen, in a file \\
-{\tt -audio file} & what the speaker has played, in a file \\
-{\tt -net-trace} & each packet \\
-{\tt -events file} & (the keys and the mouse come from the file) \\
-{\tt -save}, {\tt -resume} & (the machine saved, and started again) \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-And [[micro-ml -S]] prints the code of a program instead of writing an image.
-
-\section{The tests}
 
 The tests are in [[micro/tests/]]. Since the machine is deterministic, most of them compare an output with one that was recorded:
 \begin{center}
@@ -22133,13 +22107,47 @@ Here is the beginning of a session for the screen, which presses the keys of the
 \end{vdiagram}
 
 %******************************************************************************
-\chapter{Profiling}
+\chapter{Debugging and Profiling}
 %******************************************************************************
 \label{chap:profiling}
-%files: kernel/Usage.ml Profile.ml tools/Memory.ml
+\label{chap:debugging}
+%files: debugger/Usage.ml Profile.ml Memory.ml Watch.ml
 
-To make a program faster, one must know where the time goes, and it is almost never where one thinks. This appendix answers two questions: which functions execute the instructions, and what is in the
+To find what a program does wrong, or to make it faster, one must look at it while it runs. This appendix starts with what one uses instead of a debugger's
+breakpoints: the toplevel, and the options of the machine. Then, to make a program faster, one must know where the time goes, and it is almost never where one thinks. The rest of the appendix answers two questions: which functions execute the instructions, and what is in the
 memory. The first answer comes from the machine, which looks at the system from the outside. The second one comes from an application, which looks from the inside.
+
+The tools that look from the inside are in [[micro/debugger/]], as \mix has its debuggers and its profilers in directories of their own: the profiler, the view of the
+heap, and a gauge of any value. Two of them read the machine's memory, which only the kernel may do otherwise (Section~\ref{sec:analyze-rules}). A debugger is the
+exception in every system: in \unix, only it may read another process's memory, through [[ptrace]] or [[/proc]]. So the rules of \uix name its modules beside the
+kernel's.
+
+\section{From inside}
+
+Any function of any module can be called from any text, so the toplevel is the main tool. To know what a function gives, one calls it. [[Command.names "List."]] lists the values of a module with their types, and [[ls /mod/List]] does the same in the shell. And
+[[print_string]] writes on the console of the machine, which is still visible in the terminal of the host when the screen does not work.
+
+\section{From outside}
+
+The machine is a program, and can be asked to say what it does:
+\begin{center}
+\begin{tabular}{lp{0.65\textwidth}}
+\toprule
+{\bf Option of micro-machine} & {\bf What it shows} \\
+\otoprule
+{\tt -t} & each instruction, when it is executed \\
+{\tt -count} & the number of instructions, for each opcode \\
+{\tt -profile -map file} & the number of instructions, for each function (Section~\ref{sec:counting}) \\
+{\tt -screen file} & the last picture of the screen, in a file \\
+{\tt -audio file} & what the speaker has played, in a file \\
+{\tt -net-trace} & each packet \\
+{\tt -events file} & (the keys and the mouse come from the file) \\
+{\tt -save}, {\tt -resume} & (the machine saved, and started again) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+And [[micro-ml -S]] prints the code of a program instead of writing an image.
 
 \section{Overview}
 
@@ -22170,6 +22178,7 @@ There are two paths, because there are two compilations (Section~\ref{sec:overvi
 start, and only the memory of the machine can contain their names.
 
 \section{Counting the instructions}
+\label{sec:counting}
 
 A first measure does not need any name. It counts the instructions by opcode:
 
@@ -22639,9 +22648,9 @@ The instructions are only one half of the cost. In a language like u-ML, a funct
 The two rectangles are the two halves of the heap (Chapter~\ref{chap:memory}), and a small cell is about 27 KB. The bright one is in use, and the dark one contains what the last collection left behind. The curve is the use of the memory during the last half minute. It goes up slowly, and falls at each collection, which is the red line. The slope is what the game allocates, about 1.8 MB per second, and the height after the fall
 is what is really alive, 1.4 MB. Most of what the game allocates is orange: closures.
 
-\subsection{The kernel: [[Usage]]}
+\subsection{The reader: [[Usage]]}
 
-To read the heap one must read the memory, so this part is in the kernel. The sizes are simple to compute, since the memory is allocated from the start of a half to its end:
+To read the heap one must read the memory, so this part is one of the debugger's modules, which may. The sizes are simple to compute, since the memory is allocated from the start of a half to its end:
 
 <<functions [[Usage]] sizes>>=
 (* The heap's two halves follow each other from lo, and the machine
@@ -22911,11 +22920,134 @@ let view (_ : Cap.t) : unit =
   ignore (Panes.open_app "Memory" (element ()) Panes.Left)
 @
 
+\section{Live values}
+\label{sec:watch}
+
+The view of the heap is one gauge, made for one value. But in \uix any value can be computed by a phrase, so a gauge of any value costs little more:
+[[Watch.view "Usage.used ()"]] runs the phrase five times a second, and shows its value and, when it is an integer, its curve (Figure~\ref{fig:watch}). The phrase can be a
+game's score, the number of files, or a global of the module being written, which [[Edit.load]] changes while the gauge looks at it. This is what Bret Victor asks of a
+programming environment, in his essay {\em Learnable Programming}: to show the values of a program while it runs, instead of making the programmer imagine them.
+
+\pane{watch}{0 0 682 768}{Two gauges: the heap's use, rising until a collection, and a phrase whose value is a bool.}{fig:watch}
+
+An integer phrase is compiled once, as a function, and each reading calls it. Another phrase is given to the toplevel again at each reading, which compiles it each time:
+
+<<constants [[Watch]]>>=
+let samples : int = 120
+let each : int = 4  (* the ticks between two readings: 5 a second *)
+let width : int = 2 * samples
+let graph_h : int = 60
+@
+
+<<type [[Watch.t]]>>=
+type t = {
+  phrase : string;
+  number : (unit -> int) option;  (* the phrase compiled, when an int *)
+  mutable shown : string;  (* the value, as the last reading saw it *)
+  values : int array;  (* the last readings, a ring *)
+  mutable next : int;  (* the oldest, the next to be replaced *)
+  mutable count : int;  (* the readings, up to samples *)
+  mutable ticks : int;
+}
+@
+
+<<function [[Watch.read]]>>=
+(* A reading: the phrase run again, its value kept. *)
+let read (t : t) : unit =
+  match t.number with
+  | Some f -> (
+      match (try Some (f ()) with _ -> None) with
+      | Some v ->
+          t.values.(t.next) <- v;
+          t.next <- (t.next + 1) mod samples;
+          t.count <- min samples (t.count + 1);
+          t.shown <- string_of_int v
+      | None -> t.shown <- "an exception")
+  | None -> t.shown <- (try Command.answer t.phrase with _ -> "an error")
+@
+
+<<functions [[Watch]] element and view>>=
+(* [element phrase]: the phrase's gauge, for a page (Edit.insert). *)
+let element (phrase : string) : UI.element =
+  let number : (unit -> int) option =
+    let f = "fun () -> (" ^ phrase ^ " : int)" in
+    try Some (Command.value f "unit -> int") with _ -> None
+  in
+  let t =
+    { phrase = phrase; number = number; shown = "";
+      values = Array.make samples 0; next = 0; count = 0; ticks = 0 }
+  in
+  read t;
+  let h = match number with None -> 24 | Some _ -> 36 + graph_h in
+  { size = (width + 80, h); paint = draw t; update = update t }
+
+(* [view env phrase] opens the phrase's gauge in a pane. *)
+let view (_ : Cap.t) (phrase : string) : unit =
+  ignore (Panes.open_app "Watch" (element phrase) Panes.Left)
+@
+
+The curve is drawn between the lowest and the highest values seen, which are written beside it:
+
+<<function [[Watch.draw_curve]]>>=
+(* The readings from the oldest, joined by lines, between the lowest
+ * and the highest, which are written beside it. *)
+let draw_curve (fill : int -> Graphics.shape -> unit) (font : Font.t)
+    (t : t) (x : int) (y : int) : unit =
+  let n = t.count in
+  let at (i : int) : int = t.values.((t.next - n + i + samples) mod samples) in
+  let lo = ref (at 0) and hi = ref (at 0) in
+  for i = 1 to n - 1 do
+    lo := min !lo (at i);
+    hi := max !hi (at i)
+  done;
+  let step = ((!hi - !lo) / (graph_h - 1)) + 1 in
+  let high (v : int) : int = y + graph_h - 1 - ((v - !lo) / step) in
+  for i = 1 to n - 1 do
+    fill Graphics.blue
+      (Graphics.Line
+         (x + (2 * (i - 1)), high (at (i - 1)), x + (2 * i), high (at i)))
+  done;
+  let ink = UI.look.ink in
+  fill ink (Graphics.Text (font, x + width + 8, y, string_of_int !hi));
+  let low = string_of_int !lo in
+  fill ink (Graphics.Text (font, x + width + 8, y + graph_h - 16, low))
+@
+
+<<function [[Watch.draw]]>>=
+let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
+    : unit =
+  let fill (c : int) (s : Graphics.shape) : unit =
+    Graphics.draw b r (Color c) s
+  in
+  fill UI.look.paper (Graphics.Box r);
+  fill UI.look.ink (Graphics.Frame r);
+  let line = t.phrase ^ " = " ^ t.shown in
+  fill UI.look.ink (Graphics.Text (font, r.left + 8, r.top + 4, line));
+  if t.count > 1 then draw_curve fill font t (r.left + 8) (r.top + 28)
+@
+
+<<function [[Watch.update]]>>=
+let update (t : t) (e : UI.event) : bool =
+  match e with
+  | UI.Tick ->
+      t.ticks <- t.ticks + 1;
+      let now = t.ticks mod each = 0 in
+      if now then read t;
+      now
+  | UI.Key _ | UI.Release _ | UI.Press _ | UI.Drag _ -> false
+@
+
+The gauge is an element, so it can also be put in a page, as a calculator is, with [[Edit.insert "Watch.element \"Usage.used ()\""]], next to the text that explains the value.
+
 \section{What is missing}
 
 The profile says which functions are expensive, but not who calls them. To know why [<Stdlib.fill_bytes_()>] is called so often, one must read the code. The usual profilers, such as [[gprof]], also count the calls between two functions. The machine could do it, since it sees each [[CALL]].
 
 In the same way, the view of the memory shows that there are many closures, but not which function made them. It would be enough to put the address of the code in each block, at the price of one more word.
+
+And there is no debugger in the usual sense: no breakpoint, and no tracing of a function's calls. Replacing the function in its global's slot is not enough, since a call of a known
+function goes directly to its code (Section~\ref{sec:known-calls}). It needs the machine to trap at an address, as it traps for the timer. At a function's entry the trap's handler
+may allocate, since the caller has just made a call, so it could print the arguments by their types, which the toplevel knows.
 
 %******************************************************************************
 \chapter{Error Management}

@@ -1,4 +1,4 @@
-(*s: micro/kernel/Profile.ml *)
+(*s: micro/debugger/Profile.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -117,4 +117,4 @@ let shares () : (string * int) list =
   let total = max 1 !Trap.sampled in
   List.map (fun (f, n) -> (f, n * 100 / total)) (counts ())
 (*e: function [[Profile.shares]] *)
-(*e: micro/kernel/Profile.ml *)
+(*e: micro/debugger/Profile.ml *)

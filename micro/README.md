@@ -147,6 +147,8 @@ applications, on the host and under t-IX:
 - the kernel (`kernel/`): the collector, the files, and the loader,
   which compiles the rest of the system from the disk at the boot
   (`tests/boot.sh`);
+- the debugger (`debugger/`): the profiler, the heap's picture and
+  live values, which read the machine as the kernel does;
 - the panes and the texts (`ui/`, `system/`), where a phrase clicked in
   any text is run by the toplevel (`tests/screen.sh`). The help has a
   page for each layer, with its commands to click (`docs/pages/`);

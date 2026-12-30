@@ -18,7 +18,7 @@ back : Cap.net -> unit
 copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
-(ls /bin: these; ls /mod/M: the values of the module M, one of Array Ball Breakout Buffer Bytes Calc Cap Cave Char Chart Clock Command Console Counter Disk Dns Echo Edit Files Font Graphics Hashtbl Hello Html Http Ide Input Ip Life List Mandelbrot Markdown Mem Memory Music Net Notebook Office Paint Panes Platformer Profile Screen Sheet Shell Slides Snake Speaker Stdlib String Syntax Tcp TextView Texts Thread Time Trap UI Udp Usage Utils Vcs Web Wolfenstein WolfensteinArt Word; cd, pwd)
+(ls /bin: these; ls /mod/M: the values of the module M, one of Array Ball Breakout Buffer Bytes Calc Cap Cave Char Chart Clock Command Console Counter Disk Dns Echo Edit Files Font Graphics Hashtbl Hello Html Http Ide Input Ip Life List Mandelbrot Markdown Mem Memory Music Net Notebook Office Paint Panes Platformer Profile Screen Sheet Shell Slides Snake Speaker Stdlib String Syntax Tcp TextView Texts Thread Time Trap UI Udp Usage Utils Vcs Watch Web Wolfenstein WolfensteinArt Word; cd, pwd)
 % bin/
 mod/
 init
@@ -53,7 +53,7 @@ back : Cap.net -> unit
 copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
-% % 66
+% % 67
 % dir_sectors : int
 directory : Cap.read -> bytes
 entries : int

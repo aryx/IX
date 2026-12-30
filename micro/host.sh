@@ -98,6 +98,7 @@ base() {
 system() {
   base
   ordered micro/ui
+  ordered micro/debugger
   ordered micro/editor
   ordered micro/apps
   ordered micro/tools

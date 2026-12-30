@@ -1,4 +1,4 @@
-(*s: micro/tools/Memory.ml *)
+(*s: micro/debugger/Memory.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -214,4 +214,4 @@ let element () : UI.element =
 let view (_ : Cap.t) : unit =
   ignore (Panes.open_app "Memory" (element ()) Panes.Left)
 (*e: functions [[Memory]] element and view *)
-(*e: micro/tools/Memory.ml *)
+(*e: micro/debugger/Memory.ml *)

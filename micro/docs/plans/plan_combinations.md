@@ -10,8 +10,8 @@ few LOC because they could leverage what u-IX already provide", and
 maybe come up with, organized like you did where you group them in
 what can be combined (e.g., doc + office + browser)".
 
-**Status: proposed (2026-12-30).** Five are done (below); none of the
-others is started. The numbers of lines are guesses.
+**Status: under way (2026-12-30).** Six are done (below), Watch (1)
+among them; Trace (2) needs a breakpoint first. The numbers of lines are guesses.
 
 ## The idea
 
@@ -43,8 +43,9 @@ whether `make loc` counts it: `tools/` and `apps/` count, `demos/` and
 | the IDE: names coloured by role, Type, Definition | the compiler's parser and type checker, the toplevel's types, panes | `editor/Ide.ml`, 88f04f8df |
 | places, `file:line`, opened by a click | the compiler's errors, panes, the Log | `system/Desktop.ml`, a044a3e97 |
 | Value, a global's value now | the toplevel's printer, the IDE's names | `system/Desktop.ml`, a044a3e97 |
-| a sampling profiler, and its heat in the IDE | the timer's traps, the loader's names, the IDE's colours, places | `kernel/Profile.ml`, 807e4d420 |
+| a sampling profiler, and its heat in the IDE | the timer's traps, the loader's names, the IDE's colours, places | `debugger/Profile.ml`, 807e4d420 |
 | a notebook | the toplevel, documents and their elements, the help's convention | `demos/Notebook.ml`, e4ff5459e |
+| Watch, a phrase's value live, and its curve | the toplevel, the ticks, panes or a page's elements | `debugger/Watch.ml` |
 
 The IDE's own next steps (show the error, uses, search, diff and
 blame, tests in the background, the type of a local, completion) are
@@ -52,19 +53,28 @@ the `todo:` of `editor/Ide.ml`'s header, not repeated here.
 
 ## The toplevel and the single address space
 
-1. **Watch a phrase** (30 lines, `tools/Watch.ml`). `Watch.view
+1. **Watch a phrase** (done, `debugger/Watch.ml`, 90 lines with its
+   comments; Bret Victor's live values). `Watch.view
    "Usage.used ()"` opens a pane that evaluates the phrase at each
    tick and shows its value, or, when it is an int, its curve over
    time (Chart). Any expression is a gauge: the heap, a game's score,
    a counter of the module being written. The toplevel, the ticks,
    Chart.
-2. **Trace a function** (40 lines, `tools/Trace.ml`). `Trace.on
-   "Calc.press"` puts in the function's global slot (Compile.global
-   gives its address) a wrapper that prints each call's arguments and
-   result in the Log, with their types; `Trace.off` puts the function
-   back. Lisp's and Smalltalk's trace, possible because the code and
-   its slots are in the one memory. To check: a module that called the
-   function before reads the slot at each call, not a copy.
+2. **Trace a function** (60 lines, `debugger/Trace.ml`, and the
+   machine). `Trace.on "Calc.press"` prints each call's arguments and
+   result in the Log, with their types; `Trace.off` stops. Lisp's and
+   Smalltalk's trace. The slot is not enough: a call of a known
+   toplevel function is a Call to its code (Expr.ml, Emit.Gslot's
+   known), not a read of its slot, so a wrapper put in the slot would
+   see only the calls through closures. What would work: a breakpoint
+   of the machine, an address (io) at which it traps, as the timer
+   does. A function's entry is a point where the collector may run,
+   since its caller has just called, so the trap's handler may
+   allocate there, unlike the timer's: it prints the arguments, which
+   are on the stack, by their types (the toplevel's), and puts a
+   second breakpoint at the return address for the result. The same
+   breakpoint gives a debugger its stop, and the IDE a click to set it
+   on a line (Ide's notes give the function).
 3. **Browse values** (15 lines). Value prints a record inside a record
    as `{ ... }`; it would print a phrase instead,
    `(Panes.current ()).toolbar`, which a click shows one level deeper:

@@ -46,6 +46,8 @@
 # notebook opens docs/pages/Notebook.md and clicks Notebook.run () in it
 # twice: each cell's answer under it, the second run's replacing the
 # first's, and a calculator, alive, under Calc.element ().
+# watch opens two gauges (Watch.view): the heap's use, its curve rising
+# for 20 seconds, and a bool, which is only written.
 # dark switches the desktop to the dark look by the command Panes.dark,
 # over the same module and Help.md, the book's figure of it.
 # shapes and views are two programs without the desktop, figures of the
@@ -61,7 +63,7 @@ work
 LAUNCHER=micro/tests/screen/Launcher.txt
 boot_image $W/boot.img || exit 1
 status=0
-for x in ${*:-hello shapes views colors ide profile notebook dark system apps doc edit web paint sheet chart music slides breakout platformer wolfenstein flat guards cave demos examples release word raise forever stop}; do
+for x in ${*:-hello shapes views colors ide profile notebook watch dark system apps doc edit web paint sheet chart music slides breakout platformer wolfenstein flat guards cave demos examples release word raise forever stop}; do
   T=micro/tests/screen/$x
   boot_input "$(base) $(cat $T/modules)" micro/fonts/plan9.hex \
     $(cat $T/files 2> /dev/null) > $W/input

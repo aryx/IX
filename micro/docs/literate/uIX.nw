@@ -1085,7 +1085,7 @@ Introduction because the table also counts the games, the demos, and the example
 there are about 10~200 LOC.
 
 % The numbers are those of make loc on 2026-12-26, file by file, and
-% Ide's of 2026-12-30.
+% Ide's and Notebook's of 2026-12-30.
 \begin{table}[!ht]\centering
 {\small
 \begin{tabular}{lclr}
@@ -1126,6 +1126,7 @@ web pages & \ref{chap:web} & [[net/]] [[Http]] [[Html]] [[apps/]] [[Web]] & 481 
 shell, commands & \ref{chap:shell} & [[tools/]] [[Shell]] [[Utils]] [[system/]] [[Console]] & 267 \\
 version control & \ref{chap:vcs} & [[tools/]] [[Vcs]] & 108 \\
 an IDE & \ref{chap:ide} & [[editor/]] [[Ide]] & 190 \\
+a notebook & \ref{chap:ide} & [[demos/]] [[Notebook]] & 55 \\
 small applications & \ref{chap:calc} & [[apps/]] [[Calc]] [[Time]] [[Music]] & 355 \\
 office & \ref{chap:office} & [[office/]] [[Sheet]] [[Chart]] [[Paint]] [[Word]] [[Slides]] [[Office]] & 846 \\
 games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wolfenstein]] [[WolfensteinArt]] [[Cave]] & 1737 \\
@@ -1133,7 +1134,7 @@ a demo & \ref{chap:games} & [[demos/]] [[Mandelbrot]] & 123 \\
 \midrule
 profiling & \ref{chap:profiling} & [[kernel/]] [[Usage]] [[Profile]] [[tools/]] [[Memory]] & 227 \\
 \otoprule
-Total & & & 12372 \\
+Total & & & 12427 \\
 \bottomrule
 \end{tabular}
 }
@@ -17205,6 +17206,76 @@ let module_of (file : string) : string =
 
 With [[Edit.load]], this makes a quick loop: change a function, load the module again, click the function's phrase, and look at the value of the global it changed,
 without starting anything again.
+
+\section{A notebook}
+\label{sec:notebook}
+
+A {notebook}, as Jupyter's or Mathematica's, is a document with cells of code, whose answers are written under them. In \uix, a document can already hold phrases to
+click, and the help's pages are written this way: a line that is only code is a phrase. So a notebook needs only a command that runs these lines and writes their
+answers. It is in [[demos/]], since the system does not need it:
+
+<<function [[Notebook.run]]>>=
+(* [run ()]: the cells of the current pane's document run, in order;
+ * how many. One undo takes their answers back. *)
+let run () : int =
+  let t = (Edit.edited "Notebook.run").body.text in
+  Texts.mark t;
+  let n = ref 0 and i = ref 0 in
+  while !i < Texts.length t do
+    let a, z = Texts.line t !i in
+    if is_cell t a z then begin
+      forget t z;
+      incr n;
+      i := answer t z (Texts.sub t a z) + 1
+    end
+    else i := z + 1
+  done;
+  !n
+@
+
+<<function [[Notebook.is_cell]]>>=
+(* Whether t's line from a to z is a cell: code, and code alone. *)
+let is_cell (t : Texts.t) (a : int) (z : int) : bool =
+  let rec code (i : int) : bool =
+    i >= z || (Texts.style t i = Texts.Code && code (i + 1)) in
+  a < z && code a
+@
+
+An answer is a line that starts with [[> ]], or an element alone. A second run takes the answers of the first one away before it writes its own:
+
+<<function [[Notebook.forget]]>>=
+(* The answer on the line after z, the end of a cell's line, taken out:
+ * a line that starts with "> ", or an element alone. *)
+let forget (t : Texts.t) (z : int) : unit =
+  if z < Texts.length t then
+    let b, c = Texts.line t (z + 1) in
+    let s = Texts.sub t b c in
+    if String.starts_with "> " s
+       || (c = b + 1 && Texts.element t b <> None)
+    then Texts.delete t z c
+@
+
+<<function [[Notebook.answer]]>>=
+(* [answer t z phrase]: the cell's answer put after z, on a line of its
+ * own; where this line ends. *)
+let answer (t : Texts.t) (z : int) (phrase : string) : int =
+  match (try Some (Command.value phrase "UI.element") with _ -> None) with
+  | Some e ->
+      Texts.insert t z "\n";
+      Texts.insert_element t (z + 1) phrase e;
+      z + 2
+  | None ->
+      let s = "\n> " ^ Command.run phrase in
+      Texts.insert t z s;
+      Texts.set_styles t [ (z + 1, z + String.length s, Texts.Emphasis) ];
+      z + String.length s
+@
+
+A cell whose value is an element, such as [[Calc.element ()]], gets the element itself, alive, as [[Edit.insert]] would put it (Figure~\ref{fig:notebook}). When the
+document is saved, Markdown keeps the element as its phrase, and the text answers as text. And since the command [[Notebook.run ()]] is a phrase in the document
+too, the page has its own button.
+
+\pane{notebook}{0 384 682 768}{A notebook, after Notebook.run (): the answers under the cells, and a calculator.}{fig:notebook}
 
 \section{What is missing}
 

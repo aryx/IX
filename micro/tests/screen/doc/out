@@ -1,6 +1,6 @@
 - : unit = ()
 - : unit = ()
-- : int = 2285
+- : int = 2328
 - : string = "# u-IX
 The mouse: **left** puts the *caret*, held selects; **middle** runs the
 phrase under it; **right** shows a menu, Run, Cut... A phrase is u-ML,
@@ -34,6 +34,7 @@ A page for each layer of u-IX, its commands to click:
 `Edit.view "micro/docs/pages/Graphics.md"`
 `Edit.view "micro/docs/pages/Apps.md"`
 `Edit.view "micro/docs/pages/Web.md"`
+`Edit.view "micro/docs/pages/Notebook.md"`
 
 # Panes
 The right button where no pane is shows a menu: Launcher, Log,
@@ -67,8 +68,8 @@ Launcher never ends without it, or before its limit, `Trap.slice`.
 - : unit = ()
 - : unit = ()
 - : string list = ["let read (r : Cap.read) (s : string) : string ="]
-- : int = 2304
+- : int = 2347
 - : unit = ()
 - : unit = ()
 - : unit = ()
-- : int = 2304
+- : int = 2347

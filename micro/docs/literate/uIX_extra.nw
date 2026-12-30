@@ -5237,6 +5237,36 @@ module Word = MachineWord
 <<functions [[Mandelbrot]] element and view>>
 @
 
+\subsection*{[[micro/demos/Notebook.ml]]}
+
+<<micro/demos/Notebook.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * A notebook, as Jupyter's, in a document: each line that is only code
+ * is a cell, and Notebook.run () puts each cell's answer on the line
+ * under it, the answer of a run before replaced. A cell whose value is
+ * an element (Calc.element ()) gets the element itself, alive, which
+ * the document's file keeps as its phrase (Markdown). The toplevel, the
+ * documents and their elements do all the work; this is the glue.
+ *
+ *     `List.map (fun x -> x * x) [1; 2; 3]`
+ *     > - : int list = [1; 4; 9]
+ *
+ * dropped:
+ * Against Jupyter: the cells' own definitions (a phrase of u-IX is an
+ * expression), the order of the runs, and a kernel of its own.
+ *)
+
+<<function [[Notebook.is_cell]]>>
+
+<<function [[Notebook.forget]]>>
+
+<<function [[Notebook.answer]]>>
+
+<<function [[Notebook.run]]>>
+@
+
 %******************************************************************************
 \section{[[micro/examples/]]}
 %******************************************************************************

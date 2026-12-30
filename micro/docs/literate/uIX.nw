@@ -199,6 +199,12 @@ The command line comes from a third family, the Lisp machines and Smalltalk. In 
 without parameters. In \uix, as in these systems, it is any expression of the language, with its
 arguments, and its value is printed. Their loaders also compiled the source directly.
 
+Oberon and Smalltalk have a common ancestor, the Alto of Xerox
+PARC~\cite{alto}, the first personal computer with a bitmap screen, a
+mouse, and a network. Smalltalk was written for it, by the group of
+Alan Kay, and Wirth built the Lilith~\cite{lilith}, then the workstation
+of Oberon, after two stays at PARC.
+
 None of these ideas is new. What is new, as far as I know, is their combination: a statically typed
 language, which compiles itself and its whole system in 10~000 LOC, whose types are the only
 protection of the memory and the devices, and whose toplevel is the shell.
@@ -423,6 +429,7 @@ word processor (Section~\ref{sec:word}), and a web browser
 \end{figure}
 
 \section{u-ML}
+\label{sec:uml}
 
 \uix is written in u-ML, a subset of \ocaml. As said in
 Section~\ref{sec:requirements}, this subset is mostly Caml, the ancestor
@@ -506,14 +513,14 @@ directly:
 \begin{vdiagram}
           UNIX                                       u-IX
   +-------+ +-------+ +--------+     +--------------------------------------+
-  |  sh   | |  ls   | | editor |     | apps   Shell  Utils  Calc  Web ...   |
-  +-------+ +-------+ +--------+     | system Desktop                       |
-  | libc  | | libc  | | libX11 |     | ui     Panes  TextView  Texts        |
-  +-------+ +-------+ +--------+     | net    Http  Tcp  Ip                 |
+  |  sh   | |  ls   | | editor |     | apps      Shell  Utils  Calc  Web    |
+  +-------+ +-------+ +--------+     | system    Desktop                    |
+  | libc  | | libc  | | libX11 |     | ui        Panes  TextView  Texts     |
+  +-------+ +-------+ +--------+     | net       Ip  Tcp  Http              |
   ======== system calls ========     | graphics  Graphics                   |
-  +----------------------------+     | kernel Files  Thread  Mem  Disk ...  |
+  +----------------------------+     | kernel    Files  Thread  Mem  Disk   |
   | kernel                     |     | compiler  Parser  Types  Compile     |
-  +----------------------------+     | lib    List  String  Stdlib          |
+  +----------------------------+     | lib       Stdlib List  Stringb       |
   ======== instructions ========     +============ instructions ============+
   |          hardware          |     |           micro-machine              |
   +----------------------------+     +--------------------------------------+
@@ -589,27 +596,53 @@ memory. It is always one word of 32 bits, and there are only two kinds:
 constructors without argument, such as [[[]]] or [[None]], are also integers;
 
 \item everything else is the address of a \co{block}, some consecutive
-words of the memory. The first word is the {header}. It gives the number of words that follow, the {fields}, and a small
-number, the {tag}, that says what the block is. A pair, a record, a string,
+words of the memory. The first word is the \co{header}. It gives the number of words that follow, the \co{fields}, and a small
+number, the \co{tag}, that says what the block is. A pair, a record, a string,
 a constructor with its arguments, and even a function are blocks.
 \end{itemize}
 
 An address is a multiple of 4, so it is always even, and $2n+1$ is
-always odd. One can tell the two apart by looking at one bit. Here is
-a list with one pair:
+always odd. One can tell the two apart by looking at one bit. This bit
+is one of the two that an integer loses, which is why it has only 30
+bits in a word of 32 (Section~\ref{sec:uml}). Here is a list with one
+pair:
 \begin{vdiagram}
   let l : (string * int) list = [("cat", 5)]
 
-  l
-  |      ::                  the pair              the string
-  |   +--------+           +--------+           +----------+
-  |   | 2, 0   |           | 2, 0   |           | 2, 252   |  header:
-  |   +--------+           +--------+           +----------+  fields, tag
-  +-->|   o----|---------->|   o----|---------->|    7     |  2 * 3 + 1
-      +--------+           +--------+           +----------+
-      |   1    |  []       |   11   |  5        | c a t \0 |
-      +--------+           +--------+           +----------+
+                           ::             the pair           the string
+                       +--------+        +--------+        +----------+
+  header: #fields, tag |  2, 0  |        |  2, 0  |        |  2, 252  |
+                       +--------+        +--------+        +----------+
+                   l ->|   o----|------->|   o----|------->|    7     |  3
+                       +--------+        +--------+        +----------+
+                       |   1    |  []    |   11   |  5     | c a t \0 |
+                       +--------+        +--------+        +----------+
 \end{vdiagram}
+
+Each block is drawn with its header on top. An arrow is an address, and
+it points to the first field, not to the header, which is one word
+before.
+
+The variable [[l]] holds the address of the block of [[::]], the first
+cell of the list. Its header says that it has two fields, the head and
+the tail of the list,\footnote{In Lisp, this block is a {cons cell}, and
+its two fields are the {car} and the {cdr}, after two parts of a word of
+the IBM 704, on which Lisp first ran. A pair of Lisp is also a cons
+cell. Here too, the cell of the list and the pair have the same header,
+and the memory cannot tell them apart.} and its tag is 0, since [[::]]
+is the first constructor of a list that has arguments. The head is the
+address of the pair. The tail is [[[]]], the first constructor without
+arguments, which is numbered 0 like [[false]]. It is the integer 0, and
+so the word $2 \times 0 + 1 = 1$.
+
+The pair is a block of two fields too, with the tag 0, as every tuple
+and every record. Its first field is the address of the string, and its
+second one is the integer 5, so the word $2 \times 5 + 1 = 11$.
+
+A string has the tag 252. It tells the garbage collector that, after
+the first one, the fields are not values but bytes, four in a word. The
+first field is the length, 3, so the word 7. The characters follow, and
+the rest of the last word is filled with zeros.
 
 The types are not in the memory. Nothing there says that 11 is the integer 5 and not a character. The
 compiler has verified the types, and the program does not need them anymore.
@@ -626,13 +659,14 @@ write this list in a pipe as a text, and parse it again.
 Chapter~\ref{chap:codegen} shows how the compiler makes the blocks, and Chapter~\ref{chap:memory} how the collector finds
 those that are still used.
 
-\section{From the image to the desktop}
+\section{From the memory image to the desktop}
 \label{sec:overview-boot}
 
 If modules are compiled when they are loaded, who compiles the
-compiler? \uix starts from an {image}, a file with the first content of the
-memory. It is made by [[micro-ml]], the compiler of \uix, but running on another system. The image
-contains the compiler and the kernel, and just enough to read
+compiler? \uix starts from a {memory image}, a file with the first
+content of the memory, word for word, as a photograph of it. It is made
+by [[micro-ml]], the compiler of \uix, but running on another system.
+The image contains the compiler and the kernel, and just enough to read
 modules from the disk:
 \begin{vdiagram}
     on the host                   |            on micro-machine
@@ -680,23 +714,23 @@ bottom left.
  1 Input.wait     a click, at (x, y)   |
    Desktop.loop()                      |
      |                                 |
- 2 Panes.at       in which pane?       |
+ 2 Panes.at()     in which pane?       |
    TextView.locate() on which char?    |
    Desktop.phrase() "Utils.ls"         |
      |                                 |
- 3 Command.run ()----------------------|-> Toplevel.eval
+ 3 Command.run ()----------------------|-> Toplevel.eval()
                                        |     |
                                        | 4 Lexer, Parser     a tree
                                        | 5 Types             ... env.read added
                                        | 6 Compile, Load     code, in memory
                                        |     |
  7 Utils.ls  <-------------------------|---- the code is called
-   Files.list                          |
-   Disk.read      the directory        |
+   Files.list()                        |
+   Disk.read()    the directory        |
      |                                 |
      +---------------------------------|-> Toplevel.show()  the value as a text
                                        |     |
- 8 Texts.insert   in the text of the Log <---+
+ 8 Texts.insert() in the text of the Log <---+
    Panes.draw(), TextView.draw()       |
    Graphics.draw() the pixels          |
    Screen.show()  on the screen        |
@@ -782,7 +816,17 @@ Part~\ref{part:applications} are only bigger versions of these four.
 \subsection{Drawing: [[Hello]]}
 
 The first program shows a text. In \uix, something that draws is a function that receives a
-bitmap, a font, and the rectangle of the bitmap where it must draw:
+bitmap, a font, and the rectangle of the bitmap where it must draw.
+A \co{bitmap} is a rectangle of pixels in the memory, one byte for each,
+whose bits give its red, green, and blue. The name comes from the
+first screens, such as the one of the Xerox Alto~\cite{alto}, where a
+pixel was a single bit, black or white. The screen of \uix is also a
+bitmap, whose bytes the machine shows. The \co{font} says how to draw
+each character.
+In \uix it has the 128 characters of ASCII, each a small grid of 8 by
+16 pixels, read from a file of the disk. These grids are still bitmaps
+in the old sense: a pixel is one bit, which says if it is painted.
+Here is the program:
 
 <<function [[Hello.draw]]>>=
 let draw (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect) : unit =
@@ -1305,8 +1349,6 @@ and [[trace]] asks the machine to print each instruction it executes:
 ops : Opcode.t array;
 trace : bool;
 @
-
-\subsection{Words}
 
 A word has 32 bits in memory, but a value on the stack has only 31. The reason is
 that the machine is written in \ocaml, which also marks its integers with one bit, for its own garbage collector (Chapter~\ref{chap:memory} explains the
@@ -5282,8 +5324,6 @@ let module_of (name : string) : string =
   if i < 0 then "" else String.sub name 0 i
 @
 
-\subsection{From the tree to the types}
-
 A type in the source is a [<Tree.ty>]. It must be converted to the representation of the checker, with its names resolved:
 
 <<function [[Types.of_tree]]>>=
@@ -6245,8 +6285,6 @@ let new_label (st : state) : string =
   st.nlabel <- st.nlabel + 1;
   "L" ^ string_of_int st.nlabel
 @
-
-\subsection{Data}
 
 The constants of the source, such as strings, become blocks written in the image. They have a header like those of the heap,
 since the functions that use them cannot see the difference:
@@ -7867,7 +7905,7 @@ let compile_module (st : Emit.state) (file : string) (modname : string)
   List.iter (item st) items
 @
 
-\section{The image}
+\section{The memory image}
 
 When all the modules are compiled, the lists are put together:
 
@@ -12615,6 +12653,12 @@ menus and no buttons to program.
 
 \section{The elements: [[UI]]}
 
+An application of \uix is an element, a value with a few functions that
+the desktop calls. This section shows this interface, then how the
+desktop protects itself from an element that fails.
+
+\subsection{Elements and events}
+
 In Chapter~\ref{chap:documents}, an element could be put in a text. A pane can also be filled by one. In both cases the interface needs three things, the size, how to draw it, and what to do
 with the events:
 
@@ -13142,8 +13186,6 @@ let ticked () : unit =
   )
 @
 
-\subsection{Drawing}
-
 The functions that handle the events do not draw. They note which panes must be drawn:
 
 <<functions [[Desktop]] touched panes>>=
@@ -13386,6 +13428,12 @@ let give_keys (w : Panes.pane) (v : TextView.t) (e : UI.element option)
 @
 
 \section{Running a phrase}
+
+A click of the middle button executes a phrase. This raises two
+questions: what to do with it, and which phrase it is, since the click
+gives only one position in a text.
+
+\subsection{The middle button}
 
 Here is the most important function for the user, called by the middle button:
 
@@ -16044,6 +16092,8 @@ Figure~\ref{fig:calc} shows the calculator. It has a display and sixteen keys, w
 
 \pane{apps}{0 504 300 768}{The calculator.}{fig:calc}
 
+\subsection{Its state}
+
 <<type [[Calc.t]]>>=
 type t = {
   mutable shown : string;  (* a number, or "error" *)
@@ -16569,6 +16619,8 @@ This pane is a list of phrases. There is no icon, and nothing to register.
 In Figure~\ref{fig:word}, a letter has a title, two styles, and a list, whose lines are selected.
 
 \pane{word}{0 608 440 768}{A letter in the word processor.}{fig:word}
+
+\subsection{Styles}
 
 The editor of texts with styles already exists. It is the one of the desktop. What a word processor adds is a bar of commands, here another pane with phrases:
 
@@ -20622,6 +20674,8 @@ An interpreter spends most of its time to understand the instructions: read one,
 \end{vdiagram}
 
 The unit of translation is a {block}, a sequence of instructions without a jump in the middle. Most of the code is executed only a few times, and it would be a waste to translate it. So only the places that are reached often are translated.
+
+\subsection{The hook in the machine}
 
 The machine has only a small place prepared for this. A JIT is a function that runs what it can, and leaves the rest to the interpreter:
 

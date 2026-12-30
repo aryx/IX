@@ -8,6 +8,20 @@
 % a short table of contents, of the parts and chapters only, before the
 % whole one: the book at a glance
 \usepackage{shorttoc}
+% its lines tight, so that it holds on one page: its title without a
+% chapter's big spaces, a part a bold line after a little space, a
+% chapter a dotted line with no space before it
+\makeatletter
+\newcommand{\brieftoc}{\begingroup
+  \renewcommand*\@makeschapterhead[1]{{\parindent\z@
+    \normalfont\LARGE\bfseries ##1\par\nobreak\vskip 6\p@}}%
+  \renewcommand*\l@part[2]{\addvspace{0.15em}%
+    \noindent{\bfseries ##1\hfill ##2}\par\nobreak}%
+  \renewcommand*\l@chapter{\@dottedtocline{0}{0em}{2em}}%
+  \small
+  \shorttableofcontents{Contents in Brief}{0}%
+  \endgroup}
+\makeatother
 
 % The skeleton of u-IX's book, its parts and its chapters. The
 % plan is micro/docs/plans/plan_uix_nw.md; docs/latex/mkcommon says how
@@ -54,7 +68,7 @@ Yoann Padioleau\\
 
 \begingroup
 \hypersetup{linkcolor=blue}
-\shorttableofcontents{Contents in Brief}{0}
+\brieftoc
 \tableofcontents
 \endgroup
 

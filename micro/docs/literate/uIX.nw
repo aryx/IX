@@ -839,7 +839,7 @@ The function [<Graphics.draw()>] takes a color and a shape, and there are only a
 shapes: a box, a frame, a line, a text, a polygon. The program first paints its whole rectangle, since the bitmap still
 contains what was there before.
 
-To be on the screen, this function is put in an {element}, a record with three fields
+To be on the screen, this function is put in an \co{element}, a record with three fields
 (the type [<UI.element>]), and the element is given to a new pane:
 
 <<functions [[Hello]] element and view>>=
@@ -862,7 +862,8 @@ time it is necessary.
 
 \subsection{A state and a button: [[Counter]]}
 
-The second program counts the clicks on a button. It is the first of the 7GUIs, a
+The second program counts the clicks on a button. It is the first of the 7GUIs of Eugen
+Kiss\furl{https://eugenkiss.github.io/7guis/}, a
 list of seven small problems made to compare the toolkits. Now we need a state, here one
 integer, and we need to know where the button is:
 
@@ -900,8 +901,12 @@ let update (count : int ref) (e : UI.event) : bool =
 
 An element receives all its events with this one function. It modifies the state, and its
 result says if the element must be drawn again. It never draws by itself. You may
-know this structure from the web, where it is called the architecture of Elm: a state, a function from the state to a picture,
-and a function from an event to the next state.
+know this structure from the web, where it is called the architecture
+of Elm~\cite{elm}\furl{https://guide.elm-lang.org/architecture/}, or
+Model-View-Update (MVU): a state (the model), a function from the state
+to a picture (the view), and a function from an event to the next state
+(the update). In Elm, the update returns a new state; here it modifies
+the state in place, and its result only says if the view changed.
 
 <<functions [[Counter]] element and view>>=
 (* The state is made here, so two counters count apart. *)
@@ -918,6 +923,11 @@ The state is hidden in the two closures, [[draw count]] and [[update count]]. Th
 \subsection{Moving with the time: [[Ball]]}
 
 In the third program, a ball bounces on the four sides of a box, and the space bar stops it.
+[[Hello]] never changes, and [[Counter]] changes only when the user
+clicks. A ball must move by itself, even when nobody touches the
+mouse or the keyboard. This is what every animation and every game
+needs, and it raises a question for a system that has no loop in its
+programs.
 
 <<constants [[Ball]]>>=
 let width : int = 400
@@ -975,7 +985,13 @@ let view (_ : Cap.t) : unit =
   ignore (Panes.open_app "Ball" (element ()) Panes.Left)
 @
 
-So the ball moves while you type in another pane, and there is still only one thread. The
+So the ball moves while you type in another pane, and there is still only one
+thread.\footnote{\uix also has threads, which
+Chapter~\ref{chap:threads} presents, but they are not the ones of \unix
+or Java: there is no preemption. A thread keeps the machine until it
+gives it to the next one, so there are no locks either. The web
+browser uses one to load a page while the desktop continues to
+answer.} The
 desktop calls each element in turn, and each one returns quickly. All the
 games of Chapter~\ref{chap:games} work like this.
 

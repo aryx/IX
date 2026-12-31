@@ -14,15 +14,17 @@
 #   tiny programs' tests, tiny-kernel booted, the machines' decoders;
 # - mini-ml: every file of ix compiled (a directory a job), programs of
 #   today's OCaml compiled, linked and run against OCaml (four jobs);
+# - u-IX: its compiler and its machine, its boot, its screens (the
+#   system booted once and resumed for most of them), its rules;
 # - ix built by ix, from nothing, each time (in its own directory: mini-mk's
 #   jobs in parallel, NPROC, and the programs side by side): then, with
 #   what was just built, mini-rc's and mini-ed's tests, the tiny
 #   programs', the games' frames, the toolchain's
 #   own output on a few files against dune's, a kernel's step and
 #   mini-xv6 booted under mini-qemu.
-# The jobs in three groups (plan_tests.md): shared (what both systems
+# The jobs in four groups (plan_tests.md): shared (what both systems
 # stand on: OCaml 5's types, lib_core by mini-ml), t-ix (the tiny
-# programs, tiny-kernel) and m-ix (the mini programs, ix built by ix,
+# programs, tiny-kernel), u-ix (micro/) and m-ix (the mini programs, ix built by ix,
 # which builds and tests the tiny programs too); one group alone when
 # the change is in one system. A line for each job as soon as it ends,
 # its group first ([t-ix] ...: grep keeps one), its seconds, the
@@ -108,10 +110,14 @@ export NPROC=${NPROC:-8}
 renice -n 10 $$ > /dev/null 2>&1
 cores=$(nproc)
 mkfifo $W/slots; exec 3<> $W/slots
-for i in $(seq ${JOBS:-$(( cores > 8 ? cores / 2 : cores ))}); do echo >&3; done
-# -after-ix (-after-tix): a check of what ix built by ix (t-IX by its
-# tools), its clock started once the build is done (its own job); a
-# skip when the build failed. Its family:
+slots=${JOBS:-$(( cores > 8 ? cores / 2 : cores ))}
+# -after-ix (-after-tix, -after-uix): a check of what ix built by ix
+# (t-IX by its tools, u-IX booted), its clock started once the build is
+# done (its own job); a
+# skip when the build failed. -first: a build that others wait on, which
+# starts at once with one of the tokens, the others' put in the pipe once
+# all the jobs are said (below). opti: the whole 155 s -> 146 s
+# (ix's build, one of the last jobs said, got its token late). Its family:
 # the last `family`'s, a line of the report with the others' (below; a
 # job of none, a line of its own), and its kind, the color of its name:
 # build (compiles), system (boots one, in an emulator), reference
@@ -124,7 +130,8 @@ KD=
 family() { F=$1; KD=$2; }
 job() {
   wanted || return 0
-  local after=; case $1 in -after-ix|-after-tix) after=${1#-after-}; shift;; esac
+  local after= first=; [ $1 = -first ] && { first=1; slots=$((slots - 1)); shift; }
+  case $1 in -after-ix|-after-tix|-after-uix) after=${1#-after-}; shift;; esac
   local name=$1; shift
   # its build not in this run (lite.sh uix has no t-IX build): a skip,
   # where it would wait for the build's .done forever
@@ -137,7 +144,7 @@ job() {
       [ "$(cat $W/$after.done)" = ok ] ||
         { echo "skip 0" > $k.st && mv $k.st $k.status; exit; }
     fi
-    read -r -u 3
+    [ -n "$first" ] || read -r -u 3
     # (its start, for the progress lines: the running ones)
     now > $k.run
     t0=$(now); if true | "$@" > $k.log 2>&1 3>&-; then s=ok; else s=FAIL; fi
@@ -149,7 +156,7 @@ job() {
 sh_() { bash -c "$1"; }
 # what is left out here, and why
 skips=()
-# the builds in this run (tix, ix), that a -after- job waits for
+# the builds in this run (tix, uix, ix), that a -after- job waits for
 built=" "
 skip() { wanted && skips+=("$(printf '%-8s' "[$G]") skip           $1 ($2)"); }
 # does this machine run arm64's programs?
@@ -240,7 +247,7 @@ tix_build() {
   if make -s -C tiny O=$X $X/boot.img $X/disk.img $X/src.img
   then echo ok > $W/tix.done; else echo FAIL > $W/tix.done; return 1; fi
 }
-job "t-IX built by its own tools: its images" tix_build
+job -first "t-IX built by its own tools: its images" tix_build
 wanted && built+="tix "
 job -after-tix "tiny-kernel: its network" env IMAGE=$X/boot.img DISK=$X/disk.img tiny/tests/KNetwork_test.sh
 job -after-tix "tiny-kernel: as fast as recorded, its instructions in three sessions" env IMAGE=$X/boot.img DISK=$X/disk.img tiny/tests/KernelSpeed_test.sh
@@ -307,33 +314,36 @@ END
 }
 job -after-tix "t-ix built in tiny-kernel: cc, as, ml, lk, a part" tiny_self
 
-# u-IX (micro/): its corpus, its machine and its compiler
+# u-IX (micro/): what each script checks in detail is said at its top,
+# and what each screen's scenario does in screen.sh's
 group u-ix
-family "u-IX" test
-job "u-IX's corpus: each program OCaml's, its output the recorded one" micro/tests/corpus.sh ocaml
-job "u-IX's corpus and micro-ml in tiny-ml's language too (compiled)" micro/tests/corpus.sh tiny-ml
+family "each part's own tests"
 job "micro-machine: programs written by hand in its text (calls, tail calls, exceptions, blocks)" micro/tests/machine.sh
-job "micro-ml: the corpus compiled to micro-machine, its outputs OCaml's, with the collector in 4 MiB; its library, kernel, compiler and loader type-checked by OCaml against it" sh_ "micro/tests/corpus.sh micro && micro/tests/ocaml_check.sh"
+job "micro-ml refuses each program of micro/tests/errors/ with its message" micro/tests/errors.sh
+job "u-IX's threads: turns, the collector with threads asleep, exceptions, a device's wait" micro/tests/threads.sh
+job "u-IX's traps: an endless loop, a full stack and a bad address each end their command by an exception" micro/tests/traps.sh
+job "u-IX's network: IP and TCP over a wire that loses packets, by OCaml and by micro-machine, tcpdump's checksums, pages got" micro/tests/net.sh
+family "micro-ml's programs as OCaml's" reference
+job "u-IX's corpus by OCaml: the recorded outputs" micro/tests/corpus.sh ocaml
+job "u-IX's corpus by micro-ml on micro-machine: OCaml's outputs, the collector in 4 MiB" micro/tests/corpus.sh micro
+family "ix's compilers build u-IX" build
 job "micro-ml compiles itself on u-IX, from the disk: the image the host's, byte for byte (the fixpoint)" micro/tests/self.sh
-job "micro-ml refuses each program of micro/tests/errors/ with its message (types, signatures, u-ML's rules, another module's constructor)" micro/tests/errors.sh
-job "u-IX's boot on micro-machine: an empty disk made, the library and 15 programs of the corpus written to it, compiled, linked and run from it twice, their outputs OCaml's, a file kept from one boot to the next; a module whose start raises named by the boot; snapshots committed on one boot, read and restored on the next" micro/tests/boot.sh
-job "u-IX's screen, from keys and clicks of a file: a program drawn by the graphics pipeline, each shape of it, whole, clipped and inverted, one text shown by two views, and the panes with phrases clicked, run by the toplevel and logged, an OCaml file opened in its colours, every pane closed and the Launcher and the Log opened again by the background's menu, then a shell from it, commands typed there; an application whose click raises, its exception said in its box and the Launcher still answering; the console and the last screen the recorded ones (micro/tests/screen/*/screen.png)" micro/tests/screen.sh hello shapes views system raise
-job "u-IX's network library (micro/net/): IP and TCP between two stacks over a wire that loses packets, run by OCaml and by micro-machine, the same lines and packets; tiny-ml compiles it; tcpdump reads its capture, every checksum correct" micro/tests/net.sh
-job "u-IX's threads (micro/kernel/Thread.ml): turns, the collector with threads asleep (written over when their stacks are not scanned), each thread's exception its own handler's, slots used again, the limit; a device's wait, the others running meanwhile" micro/tests/threads.sh
-job "u-IX's traps (micro/kernel/Trap.ml): an endless loop, a stack filled and a bad address each end their command by an exception, wherever the timer stops it, and what runs after is right" micro/tests/traps.sh
-job "u-IX's shell on its console: commands typed, help, pipes, phrases, errors, the answers the recorded ones (micro/tests/shell/out)" micro/tests/shell.sh
-job "u-IX's speed: the instructions of its boot and of a session (Help.md clicked, scrolled by the wheel and typed into, a phrase run, the calculator opened), within 2% of the recorded ones (micro/tests/speed/counts)" micro/tests/speed.sh
-job "u-IX's applications and documents on its screen: the calculator and the snake clicked, typed and ticked; a page's styles set, stored as Markdown's marks, read back; a calculator put in the page and used, stored as its phrase, made again when the page is read and typed into; a snake put in the page, ticked and steered; a page of the help opened from Help.md, its phrase clicked; a web page fetched from micro-machine -net, rendered as a document, its link clicked; a clock stopped at 10:10:30, its hands and its date drawn; the console and the last screen the recorded ones" micro/tests/screen.sh apps doc web time
-job "u-IX's paint, spreadsheet, music, slides and Word on their screens: strokes, lines and polygons drawn in colours, undone; a budget typed in a sheet's cells, a mistake taken back by Backspace, its formulas computed (a sum, a cycle, a division by zero, a text in a sum, a cell out of the sheet), the arrows moved, the sheet's file read back by a second pane; a chart of a sheet's cells as bars, drawn again when a value typed in the sheet changes its file; a tune's text played on the speaker, its notes lit as they play; a talk opened from the Office launcher, which the Launcher's Office.view opens, its slides turned by the middle button on its toolbar's Slides.next, the calculator on one of them computing 7 times 6; a letter written in Word, a word made bold, a line italic, a bold undone, lines made a list, its words counted, stored and read back as Markdown; the console, the last screen and the speaker's samples the recorded ones" micro/tests/screen.sh paint sheet chart music slides word
-job "u-IX's editor and IDE on their screens: a new file typed, selected, cut, pasted, undone and saved by the right button's menu; an OCaml file in its colours, and the desktop's dark look; a module's names coloured by their roles, a name's type and its definition in another module by the right button; an unbound name typed, its line underlined and its error in the toolbar, gone once fixed; the lines that use a name, in the Log as places, one opened by the middle button; a word looked for by the right button, its next place in the text selected (Look) and its lines on the disk in the Log as places (Grep); commands typed in a toolbar, which grows a line and shrinks back, and run from there; the console and the last screen the recorded ones" micro/tests/screen.sh edit colors ide errors uses search toolbar dark
-job "u-IX's debugger and notebook on their screens: a profile of the Mandelbrot demo, its hottest function named and coloured in its module; two gauges of phrases, one an int drawn as a curve; a function's calls traced, each with its arguments and result in the Log, by Trace.on and by the right button; a notebook's cells run, their answers under them, then checked again, the one changed found; the console and the last screen the recorded ones" micro/tests/screen.sh profile watch trace notebook
-job "u-IX's Launcher after an endless loop and a bottomless recursion clicked in it: each ended by an exception said in the Log, the next phrase run; the loop with no limit, ended by ^C" micro/tests/screen.sh forever stop
-job "u-IX's games on their screens: Breakout and the platformer opened by a click on the Launcher's second column, past its '|'; Breakout's ball launched, a brick hit, the paddle dragged under the falling ball, which it sends back; the platformer's runner taken through its whole world by the arrows, over pillars and pits, its coins gathered and two crawlers stomped, to the flag; both by arrows held and let go, the runner stopped, turned, the paddle gliding; Wolfenstein's maze walked by the arrows, a treasure taken, another seen half hidden by a wall, the map drawn, the walls with their pictures and without; the console, the last screen and the speaker's tones the recorded ones" micro/tests/screen.sh breakout platformer wolfenstein flat release
-job "u-IX's Wolfenstein and its guards: two of them see the player come in, walk up and shoot until the game is over; r starts it again; one is shot dead by three bullets and the player takes those that it leaves; the console, the last screen and the tones of the shots the recorded ones" micro/tests/screen.sh guards
-job "u-IX's text adventure, played to its good end by words typed (north, take lamp) and phrases clicked in the story, its map drawn in the text; Life's gun and its gliders and the Mandelbrot set, zoomed by a click, in two panes; the four examples, one typed into and one clicked; the console, the last screen and the tones the recorded ones" micro/tests/screen.sh cave demos examples
-job "u-IX's Launcher and help pages (Help.md, micro/docs/pages/): every phrase of theirs runs on u-IX, every file they open is on run.sh's disk" micro/tests/pages.sh
-job "u-IX's own rules by mini-analyze -bugs (micro/kernel/analyze.dl): the machine's memory, the devices and Cap.boot reached by the kernel alone, a capability at each way to a device, none taken but used; a module breaking each reported" micro/tests/analyze.sh
-book "u-IX" micro uIX
+job "tiny-ml compiles u-IX's corpus and micro-ml" micro/tests/corpus.sh tiny-ml
+family "u-IX on micro-machine, on t-IX" system
+# the whole system booted once, saved in this run's directory, and
+# resumed by the -after-uix jobs below (screen.sh). old: a boot for
+# each scenario, 38 of them, 10 minutes of a core
+U=$W/uix
+uix_boot() {
+  if micro/tests/screen.sh -boot $U
+  then echo ok > $W/uix.done; else echo FAIL > $W/uix.done; return 1; fi
+}
+job -first "u-IX booted to its desktop, and saved for the screens" uix_boot
+wanted && built+="uix "
+job "u-IX's boot: an empty disk made, programs compiled and run from it twice, a file and snapshots kept from one boot to the next" micro/tests/boot.sh
+job "u-IX's shell on its console: commands, help, pipes, phrases, errors, the recorded answers" micro/tests/shell.sh
+job "u-IX's help pages and Launcher: every phrase of theirs runs, every file they open is on the disk" micro/tests/pages.sh
+job "u-IX's speed: the instructions of its boot and of a session, within 2% of the recorded ones" micro/tests/speed.sh
 # micro-machine and micro-ml built by t-IX's tools (micro/Buildfile)
 # against this run's t-IX, in a build of their own (O, as t-IX's
 # above: the sessions' builds are beside micro/'s sources), then u-IX's
@@ -345,7 +355,32 @@ micro_tix() {
     { cat $W/micro-tix.log; return 1; }
   micro/tests/tiny.sh $o/micro-machine.texe $X
 }
-job -after-tix "micro-machine and micro-ml on t-IX: built by tiny-ml and tiny-lk, u-IX's programs run on tiny-kernel, their outputs the corpus's; pages got over u-IX's TCP, tiny-machine -net answering" micro_tix
+job -after-tix "micro-machine and micro-ml built by t-IX's tools: u-IX's programs run on tiny-kernel, pages got over TCP" micro_tix
+# The scenarios with a boot of their own first (screen.sh says which).
+# Each: the console, the last screen, the speaker's samples if any
+family "u-IX's screens as recorded" reference
+screens() { env STATE=$U micro/tests/screen.sh "$@"; }
+job "screens of programs without the desktop: hello, the graphics' shapes, one text in two views" micro/tests/screen.sh hello shapes views
+job "screens of the web browser: a page, its link clicked, back, a second pane" micro/tests/screen.sh web
+job "screens of the spreadsheet: cells typed, formulas, a cycle, a division by zero, a second pane" micro/tests/screen.sh sheet
+job "screens of the editor's Look and Grep: a word searched by the right button" micro/tests/screen.sh search
+job "screens of the Launcher after an endless loop and a bottomless recursion: each ended, the next phrase run" micro/tests/screen.sh forever
+job -after-uix "screens of the panes: phrases clicked, a shell, an application whose click raises, ^C on an endless loop" screens system raise stop
+job -after-uix "screens of the applications: calculator, snake, clock, documents with a calculator or a snake inside" screens apps doc time
+job -after-uix "screens of the office: paint, a chart of a sheet, music, slides, Word" screens paint chart music slides word
+job -after-uix "screens of the editor: typing, cut and paste, OCaml's colours, the dark look, an error underlined, the toolbar" screens edit colors dark errors toolbar
+job -after-uix "screens of the IDE: names by their roles, a name's type, definition and uses" screens ide uses
+job -after-uix "screens of the profiler: the Mandelbrot demo's hottest function, named and coloured" screens profile
+job -after-uix "screens of the debugger and notebook: gauges, a function's calls traced, cells run and checked" screens watch trace notebook
+job -after-uix "screens of Breakout and the platformer, played to its flag" screens breakout platformer release
+job -after-uix "screens of Wolfenstein: its maze walked, the walls with their pictures and without" screens wolfenstein flat
+job -after-uix "screens of Wolfenstein's guards: the player shot, the game started again, a guard shot" screens guards
+job -after-uix "screens of the text adventure, played to its good end" screens cave
+job -after-uix "screens of the demos and examples: Life, Mandelbrot, the four of examples/" screens demos examples
+family "u-IX's rules, types and book" check
+job "u-IX's own rules by mini-analyze -bugs (micro/kernel/analyze.dl): devices and capabilities; a module breaking each reported" micro/tests/analyze.sh
+job "u-IX's library, kernel, compiler and system type-checked by OCaml" micro/tests/ocaml_check.sh
+book "u-IX" micro uIX
 
 group m-ix
 family "each program's unit tests"
@@ -677,7 +712,7 @@ xv6=
 if [ -f $HOME/xv6/forks/arm64-pi4/fs.img ]; then xv6=kernels/xv6
 else skip "mini-xv6 built by ix and booted" "no xv6 disk image: ~/xv6/forks/arm64-pi4/fs.img"; fi
 family "ix built by its own tools" build
-job "ix built by ix" ix_build
+job -first "ix built by ix" ix_build
 wanted && built+="ix "
 if [ -n "$runs7" ]; then
   a=-after-ix
@@ -743,6 +778,9 @@ group m-ix
 # 44 programs read from their mkfiles)
 job -after-ix "mini-analyze -caps on m-ix's programs as ix links them: no report but the recorded ones (tests/checks/caps.txt)" env MK=$K analyzers/datalog/tests/check.sh ix -caps -check
 job -after-ix "mini-analyze -comments on m-ix's programs as ix links them: no stale comment but the recorded (tests/checks/comments.txt)" env MK=$K analyzers/datalog/tests/check.sh ix -comments -check
+
+# every job said: the tokens that the -first ones have not taken
+for ((i = 0; i < slots; i++)); do echo >&3; done
 
 # The report, a tree: a line a group (shared, u-ix, t-ix, m-ix: by size), and under it
 # a line a family, each with its bar, its jobs ended and its failures,
@@ -817,7 +855,7 @@ report() {
     slow+=("$(tag $g) $(printf '%5.1f' $(secs $ms)) s  $name")
   if [ $s = ok ]; then g_ok[$g]=$(( ${g_ok[$g]:-0} + 1 ))
   elif [ $s = skip ]; then
-    skips+=("$(tag $g) skip           $name (ix's build failed)")
+    skips+=("$(tag $g) skip           $name (its build failed)")
   else
     failures=$((failures + 1)); failed+=("$(tag $g) FAIL           $name")
     g_fail[$g]=$(( ${g_fail[$g]:-0} + 1 )); f_fail[$key]=$(( ${f_fail[$key]:-0} + 1 ))

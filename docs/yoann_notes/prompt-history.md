@@ -93270,3 +93270,35 @@ Claude then listed follow-ups in order, recommending first that `drscheme-win` l
 Claude also suggested comparing `tetris-win`'s slow 400-frame run (about 100 s) against an older build, since it may share that cause.
 The other items were four stale recordings to rerun and a split of `vs-qemu` so CI can test mini-qemu.
 Claude closed by asking whether to start on items 1 and 2 and report the cause before changing code.
+
+------------------------------------------------------------------------
+
+## 2026-12-29 16:23
+
+**Yoann:**
+
+> can I close this session?
+
+**Claude (summary):**
+
+Claude confirmed the session could be closed, since all of its work was committed and nothing was still running.
+Claude flagged commit 8705ddbb5, which adds window sessions to make test-long, as still unpushed locally.
+Claude noted the CI run on the "misc" push is the first with the eight new checks.
+Claude recorded the lost keys in drscheme-win and the slow tetris-win in docs/plans/bugs/ix.md, with reproduction commands.
+Claude noted that stale win-files, usb-plug and turbopascal recordings exist only in this conversation.
+
+------------------------------------------------------------------------
+
+## 2026-12-31 12:21
+
+**Yoann:**
+
+> make test is taking too long, especially many u-IX jobs; maybe those should be shorten or move to test-long. Also the visual display of make test show only one line for u-IX tests; but the other have an orange line, a blue line for self compile, a cyan line for the check jobs, etc. maybe we should also split those u-IX test jobs in those categories, so we better see the tests run and the category
+
+**Claude (summary):**
+
+Claude cut the u-IX screen jobs' runtime by shortening scenarios and sharing one boot job, bringing `make test` from 195 s to 146 s.
+Claude dropped the IDE scenario's two extra files from the list, since they were already on disk as system modules.
+Claude added separate check and category rows in `lite.sh`, so each u-IX family and the shared boot job show their own line.
+Claude confirmed planted failures are still caught and named, that `screen.sh` runs standalone, and that the coloured view shows u-IX categories.
+Claude was about to review the comments and docs before committing.

@@ -6,14 +6,14 @@ so).
 | command | when | time |
 |---|---|---|
 | `make test` | before every commit (`tests/lite.sh`) | 3 min |
-| `make test-tix`, `test-mix` | a change in one system | 1-2 min |
+| `make test-tix`, `test-mix`, `test-uix` | a change in one system | 1-2 min |
 | `make self-quick` | a change to the toolchain, a kernel, an emulator | 6 min |
 | `make test-all` | CI on each push; by hand before a large change | 30 min |
 | `make self` | each night on GitHub (self.yml): both systems, all of themselves | hours |
 
 `make test` is the gate: every program's fast checks at once.
-`test-tix` and `test-mix` are its jobs of one system (and the shared
-ones). `self-quick`: t-ix in tiny-kernel and m-ix in mini-9pi build a
+`test-tix`, `test-mix` and `test-uix` are its jobs of one system (and the
+shared ones). `self-quick`: t-ix in tiny-kernel and m-ix in mini-9pi build a
 part of themselves (t-ix's ld links the kernel too, its biggest link).
 `make test` says when to run it: its last line names `self-quick`
 (or `-tix`, `-mix`) when the tree changes the toolchain or a kernel.
@@ -22,7 +22,7 @@ part of themselves (t-ix's ld links the kernel too, its biggest link).
 
 ## make test
 
-About 135 jobs on all the cores, a line each as it ends:
+About 245 jobs on all the cores, a line each as it ends:
 
 ```
 [t-ix]   ok     5.4 s  tiny-build: its Buildfiles
@@ -38,7 +38,16 @@ test-lite: 135 jobs, 0 failure(s), 0 skipped, 117 s
   OCaml 5.5, sources git can diff, lib_core by mini-ml); t-ix: the tiny
   programs, tiny-kernel booted, t-ix compiling in tiny-kernel; m-ix:
   the mini programs, ix built by ix and its programs used, m-ix
-  compiling in mini-9pi. `grep '^\[t-ix\]'` keeps one.
+  compiling in mini-9pi; u-ix: its compiler, its machine, its boot and
+  its screens. `grep '^\[t-ix\]'` keeps one.
+- **The families** of a group, a line each on a terminal, their names in
+  the color of what they do: compile (blue), boot a system (orange),
+  compare with a recording or another program (purple), check ix's code
+  by its analyses (cyan), and the programs' own tests (no color).
+- **u-IX's screens**: the system is booted once (30 s), saved, and
+  resumed by most scenarios (`micro/tests/screen.sh`), which took a boot
+  each until 2026-12-31: u-IX's jobs went from 195 s to 96 s, the whole
+  from 195 s to 146 s.
 - **A failure** prints its first lines and its log's end; the logs are
   kept (the last line says where).
 - **A skip** is what this machine cannot do, with what it lacks: no

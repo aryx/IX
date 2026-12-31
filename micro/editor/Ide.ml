@@ -4,7 +4,8 @@
  *
  * The editor as an IDE, for a module of u-ML in a pane: its names
  * colored by what they are (a parameter, a local, a field, a type, a
- * definition), the type of a name, and where a name is defined. The
+ * definition), the type of a name, where a name is defined, and the
+ * first error, its line underlined and said in the toolbar. The
  * compiler's own parser and type checker tell it (Toplevel.notes):
  * they are in the address space of the editor, with the types of every
  * module loaded, which is what a language server builds for itself.
@@ -13,12 +14,10 @@
  *
  * dropped:
  * Against a language server: the type of a local (the type checker
- * keeps only the globals'), the errors shown in the text (the first
- * is kept, in error), the uses of a name, renaming, completion.
+ * keeps only the globals'), the errors after the first, the uses of a
+ * name, renaming, completion.
  *
  * todo:
- * - Show the error: the first one, kept in error, as a place in the
- *   pane's toolbar or the Log, its line underlined.
  * - Uses: a menu item that lists the places where a name is used, the
  *   notes bound to the same place, in the Log, each a place to click.
  * - Search: Edit.find "word", its matches in the Log as places, as
@@ -69,8 +68,11 @@ let watch (v : TextView.t) (file : string) : unit =
 
 (*s: function [[Ide.due]] *)
 (* Whether a text waits for its analysis, so that the desktop gives
- * the time (Desktop.loop). *)
-let due () : bool = List.exists (fun w -> w.quiet < quiet) !watched_
+ * the time (Desktop.loop): changed since, or not quiet for long enough
+ * yet. *)
+let due () : bool =
+  List.exists (fun w -> w.quiet < quiet || w.view.text.s != w.seen)
+    !watched_
 (*e: function [[Ide.due]] *)
 
 (*****************************************************************************)
@@ -116,11 +118,52 @@ let heat (shares : (string * int) list) (m : string) (x : string)
   | _ -> None
 (*e: function [[Ide.heat]] *)
 
+(*s: function [[Ide.flag]] *)
+(* [flag w out]: the line of w's error in the Error style, in out, and
+ * the error at the end of its pane's toolbar after a bar, the one
+ * before taken away; nothing when there is none. An error starts with
+ * its line, 12: unbound value x, and none with a capital, as a command
+ * does. *)
+let flag (w : watched) (out : bytes) : unit =
+  (match String.split_on_char ':' w.error with
+   | n :: _ :: _ -> (
+       let lines = String.split_on_char '\n' w.seen in
+       let rec start (ls : string list) (k : int) (at : int) : int * int =
+         match ls with
+         | l :: rest ->
+             if k <= 1 then (at, String.length l)
+             else start rest (k - 1) (at + String.length l + 1)
+         | [] -> (at, 0)
+       in
+       try
+         let a, len = start lines (int_of_string n) 0 in
+         Bytes.fill out a (min len (String.length w.seen - a))
+           (Texts.style_byte Texts.Error)
+       with _ -> ())
+   | _ -> ());
+  match Panes.of_view w.view with
+  | None -> ()
+  | Some p ->
+      let bar = p.toolbar.text in
+      let s = Texts.contents bar in
+      (* the last bar followed by no command's module, A to Z *)
+      let rec find (i : int) : int =
+        if i < 0 then String.length s
+        else if String.sub s i 3 = " | "
+                && not (s.[i + 3] >= 'A' && s.[i + 3] <= 'Z') then i
+        else find (i - 1)
+      in
+      Texts.delete bar (find (String.length s - 4)) (String.length s);
+      if w.error <> "" then
+        Texts.insert bar (Texts.length bar) (" | " ^ w.error)
+(*e: function [[Ide.flag]] *)
+
 (*s: function [[Ide.analyse]] *)
 (* [analyse w]: its text's names and error, and the view's styles,
- * Syntax's with the names' laid over, but on a module's part, kept
- * while the text is the same (TextView.styles); a function's name is
- * Hot or Warm when the last profile found much time there. *)
+ * Syntax's with the names' laid over and the error's line (flag), but
+ * on a module's part, kept while the text is the same
+ * (TextView.styles); a function's name is Hot or Warm when the last
+ * profile found much time there. *)
 let analyse (w : watched) : unit =
   w.seen <- w.view.text.s;
   w.quiet <- quiet;
@@ -141,6 +184,7 @@ let analyse (w : watched) : unit =
         Bytes.fill out b (a + n - b) (Texts.style_byte l)
     | None -> ()
   );
+  flag w out;
   w.view.colored <- (w.seen, Bytes.to_string out)
 (*e: function [[Ide.analyse]] *)
 

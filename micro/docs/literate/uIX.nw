@@ -11794,14 +11794,14 @@ In Figure~\ref{fig:element}, a snake was inserted in the page of the help, at th
  * its modules, constructors and fields, its numbers, strings and
  * characters (Literal), comments, syncweb's marks, punctuation and
  * operators; then its parameters, locals and types, which are the
- * parser's, and the functions where much of the time went, from a
- * profile (Ide). *)
+ * parser's, the functions where much of the time went, from a
+ * profile, and the line of the first error (Ide). *)
 type style =
   | Plain | Heading | Strong | Emphasis | Code
   | Keyword | Control | Loop | Exn | Modular
   | Defined | Module | Constructor | Field
   | Number | Literal | Comment | Mark | Punctuation | Operator
-  | Param | Local | Type | Hot | Warm
+  | Param | Local | Type | Hot | Warm | Error
 @
 
 <<constant [[Texts.element_char]]>>=
@@ -11846,6 +11846,7 @@ let style_byte (l : style) : char =
   | Constructor -> 'C' | Field -> 'f' | Number -> 'n' | Literal -> 'l'
   | Comment -> 'r' | Mark -> 'm' | Punctuation -> 'u' | Operator -> 'a'
   | Param -> 'P' | Local -> 'L' | Type -> 'T' | Hot -> 'H' | Warm -> 'W'
+  | Error -> 'E'
 
 (* The style of each byte: an array, since a view asks it of each
  * character it draws. *)
@@ -11853,7 +11854,8 @@ let styles_ : style array =
   let a = Array.make 128 Plain in
   [ Heading; Strong; Emphasis; Code; Keyword; Control; Loop; Exn;
     Modular; Defined; Module; Constructor; Field; Number; Literal;
-    Comment; Mark; Punctuation; Operator; Param; Local; Type; Hot; Warm ]
+    Comment; Mark; Punctuation; Operator; Param; Local; Type; Hot; Warm;
+    Error ]
   |> List.iter (fun (l : style) -> a.(Char.code (style_byte l)) <- l);
   a
 
@@ -12745,7 +12747,7 @@ let draw_line (b : Graphics.bitmap) (font : Font.t) (v : t)
 <<function [[TextView.glyph]]>>=
 (* The character i at x y, in the style l. A style shows by its colour;
  * strong is drawn twice, a pixel apart, a heading is strong and
- * underlined. *)
+ * underlined, and so is an error's line (Ide). *)
 let glyph (b : Graphics.bitmap) (font : Font.t) (v : t) (i : int) (x : int)
     (y : int) (l : Texts.style) : unit =
   let r = v.rect in
@@ -12756,7 +12758,7 @@ let glyph (b : Graphics.bitmap) (font : Font.t) (v : t) (i : int) (x : int)
   let color, strong = ink l in
   Graphics.draw b r (Color color) (Text (font, x, y, c));
   if strong then Graphics.draw b r (Color color) (Text (font, x + 1, y, c));
-  if l = Texts.Heading then
+  if l = Texts.Heading || l = Texts.Error then
     Graphics.draw b r (Color color)
       (Box { cell with top = y + Font.height - 1 })
 @
@@ -12799,6 +12801,7 @@ let ink (l : Texts.style) : int * bool =
   | Texts.Type -> pick (64, 128, 0) (152, 251, 152) false
   | Texts.Hot -> pick (224, 0, 0) (255, 64, 64) true
   | Texts.Warm -> pick (208, 80, 0) (255, 140, 0) true
+  | Texts.Error -> pick (224, 0, 0) (255, 64, 64) false
 @
 
 \subsection{The light and the dark look}
@@ -16885,7 +16888,8 @@ let notes (file : string) (text : string)
     try items := item st :: !items
     with Lexer.Error (_, n, msg) ->
       if !error = "" then error := string_of_int n ^ ": " ^ msg;
-      advance st;
+      (* (an item cut by the text's end fails at Eof, never passed) *)
+      if peek st <> Lexer.Eof then advance st;
       while not (starts_item ()) do advance st done
   done;
   (st, List.rev !items, !error)
@@ -17005,8 +17009,11 @@ The desktop waits without limit when no pane wants the ticks (Section~\ref{sec:d
 
 <<function [[Ide.due]]>>=
 (* Whether a text waits for its analysis, so that the desktop gives
- * the time (Desktop.loop). *)
-let due () : bool = List.exists (fun w -> w.quiet < quiet) !watched_
+ * the time (Desktop.loop): changed since, or not quiet for long enough
+ * yet. *)
+let due () : bool =
+  List.exists (fun w -> w.quiet < quiet || w.view.text.s != w.seen)
+    !watched_
 @
 
 \section{The colours}
@@ -17028,9 +17035,10 @@ let style (r : char) : Texts.style option =
 @
 <<function [[Ide.analyse]]>>=
 (* [analyse w]: its text's names and error, and the view's styles,
- * Syntax's with the names' laid over, but on a module's part, kept
- * while the text is the same (TextView.styles); a function's name is
- * Hot or Warm when the last profile found much time there. *)
+ * Syntax's with the names' laid over and the error's line (flag), but
+ * on a module's part, kept while the text is the same
+ * (TextView.styles); a function's name is Hot or Warm when the last
+ * profile found much time there. *)
 let analyse (w : watched) : unit =
   w.seen <- w.view.text.s;
   w.quiet <- quiet;
@@ -17051,6 +17059,7 @@ let analyse (w : watched) : unit =
         Bytes.fill out b (a + n - b) (Texts.style_byte l)
     | None -> ()
   );
+  flag w out;
   w.view.colored <- (w.seen, Bytes.to_string out)
 @
 
@@ -17063,6 +17072,50 @@ let rec dot (s : string) (a : int) (n : int) (i : int) : int =
   if i <= a then a
   else if s.[i - 1] = '.' then i
   else dot s a n (i - 1)
+@
+
+The same analysis gives the first error, which costs nothing more: the parser and the type checker stop at it anyway. Its line is drawn in red and underlined,
+and the error is written at the end of the pane's toolbar, where it stays while the text is wrong. The toolbar is a text like any other, so this is only an
+insertion; the next analysis takes it away. A language server sends its errors to the editor as messages; here the editor reads a string that the compiler returned:
+
+<<function [[Ide.flag]]>>=
+(* [flag w out]: the line of w's error in the Error style, in out, and
+ * the error at the end of its pane's toolbar after a bar, the one
+ * before taken away; nothing when there is none. An error starts with
+ * its line, 12: unbound value x, and none with a capital, as a command
+ * does. *)
+let flag (w : watched) (out : bytes) : unit =
+  (match String.split_on_char ':' w.error with
+   | n :: _ :: _ -> (
+       let lines = String.split_on_char '\n' w.seen in
+       let rec start (ls : string list) (k : int) (at : int) : int * int =
+         match ls with
+         | l :: rest ->
+             if k <= 1 then (at, String.length l)
+             else start rest (k - 1) (at + String.length l + 1)
+         | [] -> (at, 0)
+       in
+       try
+         let a, len = start lines (int_of_string n) 0 in
+         Bytes.fill out a (min len (String.length w.seen - a))
+           (Texts.style_byte Texts.Error)
+       with _ -> ())
+   | _ -> ());
+  match Panes.of_view w.view with
+  | None -> ()
+  | Some p ->
+      let bar = p.toolbar.text in
+      let s = Texts.contents bar in
+      (* the last bar followed by no command's module, A to Z *)
+      let rec find (i : int) : int =
+        if i < 0 then String.length s
+        else if String.sub s i 3 = " | "
+                && not (s.[i + 3] >= 'A' && s.[i + 3] <= 'Z') then i
+        else find (i - 1)
+      in
+      Texts.delete bar (find (String.length s - 4)) (String.length s);
+      if w.error <> "" then
+        Texts.insert bar (Texts.length bar) (" | " ^ w.error)
 @
 
 \section{Type and Definition}

@@ -23,14 +23,14 @@
  * its modules, constructors and fields, its numbers, strings and
  * characters (Literal), comments, syncweb's marks, punctuation and
  * operators; then its parameters, locals and types, which are the
- * parser's, and the functions where much of the time went, from a
- * profile (Ide). *)
+ * parser's, the functions where much of the time went, from a
+ * profile, and the line of the first error (Ide). *)
 type style =
   | Plain | Heading | Strong | Emphasis | Code
   | Keyword | Control | Loop | Exn | Modular
   | Defined | Module | Constructor | Field
   | Number | Literal | Comment | Mark | Punctuation | Operator
-  | Param | Local | Type | Hot | Warm
+  | Param | Local | Type | Hot | Warm | Error
 (*e: type [[Texts.style]] *)
 
 (*s: constant [[Texts.element_char]] *)
@@ -73,6 +73,7 @@ let style_byte (l : style) : char =
   | Constructor -> 'C' | Field -> 'f' | Number -> 'n' | Literal -> 'l'
   | Comment -> 'r' | Mark -> 'm' | Punctuation -> 'u' | Operator -> 'a'
   | Param -> 'P' | Local -> 'L' | Type -> 'T' | Hot -> 'H' | Warm -> 'W'
+  | Error -> 'E'
 
 (* The style of each byte: an array, since a view asks it of each
  * character it draws. *)
@@ -80,7 +81,8 @@ let styles_ : style array =
   let a = Array.make 128 Plain in
   [ Heading; Strong; Emphasis; Code; Keyword; Control; Loop; Exn;
     Modular; Defined; Module; Constructor; Field; Number; Literal;
-    Comment; Mark; Punctuation; Operator; Param; Local; Type; Hot; Warm ]
+    Comment; Mark; Punctuation; Operator; Param; Local; Type; Hot; Warm;
+    Error ]
   |> List.iter (fun (l : style) -> a.(Char.code (style_byte l)) <- l);
   a
 

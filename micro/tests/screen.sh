@@ -52,6 +52,9 @@
 # Trace, then Fact.fact 3, its calls inside each other; Trace again,
 # and Fact.fact 3 is only its value; then Calc.apply (Trace.on) as the
 # calculator's keys 7 + 5 = are pressed.
+# errors types an unbound name at the end of Fact.ml's function: its
+# line red and underlined, the error in the pane's toolbar; deleted,
+# both go; then an expression cut by the text's end, its error said.
 # dark switches the desktop to the dark look by the command Panes.dark,
 # over the same module and Help.md, the book's figure of it.
 # shapes and views are two programs without the desktop, figures of the
@@ -67,7 +70,7 @@ work
 LAUNCHER=micro/tests/screen/Launcher.txt
 boot_image $W/boot.img || exit 1
 status=0
-for x in ${*:-hello shapes views colors ide profile notebook watch trace dark system apps doc edit web paint sheet chart music slides breakout platformer wolfenstein flat guards cave demos examples release word raise forever stop}; do
+for x in ${*:-hello shapes views colors ide profile notebook watch trace errors dark system apps doc edit web paint sheet chart music slides breakout platformer wolfenstein flat guards cave demos examples release word raise forever stop}; do
   T=micro/tests/screen/$x
   boot_input "$(base) $(cat $T/modules)" micro/fonts/plan9.hex \
     $(cat $T/files 2> /dev/null) > $W/input

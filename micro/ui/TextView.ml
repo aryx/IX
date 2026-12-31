@@ -187,12 +187,13 @@ let ink (l : Texts.style) : int * bool =
   | Texts.Type -> pick (64, 128, 0) (152, 251, 152) false
   | Texts.Hot -> pick (224, 0, 0) (255, 64, 64) true
   | Texts.Warm -> pick (208, 80, 0) (255, 140, 0) true
+  | Texts.Error -> pick (224, 0, 0) (255, 64, 64) false
 (*e: function [[TextView.ink]] *)
 
 (*s: function [[TextView.glyph]] *)
 (* The character i at x y, in the style l. A style shows by its colour;
  * strong is drawn twice, a pixel apart, a heading is strong and
- * underlined. *)
+ * underlined, and so is an error's line (Ide). *)
 let glyph (b : Graphics.bitmap) (font : Font.t) (v : t) (i : int) (x : int)
     (y : int) (l : Texts.style) : unit =
   let r = v.rect in
@@ -203,7 +204,7 @@ let glyph (b : Graphics.bitmap) (font : Font.t) (v : t) (i : int) (x : int)
   let color, strong = ink l in
   Graphics.draw b r (Color color) (Text (font, x, y, c));
   if strong then Graphics.draw b r (Color color) (Text (font, x + 1, y, c));
-  if l = Texts.Heading then
+  if l = Texts.Heading || l = Texts.Error then
     Graphics.draw b r (Color color)
       (Box { cell with top = y + Font.height - 1 })
 (*e: function [[TextView.glyph]] *)

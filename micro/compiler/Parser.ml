@@ -764,7 +764,8 @@ let notes (file : string) (text : string)
     try items := item st :: !items
     with Lexer.Error (_, n, msg) ->
       if !error = "" then error := string_of_int n ^ ": " ^ msg;
-      advance st;
+      (* (an item cut by the text's end fails at Eof, never passed) *)
+      if peek st <> Lexer.Eof then advance st;
       while not (starts_item ()) do advance st done
   done;
   (st, List.rev !items, !error)

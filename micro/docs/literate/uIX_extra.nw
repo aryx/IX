@@ -2826,6 +2826,12 @@ module Word = MachineWord
 <<function [[Edit.save]]>>
 
 <<function [[Edit.load]]>>
+
+<<function [[Edit.at]]>>
+
+<<function [[Edit.find]]>>
+
+<<function [[Edit.grep]]>>
 @
 
 %******************************************************************************
@@ -2855,8 +2861,6 @@ module Word = MachineWord
  * other modules, renaming, completion.
  *
  * todo:
- * - Search: Edit.find "word", its matches in the Log as places, as
- *   acme's Look.
  * - Diff: a module against a snapshot (Vcs.get), its changed lines in
  *   the Log as places; blame: each line colored by the snapshot that
  *   last changed it, laid over as the heat is.
@@ -3052,6 +3056,10 @@ module Word = MachineWord
 <<function [[Desktop.trace]]>>
 
 <<function [[Desktop.uses]]>>
+
+<<function [[Desktop.word_at]]>>
+
+<<functions [[Desktop]] look and grep>>
 
 <<function [[Desktop.edit_menu]]>>
 

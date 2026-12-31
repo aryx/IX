@@ -173,4 +173,47 @@ let load (_ : Cap.t) : string list =
   let p = edited "Edit.load" in
   Command.load p.name (Texts.contents p.body.text)
 (*e: function [[Edit.load]] *)
+
+(*s: function [[Edit.at]] *)
+(* Whether word is in s at i. *)
+let at (s : string) (word : string) (i : int) : bool =
+  i + String.length word <= String.length s
+  && String.sub s i (String.length word) = word
+(*e: function [[Edit.at]] *)
+
+(*s: function [[Edit.find]] *)
+(* [find t word from]: where word is next in t from from, again from
+ * the start after the end, as acme's Look; None when it is nowhere. *)
+let find (t : Texts.t) (word : string) (from : int) : int option =
+  let n = Texts.length t in
+  let rec go (i : int) (k : int) : int option =
+    if k > n || word = "" then None
+    else if at t.s word (i mod (n + 1)) then Some (i mod (n + 1))
+    else go (i + 1) (k + 1)
+  in
+  go from 0
+(*e: function [[Edit.find]] *)
+
+(*s: function [[Edit.grep]] *)
+(* [grep r word]: each line of each file of the disk where word is, its
+ * place first, as grep -n says it: micro/ui/Panes.ml:42  let ... *)
+let grep (r : Cap.read) (word : string) : string list =
+  let has (l : string) : bool =
+    let rec go (i : int) : bool =
+      i + String.length word <= String.length l && (at l word i || go (i + 1))
+    in
+    go 0
+  in
+  let rec lines (f : string) (ls : string list) (k : int) : string list =
+    match ls with
+    | l :: rest ->
+        if has l then (f ^ ":" ^ string_of_int k ^ "  " ^ String.trim l)
+                      :: lines f rest (k + 1)
+        else lines f rest (k + 1)
+    | [] -> []
+  in
+  List.fold_right (fun (f : string) acc ->
+      lines f (String.split_on_char '\n' (Files.read r f)) 1 @ acc)
+    (Files.list r) []
+(*e: function [[Edit.grep]] *)
 (*e: micro/editor/Edit.ml *)

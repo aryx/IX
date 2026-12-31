@@ -55,6 +55,9 @@
 # Trace, then Fact.fact 3, its calls inside each other; Trace again,
 # and Fact.fact 3 is only its value; then Calc.apply (Trace.on) as the
 # calculator's keys 7 + 5 = are pressed.
+# search opens examples/Counter.ml, then by the right button's menu:
+# Grep on button, its lines on the disk in the Log as places; Look on
+# count, its next place selected; Look again on that selection.
 # toolbar types two commands at the end of Fact.ml's toolbar, which
 # grows to two lines, runs both from there (a trace, then Fact.fact 3),
 # and deletes the second: the toolbar is one line again.
@@ -79,7 +82,7 @@ work
 LAUNCHER=micro/tests/screen/Launcher.txt
 boot_image $W/boot.img || exit 1
 status=0
-for x in ${*:-hello shapes views colors ide profile notebook watch trace errors uses toolbar dark system apps doc edit web paint sheet chart music slides breakout platformer wolfenstein flat guards cave demos examples release word raise forever stop}; do
+for x in ${*:-hello shapes views colors ide profile notebook watch trace errors uses search toolbar dark system apps doc edit web paint sheet chart music slides breakout platformer wolfenstein flat guards cave demos examples release word raise forever stop}; do
   T=micro/tests/screen/$x
   boot_input "$(base) $(cat $T/modules)" micro/fonts/plan9.hex \
     $(cat $T/files 2> /dev/null) > $W/input

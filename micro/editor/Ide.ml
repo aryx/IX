@@ -18,8 +18,6 @@
  * other modules, renaming, completion.
  *
  * todo:
- * - Search: Edit.find "word", its matches in the Log as places, as
- *   acme's Look.
  * - Diff: a module against a snapshot (Vcs.get), its changed lines in
  *   the Log as places; blame: each line colored by the snapshot that
  *   last changed it, laid over as the heat is.

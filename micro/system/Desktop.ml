@@ -531,12 +531,49 @@ let uses (v : TextView.t) (at : int) : unit =
   | l -> say (String.concat "\n" l)
 (*e: function [[Desktop.uses]] *)
 
+(*s: function [[Desktop.word_at]] *)
+(* The word to look for at at in v, and where it ends: the selection
+ * when at is in it, else the name there. *)
+let word_at (v : TextView.t) (at : int) : string * int =
+  let a, z = v.sel in
+  if a < z && at >= a && at <= z then (Texts.sub v.text a z, z)
+  else
+    let name (i : int) : bool =
+      let c = Texts.get v.text i in
+      c = '_' || c = '.' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+      || (c >= '0' && c <= '9') in
+    let a, z = Texts.span v.text at (fun (i : int) -> not (name i)) in
+    (Texts.sub v.text a z, z)
+(*e: function [[Desktop.word_at]] *)
+
+(*s: functions [[Desktop]] look and grep *)
+(* [look v at]: the word at at selected where it is next in v, after
+ * it (Edit.find), as acme's Look; again for the one after. *)
+let look (v : TextView.t) (at : int) : unit =
+  let w, z = word_at v at in
+  match Edit.find v.text w z with
+  | Some i when w <> "" ->
+      show None v i;
+      v.sel <- (i, i + String.length w);
+      TextView.selection := Some v
+  | _ -> say (w ^ ": not found")
+
+(* [grep v at]: the lines of the disk's files where the word at at is,
+ * in the Log as places (Edit.grep), as acme's or Emacs's grep. *)
+let grep (v : TextView.t) (at : int) : unit =
+  let w, _ = word_at v at in
+  match if w = "" then [] else Edit.grep caps.read w with
+  | [] -> say (w ^ ": in no file")
+  | l -> say (String.concat "\n" l)
+(*e: functions [[Desktop]] look and grep *)
+
 (*s: function [[Desktop.edit_menu]] *)
 (* The right button's menu on the text of v, in p, at at. Run is first,
  * under the mouse, so that a right click runs the phrase as the middle
  * button does, for a mouse that has none. A module has five more items,
  * the type, the value, the definition and the uses of the name clicked
- * (Ide), and the trace of its calls (Trace). *)
+ * (Ide), and the trace of its calls (Trace). Last, the word looked for,
+ * next in the text or on the whole disk. *)
 let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
     : (string * (unit -> unit)) list =
   let edit (f : TextView.t -> unit) () : unit = typing_ := None; f v in
@@ -551,6 +588,7 @@ let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
            ("Uses", (fun () -> uses v at));
            ("Trace", (fun () -> trace v at)) ]
      | None -> [])
+  @ [ ("Look", (fun () -> look v at)); ("Grep", (fun () -> grep v at)) ]
 (*e: function [[Desktop.edit_menu]] *)
 
 (*s: function [[Desktop.clicked]] *)

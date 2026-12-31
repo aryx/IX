@@ -1,0 +1,49 @@
+- : unit = ()
+micro/kernel/devices/Input.ml:24  * count on one. A Mouse is at x y with its buttons, added (below); the
+micro/kernel/devices/Input.ml:35  (*s: constants [[Input]] buttons *)
+micro/kernel/devices/Input.ml:36  (* The buttons, bits of a Mouse's: a step of the wheel up or down, and
+micro/kernel/devices/Input.ml:43  (*e: constants [[Input]] buttons *)
+micro/ui/UI.ml:31  | Press of Graphics.rect * int * int  (* the left button at x y, in r *)
+micro/ui/UI.ml:32  | Drag of Graphics.rect * int * int  (* moved there, the button held *)
+micro/debugger/Trace.ml:15  * In a module's pane, the right button's Trace does the same for the
+micro/editor/Edit.ml:14  * The right button's menu (Desktop) cuts, copies, pastes and undoes in
+micro/examples/Counter.ml:5  * The second example: a button that counts its clicks, the first task
+micro/examples/Counter.ml:12  (*s: function [[Counter.button]] *)
+micro/examples/Counter.ml:13  (* The button, in the element's box r: draw and update both ask for it,
+micro/examples/Counter.ml:14  * so a click is on the button just when it is on its picture. *)
+micro/examples/Counter.ml:15  let button (r : Graphics.rect) : Graphics.rect =
+micro/examples/Counter.ml:18  (*e: function [[Counter.button]] *)
+micro/examples/Counter.ml:23  let q = button r in
+micro/examples/Counter.ml:36  | UI.Press (r, x, y) when Graphics.inside (button r) x y -> incr count; true
+micro/system/Desktop.ml:8  * The mouse's middle button is Oberon's, the left and the right are
+micro/system/Desktop.ml:25  * Run is the middle button's, for a trackpad, where it is awkward.
+micro/system/Desktop.ml:30  * middle button and a Command-click the right one, as plan9port does.
+micro/system/Desktop.ml:35  * button's clicks and drags, and a tick every twentieth of a second while
+micro/system/Desktop.ml:70  * button was pressed on the text, and where, the selection's start;
+micro/system/Desktop.ml:154  (* The menus, as rio's: shown while the right button is held, the item
+micro/system/Desktop.ml:155  * under the mouse selected, run when the button is let go. The system's
+micro/system/Desktop.ml:194  (* The item under the mouse selected; when the button is up, run. *)
+micro/system/Desktop.ml:195  let menu_moved (x : int) (y : int) (buttons : int) : unit =
+micro/system/Desktop.ml:201  if buttons land Input.right = 0 then begin
+micro/system/Desktop.ml:369  (* [run p v at]: what a click of the middle button does at at: the file
+micro/system/Desktop.ml:527  * Log, each a place that the middle button opens (Ide.uses). *)
+micro/system/Desktop.ml:571  (* The right button's menu on the text of v, in p, at at. Run is first,
+micro/system/Desktop.ml:573  * button does, for a mouse that has none. A module has five more items,
+micro/system/Desktop.ml:595  (* The mouse at x y with its buttons, before the ones of the event
+micro/system/Desktop.ml:598  let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
+micro/system/Desktop.ml:599  let pressed (k : int) : bool = buttons land k <> 0 && before land k = 0 in
+micro/system/Desktop.ml:604  menu_moved x y buttons;
+micro/system/Desktop.ml:608  (* as Plan 9's buttons 8 and 16, by as many lines as the event has
+micro/system/Desktop.ml:610  let n = 1 + (buttons lsr 5) in
+micro/system/Desktop.ml:614  (*s: [[Desktop.clicked()]] cases, left button *)
+micro/system/Desktop.ml:633  (*e: [[Desktop.clicked()]] cases, left button *)
+micro/system/Desktop.ml:634  (*s: [[Desktop.clicked()]] cases, middle button *)
+micro/system/Desktop.ml:644  (*e: [[Desktop.clicked()]] cases, middle button *)
+micro/system/Desktop.ml:645  (*s: [[Desktop.clicked()]] cases, menu of the right button *)
+micro/system/Desktop.ml:661  (*e: [[Desktop.clicked()]] cases, menu of the right button *)
+micro/system/Desktop.ml:663  | Some (p, v) when buttons land Input.left <> 0 -> (
+micro/system/Desktop.ml:666  (* a selection, in the view where the left button was pressed *)
+micro/system/Desktop.ml:732  * mouse's buttons, and the next tick wanted when Clock.millis() is due.
+micro/system/Desktop.ml:753  | Input.Mouse (x, y, buttons) ->
+micro/system/Desktop.ml:754  clicked x y buttons before;
+micro/system/Desktop.ml:755  next buttons due

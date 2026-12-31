@@ -7297,6 +7297,13 @@ let rec arity (t : Tree.ty) : int =
 
 \section{Functions and closures}
 
+The first subsection answers the first question of this chapter: how a
+function is compiled, and the closure that keeps the variables it uses.
+The four others make calls cheaper, since almost everything in ML is a
+call. A function of several parameters does not allocate a closure for
+each argument, a call to a known function goes straight to its code, a
+tail call reuses the frame, and a small function is not called at all.
+
 \subsection{The code of a function}
 
 The code of a function is generated apart. The code in progress is saved, the new function starts with an empty
@@ -8735,6 +8742,14 @@ Mem.poke to_hi (lo + half + half);
 @
 
 \section{Copying}
+
+The copying is done by three functions, each one built on the one
+before. [<Heap.copy()>] copies one block. [<Heap.copy_range()>] goes
+through a range of words, such as the globals or a stack, and copies
+the blocks they point to. [<Heap.scan()>] then goes through the copies
+themselves, with the same function, until no block is left to copy.
+They come here from the smallest up. The roots and [<Heap.collect()>],
+which puts the three to work, come after them.
 
 \subsection{Copying one block: [[copy()]]}
 
@@ -14284,7 +14299,8 @@ were making:
  * under the mouse, so that a right click runs the phrase as the middle
  * button does, for a mouse that has none. A module has five more items,
  * the type, the value, the definition and the uses of the name clicked
- * (Ide), and the trace of its calls (Trace). *)
+ * (Ide), and the trace of its calls (Trace). Last, the word looked for,
+ * next in the text or on the whole disk. *)
 let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
     : (string * (unit -> unit)) list =
   let edit (f : TextView.t -> unit) () : unit = typing_ := None; f v in
@@ -14299,6 +14315,7 @@ let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
            ("Uses", (fun () -> uses v at));
            ("Trace", (fun () -> trace v at)) ]
      | None -> [])
+  @ [ ("Look", (fun () -> look v at)); ("Grep", (fun () -> grep v at)) ]
 @
 
 The items Type, Value, Definition, Uses and Trace are those of the IDE (Chapter~\ref{chap:ide}). The type and the value are written at the end of the Log, as the value of a phrase is:
@@ -14326,6 +14343,92 @@ let say (s : string) : unit =
 @
 
 Nothing is drawn by these actions: when the button is let go, [[menu_moved]] draws all the panes again ([<Panes.repaint()>]), since the menu was over them.
+
+The last two items search, as acme's Look and Emacs's grep, but with the mouse and nothing typed: the word is the selection when the click is in it, else the
+name under the mouse. Look selects the next place of the word in the same text, so a second Look on that selection goes to the one after; Grep writes the lines of
+every file of the disk where it is, in the Log, each a place that the middle button opens, as Uses does. The word ends where the next Look starts:
+
+<<function [[Desktop.word_at]]>>=
+(* The word to look for at at in v, and where it ends: the selection
+ * when at is in it, else the name there. *)
+let word_at (v : TextView.t) (at : int) : string * int =
+  let a, z = v.sel in
+  if a < z && at >= a && at <= z then (Texts.sub v.text a z, z)
+  else
+    let name (i : int) : bool =
+      let c = Texts.get v.text i in
+      c = '_' || c = '.' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+      || (c >= '0' && c <= '9') in
+    let a, z = Texts.span v.text at (fun (i : int) -> not (name i)) in
+    (Texts.sub v.text a z, z)
+@
+
+<<functions [[Desktop]] look and grep>>=
+(* [look v at]: the word at at selected where it is next in v, after
+ * it (Edit.find), as acme's Look; again for the one after. *)
+let look (v : TextView.t) (at : int) : unit =
+  let w, z = word_at v at in
+  match Edit.find v.text w z with
+  | Some i when w <> "" ->
+      show None v i;
+      v.sel <- (i, i + String.length w);
+      TextView.selection := Some v
+  | _ -> say (w ^ ": not found")
+
+(* [grep v at]: the lines of the disk's files where the word at at is,
+ * in the Log as places (Edit.grep), as acme's or Emacs's grep. *)
+let grep (v : TextView.t) (at : int) : unit =
+  let w, _ = word_at v at in
+  match if w = "" then [] else Edit.grep caps.read w with
+  | [] -> say (w ^ ": in no file")
+  | l -> say (String.concat "\n" l)
+@
+
+The searches themselves are in [[Edit]], on texts and on the disk, so that a phrase can call them too. [[find]] goes around the end of the text, as acme's Look
+does, and [[grep]] writes its lines as [[grep -n]] does, so that each one is a place:
+
+<<function [[Edit.at]]>>=
+(* Whether word is in s at i. *)
+let at (s : string) (word : string) (i : int) : bool =
+  i + String.length word <= String.length s
+  && String.sub s i (String.length word) = word
+@
+
+<<function [[Edit.find]]>>=
+(* [find t word from]: where word is next in t from from, again from
+ * the start after the end, as acme's Look; None when it is nowhere. *)
+let find (t : Texts.t) (word : string) (from : int) : int option =
+  let n = Texts.length t in
+  let rec go (i : int) (k : int) : int option =
+    if k > n || word = "" then None
+    else if at t.s word (i mod (n + 1)) then Some (i mod (n + 1))
+    else go (i + 1) (k + 1)
+  in
+  go from 0
+@
+
+<<function [[Edit.grep]]>>=
+(* [grep r word]: each line of each file of the disk where word is, its
+ * place first, as grep -n says it: micro/ui/Panes.ml:42  let ... *)
+let grep (r : Cap.read) (word : string) : string list =
+  let has (l : string) : bool =
+    let rec go (i : int) : bool =
+      i + String.length word <= String.length l && (at l word i || go (i + 1))
+    in
+    go 0
+  in
+  let rec lines (f : string) (ls : string list) (k : int) : string list =
+    match ls with
+    | l :: rest ->
+        if has l then (f ^ ":" ^ string_of_int k ^ "  " ^ String.trim l)
+                      :: lines f rest (k + 1)
+        else lines f rest (k + 1)
+    | [] -> []
+  in
+  List.fold_right (fun (f : string) acc ->
+      lines f (String.split_on_char '\n' (Files.read r f)) 1 @ acc)
+    (Files.list r) []
+@
 
 \section{Starting}
 
@@ -23318,7 +23421,7 @@ The gauge is an element, so it can also be put in a page, as a calculator is, wi
 \label{sec:trace}
 
 The trace of Lisp and Smalltalk says each call of a function, with its arguments, and what it returns. [[Trace.on "Fact.fact"]] does the same for any function of the
-modules loaded, and [[Fact.fact 3]] then writes in the Log (Figure~\ref{fig:trace}):
+modules loaded, and [[Fact.fact 3]] then writes in the Log (Figure~\ref{fig:trace-log}):
 \begin{vdiagram}
   Fact.fact 3
     Fact.fact 2
@@ -23336,7 +23439,7 @@ The function is a small example, written for this:
 let rec fact (n : int) : int = if n = 0 then 1 else n * fact (n - 1)
 @
 
-\pane{trace}{682 0 1024 384}{The Log: Fact.fact 3 traced by the right button's Trace, then not, then Calc.apply while the keys 7, +, 5 and = are pressed.}{fig:trace}
+\pane{trace}{682 0 1024 384}{The Log: Fact.fact 3 traced by the right button's Trace, then not, then Calc.apply while the keys 7, +, 5 and = are pressed.}{fig:trace-log}
 
 The obvious way to trace a function is to replace it, in its global, by a function that prints its arguments, calls it, and prints its result. This does not work
 in \uix: when the compiler knows the function called, which is the usual case, the call goes directly to its code (Section~\ref{sec:known-calls}), and nobody reads

@@ -38,7 +38,10 @@ A page for each layer of u-IX, its commands to click:
 The right button where no pane is shows a menu: Launcher, Log,
 Shell, Help, Notes, so closing every pane leaves a way back. The
 arrows move the caret; up and down scroll where there is none, and
-the wheel where the mouse is.
+the wheel where the mouse is. On a text, the right button's menu
+edits, and its Look and Grep search the word clicked, or the selection:
+its next place in the text, or each line of the disk that has it, in
+the Log. A command typed in a toolbar stays there, to click again.
 
 # Shell
 Commands typed, as Unix's, then Return: *help* lists them, *ls*,

@@ -56,7 +56,9 @@ The screen is Oberon's: texts in panes (its viewers), the Launcher
 at the top right and the Log under it. Any text is a command line. The mouse's three
 buttons do three things: the <strong>left</strong> one puts the caret,
 the <strong>middle</strong> one runs the phrase under it (the line, or
-the selection), and the <strong>right</strong> one selects. A phrase
+the selection), and the <strong>right</strong> one shows a menu: Run,
+Cut, Copy, Paste, Undo, and on a name in a module its Type, its
+Value, its Definition and its Trace. A phrase
 is u-ML, run by the toplevel; its value is written in the Log. On a
 trackpad, Option-click is the middle button and Command-click the
 right one. To type, click the screen first: a blue frame says the keys
@@ -71,6 +73,29 @@ go there.
 <div id="status">The machine needs JavaScript.</div>
 <div class="label">The machine's serial console: what u-IX prints, a copy of its Log included (output only)</div>
 <pre id="console"></pre>
+
+<p>
+The layers that u-IX removes are also its strength. Since everything
+is in one address space, every part can use every other directly:
+the editor calls the compiler, the compiler's types print any value,
+a pane can show any text, and the Log makes any line a command to
+click. So a new feature is often a few lines that combine parts already
+there, by simple function calls passing values, where other systems,
+t-IX and m-IX included, need several programs, and protocols and file
+formats between them. The IDE's <em>Definition</em> calls the compiler,
+which returns where a name is defined, and opens a pane there; a
+mainstream editor asks a language server, a second program, in JSON
+messages over a pipe. The <em>notebook</em>, a page whose lines of code
+get their answers under them, is 70 lines that call the toplevel on
+each line; Jupyter's kernel is another process, which it talks to by
+messages over sockets. And <em>Trace</em>, which prints each call of a
+function with its arguments and its result by their types, is 180
+lines that ask the toplevel for the function's code and a printer of
+its arguments; in t-IX, in m-IX or in Unix, a debugger is another
+process, which reads the program's memory through the kernel
+(<code>ptrace</code>, <code>/proc</code>) and its types from tables
+that the compiler wrote for it.
+</p>
 
 <h2 id="try">What to try</h2>
 

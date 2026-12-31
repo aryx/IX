@@ -1,5 +1,5 @@
 - : unit = ()
 - : unit = ()
 - : int = 7401
-- : string list = ["69% Mandelbrot.escape"; "13% Stdlib.abs"; "8% Mandelbrot.work"; "2% Graphics.draw"; "1% Stdlib.compare"; "1% Bytes.fill_rows"]
+- : string list = ["68% Mandelbrot.escape"; "13% Stdlib.abs"; "8% Mandelbrot.work"; "2% Graphics.draw"; "1% Stdlib.compare"; "1% Bytes.fill_rows"]
 - : unit = ()

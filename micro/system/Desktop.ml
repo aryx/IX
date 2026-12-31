@@ -522,12 +522,21 @@ let trace (v : TextView.t) (at : int) : unit =
       | None -> say (x ^ ": not a function"))
 (*e: function [[Desktop.trace]] *)
 
+(*s: function [[Desktop.uses]] *)
+(* [uses v at]: the lines where the name at at in v is used, in the
+ * Log, each a place that the middle button opens (Ide.uses). *)
+let uses (v : TextView.t) (at : int) : unit =
+  match Ide.uses v at with
+  | [] -> say "no name there"
+  | l -> say (String.concat "\n" l)
+(*e: function [[Desktop.uses]] *)
+
 (*s: function [[Desktop.edit_menu]] *)
 (* The right button's menu on the text of v, in p, at at. Run is first,
  * under the mouse, so that a right click runs the phrase as the middle
- * button does, for a mouse that has none. A module has four more items,
- * the type, the value and the definition of the name clicked (Ide), and
- * the trace of its calls (Trace). *)
+ * button does, for a mouse that has none. A module has five more items,
+ * the type, the value, the definition and the uses of the name clicked
+ * (Ide), and the trace of its calls (Trace). *)
 let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
     : (string * (unit -> unit)) list =
   let edit (f : TextView.t -> unit) () : unit = typing_ := None; f v in
@@ -539,6 +548,7 @@ let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
          [ ("Type", (fun () -> say (Ide.type_of v at)));
            ("Value", (fun () -> inspect v at));
            ("Definition", (fun () -> go_to v at));
+           ("Uses", (fun () -> uses v at));
            ("Trace", (fun () -> trace v at)) ]
      | None -> [])
 (*e: function [[Desktop.edit_menu]] *)

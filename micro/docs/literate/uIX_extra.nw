@@ -2841,8 +2841,8 @@ module Word = MachineWord
  *
  * The editor as an IDE, for a module of u-ML in a pane: its names
  * colored by what they are (a parameter, a local, a field, a type, a
- * definition), the type of a name, where a name is defined, and the
- * first error, its line underlined and said in the toolbar. The
+ * definition), the type of a name, where a name is defined and used,
+ * and the first error, its line underlined and said in the toolbar. The
  * compiler's own parser and type checker tell it (Toplevel.notes):
  * they are in the address space of the editor, with the types of every
  * module loaded, which is what a language server builds for itself.
@@ -2851,12 +2851,10 @@ module Word = MachineWord
  *
  * dropped:
  * Against a language server: the type of a local (the type checker
- * keeps only the globals'), the errors after the first, the uses of a
- * name, renaming, completion.
+ * keeps only the globals'), the errors after the first, the uses in
+ * other modules, renaming, completion.
  *
  * todo:
- * - Uses: a menu item that lists the places where a name is used, the
- *   notes bound to the same place, in the Log, each a place to click.
  * - Search: Edit.find "word", its matches in the Log as places, as
  *   acme's Look.
  * - Diff: a module against a snapshot (Vcs.get), its changed lines in
@@ -2893,6 +2891,8 @@ module Word = MachineWord
 
 <<function [[Ide.heat]]>>
 
+<<function [[Ide.line_start]]>>
+
 <<function [[Ide.flag]]>>
 
 <<function [[Ide.analyse]]>>
@@ -2915,11 +2915,11 @@ module Word = MachineWord
 
 <<function [[Ide.place]]>>
 
-<<function [[Ide.line_start]]>>
-
 <<function [[Ide.file_of]]>>
 
 <<function [[Ide.definition]]>>
+
+<<function [[Ide.uses]]>>
 @
 
 \subsection*{[[micro/system/Desktop.ml]]}
@@ -3050,6 +3050,8 @@ module Word = MachineWord
 <<function [[Desktop.inspect]]>>
 
 <<function [[Desktop.trace]]>>
+
+<<function [[Desktop.uses]]>>
 
 <<function [[Desktop.edit_menu]]>>
 

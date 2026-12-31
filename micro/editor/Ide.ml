@@ -4,8 +4,8 @@
  *
  * The editor as an IDE, for a module of u-ML in a pane: its names
  * colored by what they are (a parameter, a local, a field, a type, a
- * definition), the type of a name, where a name is defined, and the
- * first error, its line underlined and said in the toolbar. The
+ * definition), the type of a name, where a name is defined and used,
+ * and the first error, its line underlined and said in the toolbar. The
  * compiler's own parser and type checker tell it (Toplevel.notes):
  * they are in the address space of the editor, with the types of every
  * module loaded, which is what a language server builds for itself.
@@ -14,12 +14,10 @@
  *
  * dropped:
  * Against a language server: the type of a local (the type checker
- * keeps only the globals'), the errors after the first, the uses of a
- * name, renaming, completion.
+ * keeps only the globals'), the errors after the first, the uses in
+ * other modules, renaming, completion.
  *
  * todo:
- * - Uses: a menu item that lists the places where a name is used, the
- *   notes bound to the same place, in the Log, each a place to click.
  * - Search: Edit.find "word", its matches in the Log as places, as
  *   acme's Look.
  * - Diff: a module against a snapshot (Vcs.get), its changed lines in
@@ -118,6 +116,16 @@ let heat (shares : (string * int) list) (m : string) (x : string)
   | _ -> None
 (*e: function [[Ide.heat]] *)
 
+(*s: function [[Ide.line_start]] *)
+(* Where the line n (from 1) of s starts; its end when it is shorter. *)
+let rec line_start (s : string) (n : int) (i : int) : int =
+  if n <= 1 then i
+  else
+    match (try Some (String.index_from s i '\n') with Not_found -> None) with
+    | Some j -> line_start s (n - 1) (j + 1)
+    | None -> String.length s
+(*e: function [[Ide.line_start]] *)
+
 (*s: function [[Ide.flag]] *)
 (* [flag w out]: the line of w's error in the Error style, in out, and
  * the error at the end of its pane's toolbar after a bar, the one
@@ -127,19 +135,11 @@ let heat (shares : (string * int) list) (m : string) (x : string)
 let flag (w : watched) (out : bytes) : unit =
   (match String.split_on_char ':' w.error with
    | n :: _ :: _ -> (
-       let lines = String.split_on_char '\n' w.seen in
-       let rec start (ls : string list) (k : int) (at : int) : int * int =
-         match ls with
-         | l :: rest ->
-             if k <= 1 then (at, String.length l)
-             else start rest (k - 1) (at + String.length l + 1)
-         | [] -> (at, 0)
-       in
        try
-         let a, len = start lines (int_of_string n) 0 in
-         Bytes.fill out a (min len (String.length w.seen - a))
-           (Texts.style_byte Texts.Error)
-       with _ -> ())
+         let a = line_start w.seen (int_of_string n) 0 in
+         let z = line_start w.seen 2 a in
+         Bytes.fill out a (z - a) (Texts.style_byte Texts.Error)
+       with Failure _ -> ())
    | _ -> ());
   match Panes.of_view w.view with
   | None -> ()
@@ -302,16 +302,6 @@ let place (s : string) : (string * int) option =
   | _ -> None
 (*e: function [[Ide.place]] *)
 
-(*s: function [[Ide.line_start]] *)
-(* Where the line n (from 1) of s starts; its end when it is shorter. *)
-let rec line_start (s : string) (n : int) (i : int) : int =
-  if n <= 1 then i
-  else
-    match (try Some (String.index_from s i '\n') with Not_found -> None) with
-    | Some j -> line_start s (n - 1) (j + 1)
-    | None -> String.length s
-(*e: function [[Ide.line_start]] *)
-
 (*s: function [[Ide.file_of]] *)
 (* The file of the module m on the disk, "" if none. *)
 let file_of (r : Cap.read) (m : string) : string =
@@ -348,4 +338,41 @@ let definition (r : Cap.read) (v : TextView.t) (i : int)
         | (b, _, _, _) :: _ -> Some ((if own then "" else file), b)
         | [] -> None
 (*e: function [[Ide.definition]] *)
+
+(*s: function [[Ide.uses]] *)
+(* [uses v i]: the lines of v's module where the name at i is used,
+ * each a place followed by its text, as grep -n says it: the names
+ * bound to the same place, or a global by its module and name (its
+ * uses are bound to no place). *)
+let uses (v : TextView.t) (i : int) : string list =
+  match name_at v i with
+  | None -> []
+  | Some (w, (a, n, r, at)) ->
+      let global (b : int) (k : int) : string * string =
+        split w (String.sub w.seen b k) in
+      let key = global a n in
+      let same ((b, k, q, bt) : int * int * char * int) : bool =
+        if at >= 0 && r <> 'd' then bt = at
+        else (bt < 0 || q = 'd') && global b k = key in
+      let rec line (b : int) (k : int) (j : int) : int =
+        match (try Some (String.index_from w.seen j '\n')
+               with Not_found -> None) with
+        | Some e when e < b -> line b (k + 1) (e + 1)
+        | _ -> k
+      in
+      (* (a line once, though the name is there twice) *)
+      let rec places (ls : int list) : string list =
+        match ls with
+        | l :: rest when rest <> [] && List.hd rest = l -> places rest
+        | l :: rest ->
+            let a = line_start w.seen l 0 in
+            let z = line_start w.seen 2 a in
+            (w.file ^ ":" ^ string_of_int l ^ "  "
+             ^ String.trim (String.sub w.seen a (z - a)))
+            :: places rest
+        | [] -> []
+      in
+      places (List.map (fun ((b, _, _, _) : int * int * char * int) ->
+                  line b 1 0) (List.filter same w.notes))
+(*e: function [[Ide.uses]] *)
 (*e: micro/editor/Ide.ml *)

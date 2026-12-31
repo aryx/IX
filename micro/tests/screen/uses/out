@@ -1,0 +1,6 @@
+- : unit = ()
+micro/examples/Counter.ml:15  let button (r : Graphics.rect) : Graphics.rect =
+micro/examples/Counter.ml:23  let q = button r in
+micro/examples/Counter.ml:36  | UI.Press (r, x, y) when Graphics.inside (button r) x y -> incr count; true
+micro/examples/Counter.ml:21  let draw (count : int ref) (b : Graphics.bitmap) (font : Font.t)
+micro/examples/Counter.ml:30  write (q.right + 20) (string_of_int !count)

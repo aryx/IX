@@ -14263,9 +14263,9 @@ were making:
 <<function [[Desktop.edit_menu]]>>=
 (* The right button's menu on the text of v, in p, at at. Run is first,
  * under the mouse, so that a right click runs the phrase as the middle
- * button does, for a mouse that has none. A module has four more items,
- * the type, the value and the definition of the name clicked (Ide), and
- * the trace of its calls (Trace). *)
+ * button does, for a mouse that has none. A module has five more items,
+ * the type, the value, the definition and the uses of the name clicked
+ * (Ide), and the trace of its calls (Trace). *)
 let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
     : (string * (unit -> unit)) list =
   let edit (f : TextView.t -> unit) () : unit = typing_ := None; f v in
@@ -14277,11 +14277,12 @@ let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
          [ ("Type", (fun () -> say (Ide.type_of v at)));
            ("Value", (fun () -> inspect v at));
            ("Definition", (fun () -> go_to v at));
+           ("Uses", (fun () -> uses v at));
            ("Trace", (fun () -> trace v at)) ]
      | None -> [])
 @
 
-The items Type, Value, Definition and Trace are those of the IDE (Chapter~\ref{chap:ide}). The type and the value are written at the end of the Log, as the value of a phrase is:
+The items Type, Value, Definition, Uses and Trace are those of the IDE (Chapter~\ref{chap:ide}). The type and the value are written at the end of the Log, as the value of a phrase is:
 
 <<function [[Desktop.say]]>>=
 (* [logged s]: s at the end of the Log. *)
@@ -16767,7 +16768,7 @@ compiled interfaces of the other modules from the disk, and keeps all this up to
 
 In \uix, all this is already there. The compiler is in the same address space as the editor, and the toplevel has the types of every module loaded
 (Chapter~\ref{chap:toplevel}). In this chapter I will present an IDE of less than 400 lines that uses them: the names of a module coloured by what they are,
-four items in the menu of the right button, Type, Value, Definition and Trace, and places, such as an error's file and line, that the middle button opens.
+five items in the menu of the right button, Type, Value, Definition, Uses and Trace, and places, such as an error's file and line, that the middle button opens.
 
 \section{Overview}
 
@@ -17087,19 +17088,11 @@ insertion; the next analysis takes it away. A language server sends its errors t
 let flag (w : watched) (out : bytes) : unit =
   (match String.split_on_char ':' w.error with
    | n :: _ :: _ -> (
-       let lines = String.split_on_char '\n' w.seen in
-       let rec start (ls : string list) (k : int) (at : int) : int * int =
-         match ls with
-         | l :: rest ->
-             if k <= 1 then (at, String.length l)
-             else start rest (k - 1) (at + String.length l + 1)
-         | [] -> (at, 0)
-       in
        try
-         let a, len = start lines (int_of_string n) 0 in
-         Bytes.fill out a (min len (String.length w.seen - a))
-           (Texts.style_byte Texts.Error)
-       with _ -> ())
+         let a = line_start w.seen (int_of_string n) 0 in
+         let z = line_start w.seen 2 a in
+         Bytes.fill out a (z - a) (Texts.style_byte Texts.Error)
+       with Failure _ -> ())
    | _ -> ());
   match Panes.of_view w.view with
   | None -> ()
@@ -17267,6 +17260,56 @@ The definition can be above what the pane shows, and [<TextView.reveal()>] only 
 
 This is the advantage of a system where the pieces are small and work together. An editor for programmers usually has its own tabs, its own list of the open
 files, and its own way to show a type. Here a definition is shown in a pane like any other, and a type is printed in the Log, like the value of a phrase.
+
+The menu's Uses is the reverse of Definition: the lines of the module where the name is used. The analysis already binds each local name to its place, so
+the uses of a parameter are the names bound to the same place. A global's uses are bound to no place, and are found by their module and name. Each line
+is written in the Log as [[grep -n]] writes it, its place first, so that the middle button on the place opens it (Section~\ref{sec:places}): the list
+needs no window of its own either.
+
+<<function [[Ide.uses]]>>=
+(* [uses v i]: the lines of v's module where the name at i is used,
+ * each a place followed by its text, as grep -n says it: the names
+ * bound to the same place, or a global by its module and name (its
+ * uses are bound to no place). *)
+let uses (v : TextView.t) (i : int) : string list =
+  match name_at v i with
+  | None -> []
+  | Some (w, (a, n, r, at)) ->
+      let global (b : int) (k : int) : string * string =
+        split w (String.sub w.seen b k) in
+      let key = global a n in
+      let same ((b, k, q, bt) : int * int * char * int) : bool =
+        if at >= 0 && r <> 'd' then bt = at
+        else (bt < 0 || q = 'd') && global b k = key in
+      let rec line (b : int) (k : int) (j : int) : int =
+        match (try Some (String.index_from w.seen j '\n')
+               with Not_found -> None) with
+        | Some e when e < b -> line b (k + 1) (e + 1)
+        | _ -> k
+      in
+      (* (a line once, though the name is there twice) *)
+      let rec places (ls : int list) : string list =
+        match ls with
+        | l :: rest when rest <> [] && List.hd rest = l -> places rest
+        | l :: rest ->
+            let a = line_start w.seen l 0 in
+            let z = line_start w.seen 2 a in
+            (w.file ^ ":" ^ string_of_int l ^ "  "
+             ^ String.trim (String.sub w.seen a (z - a)))
+            :: places rest
+        | [] -> []
+      in
+      places (List.map (fun ((b, _, _, _) : int * int * char * int) ->
+                  line b 1 0) (List.filter same w.notes))
+@
+<<function [[Desktop.uses]]>>=
+(* [uses v at]: the lines where the name at at in v is used, in the
+ * Log, each a place that the middle button opens (Ide.uses). *)
+let uses (v : TextView.t) (at : int) : unit =
+  match Ide.uses v at with
+  | [] -> say "no name there"
+  | l -> say (String.concat "\n" l)
+@
 
 \section{Places and values}
 \label{sec:places}

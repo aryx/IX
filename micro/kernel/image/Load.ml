@@ -61,9 +61,12 @@ let name (at : int) (s : string) : unit =
 (*s: function [[Load.run_checked]] *)
 (* [run_checked t file m items]: the module m's items, checked already
  * (the toplevel's phrases are, by Types.check_phrase()), compiled,
- * loaded and run. *)
+ * loaded and run. Its globals are roots only if one is not a function:
+ * a phrase is one function (Toplevel.run), so a session may run any
+ * number of them without filling the table of the roots. *)
 let run_checked (t : t) (file : string) (m : string)
     (items : Tree.item list) : unit =
+  let rooted = Compile.has_values items in
   Compile.compile_module t.code file m items;
   let items, init, globals, globals_end = Compile.link t.code in
   let a = Heap.code (Compile.size items) in
@@ -71,9 +74,10 @@ let run_checked (t : t) (file : string) (m : string)
   (*s: [[Load.run_checked()]] name the functions *)
   Compile.placed_names t.code |> List.iter (fun (at, s) -> name at s);
   (*e: [[Load.run_checked()]] name the functions *)
-  Heap.add_roots
-    (Compile.address t.code globals)
-    (Compile.address t.code globals_end);
+  if rooted then
+    Heap.add_roots
+      (Compile.address t.code globals)
+      (Compile.address t.code globals_end);
   let run : unit -> unit = Mem.obj (Compile.address t.code init) in
   Compile.forget t.code items;
   Trap.free run

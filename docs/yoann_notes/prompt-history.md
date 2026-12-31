@@ -93367,3 +93367,49 @@ Claude committed that first change as `bf12d4328` once the gate passed.
 Claude then started the `net/` to `kernel/net/` move, and the PDF built with no undefined references.
 Claude hit a real `dune build` failure and traced it to an older opam switch placed earlier in `PATH`.
 Claude concluded the failure came from the environment rather than the code, and planned a rerun with the normal `PATH`.
+
+------------------------------------------------------------------------
+
+## 2026-12-31 13:38
+
+**Yoann:**
+
+> ok let's commit
+
+**Claude (summary):**
+
+Claude found no uncommitted work of its own, since both moves were already committed as `bf12d4328` and `f2c26b0aa`, unpushed.
+Claude noticed a separate uncommitted change in `tiny/docs/literate/mkfile` that bumps the t-IX book's `VERSION` from 0.4 to 0.2.
+Claude did not make that change and suspected it was deliberate, since `tIX-0.1.pdf` is the only PDF and 0.2 would follow it.
+Claude asked whether Yoann wants that `VERSION` change committed as its own separate commit.
+
+------------------------------------------------------------------------
+
+## 2026-12-31 13:40
+
+**Yoann:**
+
+> looks like the folders of micro/ match more what we have in m-ix and t-ix; anything important missing? Analyze and report
+
+**Claude (summary):**
+
+Claude compared the micro/ folders against m-ix and t-ix to look for missing pieces.
+Claude noted the plan may be older than the code, so it would test its open gaps on a running u-IX.
+The main finding: the u-IX toplevel stops after 185 phrases, down from the 216 the plan lists.
+Claude planned to check what the 185-phrase limit means for saving a file.
+Claude also planned to find which values still print as `<abstr>` in the toplevel.
+
+------------------------------------------------------------------------
+
+## 2026-12-31 14:27
+
+**Yoann:**
+
+> let's do just 1
+
+**Claude (summary):**
+
+Claude said the code area loses 216 bytes per phrase, and the roots stay at 50.
+Claude planned to record these numbers in the plan, correct `boot.md`, and run the last two checks.
+Claude found that line 48 of the plan still described the old behaviour, and that gaps 10 and 11 were already marked done.
+Claude decided to fix line 48 and restore the 2026-12-22 remark that its rewrite had dropped.

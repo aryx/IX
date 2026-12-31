@@ -5,7 +5,10 @@
 # The shell on u-IX's console (tools/Shell, system/Console): the lines of
 # shell/lines typed, commands and phrases, help, pipes, errors, the
 # answers against shell/out. u-IX boots as ./micro-machine u-ix does,
-# its system's files on a new disk. RECORD=1 records.
+# its system's files on a new disk. The last line runs 200 phrases, more
+# than the collector's table of roots had room for when each took one
+# (Load.run_checked); Kept.l is a value that must be a root, read after
+# some collections. RECORD=1 records.
 # It reads a build: micro-ml and micro-machine.
 #   [RECORD=1] micro/tests/shell.sh
 

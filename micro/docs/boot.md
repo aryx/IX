@@ -53,7 +53,8 @@ program of its own, made at the boot from its sources.
 Heap is the one kernel module that is not loaded again: there is one
 collector, the image's, and it collects for both sides. The loaded
 modules' globals are made its roots when they are loaded
-(`Heap.add_roots`).
+(`Heap.add_roots`), unless all are functions, as a phrase's is
+(`Compile.has_values`).
 
 ## The memory
 

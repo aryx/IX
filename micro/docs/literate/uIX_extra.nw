@@ -1344,6 +1344,8 @@ module Word = MachineWord
 
 <<function [[Compile.static_fun]]>>
 
+<<function [[Compile.has_values]]>>
+
 <<functions [[Compile]] size of a body>>
 
 <<functions [[Compile]] cost of a body>>

@@ -59,6 +59,17 @@ let static_fun (st : Emit.state) (x : string) (f : Tree.expr) (l : string)
   st.globals <- Emit.Word (Emit.Lab clo) :: Emit.Label l :: st.globals
 (*e: function [[Compile.static_fun]] *)
 
+(*s: function [[Compile.has_values]] *)
+(* [has_values items]: a toplevel name of the module is not a function,
+ * so its slot may hold a block of the heap. A function's holds its
+ * static closure (static_fun), which no collection moves. *)
+let has_values (items : Tree.item list) : bool =
+  items |> List.exists (fun (it : Tree.item) ->
+      match it with
+      | Tree.Ilet (_, bs, _) -> List.exists (fun (_, e) -> not (is_fun e)) bs
+      | _ -> false)
+(*e: function [[Compile.has_values]] *)
+
 (*s: functions [[Compile]] size of a body *)
 (* opti: inline()'s functions, as tiny-ml's but smaller: a body of 8
  * nodes at most (Heap.get, String.length, incr). tiny-ml's 35 made the

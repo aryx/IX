@@ -132,7 +132,11 @@ show : unit -> string
 % exception Failure "ext.ml:0: an external is the kernel's"
 % - : bool = true
 % - : bool = true
+% - : unit = ()
+% l : string list Stdlib.ref
 % - : bool = true
+% - : string list = ["zzz"]
 % - : bool = false
 % - : unit = ()
+% - : string = "- : int = 2"
 % 

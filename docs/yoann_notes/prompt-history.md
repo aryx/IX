@@ -93351,3 +93351,19 @@ Claude said it would check which modules use Web.ml, Html.ml, and Http.ml before
 **Yoann:**
 
 > ok. regarding the dependency, maybe we could have a WebUtils.ml that split from Utils.ml, or NetUtils.ml, I dunno
+
+------------------------------------------------------------------------
+
+## 2026-12-31 13:26
+
+**Yoann:**
+
+> let's regenerate the uix pdf too
+
+**Claude (summary):**
+
+Claude added the missing `browser/` root to the roots list and rechecked it.
+Claude committed that first change as `bf12d4328` once the gate passed.
+Claude then started the `net/` to `kernel/net/` move, and the PDF built with no undefined references.
+Claude hit a real `dune build` failure and traced it to an older opam switch placed earlier in `PATH`.
+Claude concluded the failure came from the environment rather than the code, and planned a rerun with the normal `PATH`.

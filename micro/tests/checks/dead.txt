@@ -1,24 +1,33 @@
 # u-IX's modules (check.sh micro -dead), 2026-12-12; the roots: every value of the applications and of Edit, Panes.close and Files.exists, the commands one clicks, and Heap.refill, micro-machine's hook. All known false:
 # Calc's and Snake's functions given to their element (UI.element's fields) and called through it, which the analysis does not follow; Opcode's of_code, name, find and of_name, used by the hosts' micro-machine and micro-ml (-S), not given; Cap's Disk_, Read_, Screen_, Input_, Net_ and Clock_, each the one value of its type, made to be passed and not matched, and Cap.t.net, read by the phrases the toplevel gives env.net (Utils.get, Utils.ping); Tcp.state's constructors, told apart by = and not by a pattern; Tcp.listen and accept, and so Tcp.stack.ports, used by the host's end of the wire (machine/peer/Peer.ml) and by tests/net/Laws.ml; Udp.datagram.dst, read by the host's end, which answers a query from the address it was sent to; Lexer.t's fields, read by Parser from the array that Array.of_list makes, which the analysis does not follow; Sheet.cells's fetch, which its reader must have and a range never calls.
 # 2026-12-29: Cave.hall, read: true, a room's number named as disk and stack are, where the rooms' exits write 1.
-micro/compiler/Lexer.ml:226: dead field: Lexer.t.tline stored in Lexer.all, nothing live reads it
-micro/compiler/Lexer.ml:226: dead field: Lexer.t.tok stored in Lexer.all, nothing live reads it
+# 2026-12-31: Trace's and the toplevel's printers, closures called through a record's field (Trace.traced.print) or the toplevel's tuple, and Trap.broken's default, which Trace.on replaces; Lexer.t.tend, read as tline and tok are; Graphics.dark_green, a colour for programs, which tests/screen/shapes draws with; Ide.watched.error, kept for the IDE's todo of showing the error.
+micro/compiler/Lexer.ml:265: dead field: Lexer.t.tend stored in Lexer.all, nothing live reads it
+micro/compiler/Lexer.ml:265: dead field: Lexer.t.tline stored in Lexer.all, nothing live reads it
+micro/compiler/Lexer.ml:265: dead field: Lexer.t.tok stored in Lexer.all, nothing live reads it
+micro/debugger/Trace.ml:152: dead: print, in Trace.on but no call goes through the pointer
+micro/editor/Ide.ml:124: dead field: Ide.watched.error stored in Ide.analyse, nothing live reads it
 micro/games/Cave.ml: dead global: Cave.hall, nothing live names it
-micro/kernel/Cap.ml:58: dead field: Cap.t.net stored in Cap.boot, nothing live reads it
-micro/kernel/Cap.ml:58: never matched: Cap.audio.Audio_, built in Cap.boot, no pattern tells it apart
-micro/kernel/Cap.ml:58: never matched: Cap.clock.Clock_, built in Cap.boot, no pattern tells it apart
-micro/kernel/Cap.ml:58: never matched: Cap.disk.Disk_, built in Cap.boot, no pattern tells it apart
-micro/kernel/Cap.ml:58: never matched: Cap.input.Input_, built in Cap.boot, no pattern tells it apart
-micro/kernel/Cap.ml:58: never matched: Cap.net.Net_, built in Cap.boot, no pattern tells it apart
-micro/kernel/Cap.ml:58: never matched: Cap.read.Read_, built in Cap.boot, no pattern tells it apart
-micro/kernel/Cap.ml:58: never matched: Cap.screen.Screen_, built in Cap.boot, no pattern tells it apart
-micro/machine/Opcode.ml:47: dead: Opcode.of_code, nothing names it
-micro/machine/Opcode.ml:49: dead: Opcode.name, nothing names it
-micro/machine/Opcode.ml:51: dead: Opcode.find, in init but no call goes through the pointer
-micro/machine/Opcode.ml:58: dead: Opcode.of_name, nothing names it
-micro/net/Tcp.ml:213: never matched: Tcp.state.Closed, built in Tcp.fail, no pattern tells it apart
-micro/net/Tcp.ml:286: never set: Tcp.stack.ports, mutable, built in Tcp.create, nothing live sets it
-micro/net/Tcp.ml:366: dead: Tcp.listen, nothing names it
-micro/net/Tcp.ml:368: dead: Tcp.accept, nothing names it
-micro/net/Udp.ml:48: dead field: Udp.datagram.dst stored in Udp.read, nothing live reads it
-micro/office/Sheet.ml:173: dead: Sheet:fun at line 173, nothing names it
+micro/graphics/Graphics.ml: dead global: Graphics.dark_green, nothing live names it
+micro/kernel/Cap.ml:68: dead field: Cap.t.net stored in Cap.boot, nothing live reads it
+micro/kernel/Cap.ml:68: never matched: Cap.audio.Audio_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:68: never matched: Cap.clock.Clock_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:68: never matched: Cap.disk.Disk_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:68: never matched: Cap.input.Input_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:68: never matched: Cap.net.Net_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:68: never matched: Cap.read.Read_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Cap.ml:68: never matched: Cap.screen.Screen_, built in Cap.boot, no pattern tells it apart
+micro/kernel/Trap.ml:179: dead: Trap:fun at line 179, nothing names it
+micro/kernel/image/Toplevel.ml:245: dead: after, in Toplevel.trace but no call goes through the pointer
+micro/kernel/image/Toplevel.ml:251: dead: typed, in Toplevel.trace but no call goes through the pointer
+micro/kernel/image/Toplevel.ml:256: dead: Toplevel:fun at line 256, nothing names it
+micro/machine/Opcode.ml:59: dead: Opcode.of_code, nothing names it
+micro/machine/Opcode.ml:61: dead: Opcode.name, nothing names it
+micro/machine/Opcode.ml:65: dead: Opcode.find, in init but no call goes through the pointer
+micro/machine/Opcode.ml:73: dead: Opcode.of_name, nothing names it
+micro/net/Tcp.ml:251: never matched: Tcp.state.Closed, built in Tcp.fail, no pattern tells it apart
+micro/net/Tcp.ml:341: never set: Tcp.stack.ports, mutable, built in Tcp.create, nothing live sets it
+micro/net/Tcp.ml:447: dead: Tcp.listen, nothing names it
+micro/net/Tcp.ml:451: dead: Tcp.accept, nothing names it
+micro/net/Udp.ml:54: dead field: Udp.datagram.dst stored in Udp.read, nothing live reads it
+micro/office/Sheet.ml:199: dead: Sheet:fun at line 199, nothing names it

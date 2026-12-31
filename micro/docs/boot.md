@@ -66,9 +66,9 @@ code_lo      the code area: the collector's variables, then each
 limit        the stack, down from the memory's end
 ```
 
-The code area is an eighth of the memory between the image's end and
-the stack (`Heap.code_lo`): the whole interface's code, some 350 KB,
-must fit in it, as must a module loaded again from a pane
+The code area is a fifth of the memory between the image's end and
+the stack (`Heap.code_lo`): the whole system's code, some 650 KB,
+must fit in it, with 7 MiB (t-IX's most), as must a module loaded again from a pane
 (`Edit.load`), which takes new room and never gives the old back.
 
 ## The steps of a boot

@@ -93413,3 +93413,26 @@ Claude said the code area loses 216 bytes per phrase, and the roots stay at 50.
 Claude planned to record these numbers in the plan, correct `boot.md`, and run the last two checks.
 Claude found that line 48 of the plan still described the old behaviour, and that gaps 10 and 11 were already marked done.
 Claude decided to fix line 48 and restore the 2026-12-22 remark that its rewrite had dropped.
+
+------------------------------------------------------------------------
+
+## 2026-12-31 14:54
+
+**Yoann:**
+
+> yes
+
+------------------------------------------------------------------------
+
+## 2026-12-31 14:54
+
+**Yoann:**
+
+> and let's regenerate the pdf
+
+**Claude (summary):**
+
+Claude reported the build succeeded, but its glob matched three PDFs, so the content check was skipped.
+Claude planned to rerun the content check against only the 0.3 PDF.
+Yoann's follow-up asks whether micro/graphics should move under micro/kernel/, such as micro/kernel/net.
+(Claude's reply to that question was not included in this exchange.)

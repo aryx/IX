@@ -214,6 +214,7 @@ type inference, the compiler is bigger, almost a third of the
 system, but everything else is shorter. And any file of \uix
 is also a valid \ocaml file.
 
+%yoann: cite for Lisp machine and Smalltalk?
 The command line comes from a third family, the Lisp machines and Smalltalk. In Oberon, a command is a procedure
 without parameters. In \uix, as in these systems, it is any expression of the language, with its
 arguments, and its value is printed. Their loaders also compiled the source directly.
@@ -312,6 +313,8 @@ floating-point numbers, its programs give the machine to each other only when
 they want to, and it is slow. But it is small, it is complete, and it is
 written in one language from the first line to the last. This makes it a
 good subject for a single book.
+
+%yoann: say naturally for more there is tix book and principia softwarica
 
 \section{Getting started}
 
@@ -2425,6 +2428,7 @@ The first line of the table is the only big difference. To remove it, the compil
 allocate registers. The last machine of Wirth, RISC5, on which Oberon has run since 2013, shows a middle way.
 It has 16 registers, and the compiler uses them as a small stack for the
 operands of an expression, so it is almost as simple as ours.
+%yoann: cite oberbon version of 2013? book url or something?
 
 A real processor also has two modes, one for the kernel
 and one for the programs, and tables that say which part of the memory each program can
@@ -2434,6 +2438,7 @@ work at the same time as the processor, they interrupt it, and they fail.
 The \book{Kernel} shows all of this for a Raspberry Pi.
 
 \section{Why not a machine for ML?}
+%yoann: maybe we can comment this whole section; not sure interesting for reader who probably does not know the zinc anyway
 
 There is another way to design a machine for one language: to teach it this
 language. The first version of [[micro-machine]] was like that. It was
@@ -2499,6 +2504,7 @@ work is done by a runtime of thousands of lines of C. Here there is no C, so
 this chapter answers a question that the users of a high-level language rarely ask: what must be
 given by the compiler, and what can be written in the language?
 
+%yoann: move this paragraph because in previous one we ask a question, and next section start with "the answer", but we got this paragraph in the middle
 The \book{Libcore} explains the same layer for C, in \plan: the strings, the
 allocation, the formatted output, and the functions that call the kernel.
 
@@ -2527,9 +2533,9 @@ other modules uses only [[Stdlib]] and the modules before it:
 
 To understand the code of this chapter, one must know how the values of u-ML are
 represented in memory. Chapter~\ref{chap:codegen} explains this in detail, but
-here are the principles. A value is one word. If its lowest bit is 1, it
+here are the principles. A \co{value} is one word. If its lowest bit is 1, it
 is an {integer}, stored in the other bits. Characters, booleans, [[()]], [[[]]], and
-[[None]] are also integers. If its lowest bit is 0, it is the address of a {block} in the
+[[None]] are also integers. If its lowest bit is 0, it is the address of a \co{block} in the
 heap:
 \begin{vdiagram}
    42          85  (= 2 * 42 + 1)
@@ -2543,7 +2549,8 @@ heap:
                                    | header |   9    |  hey!  |    9 = 2 * 4 + 1
                                    +--------+--------+--------+
 \end{vdiagram}
-The {header} is a word just before the block. It contains the number of its words, and a {tag} that
+
+The \co{header} is a word just before the block. It contains the number of its words, and a \co{tag} that
 says what the block is. The tag 252 means a string, 247 a closure, and the small
 numbers are for the constructors of a type. Here are all the kinds of blocks:
 \begin{center}
@@ -2565,6 +2572,7 @@ string, bytes & 252 & the length, the bytes \\
 A constructor without arguments is an integer, its rank among those of its
 type. This is the representation of \ocaml too, except for the length of a
 string.
+%yoann: footnote at least explaining exception and why exception for string length?
 
 \section{The module [[Stdlib]]}
 
@@ -2582,6 +2590,8 @@ type 'a option = None | Some of 'a
 type 'a ref = { mutable contents : 'a }
 @
 
+%yoann: small intro sentence for exns
+
 <<exceptions [[Stdlib]]>>=
 exception Not_found
 exception Failure of string
@@ -2593,6 +2603,7 @@ exception Match_failure of (string * int * int)
 exception End_of_file
 @
 
+%yoann: sounds like this paragraph should be earlier, even the 'a option type
 The types [[int]], [[char]], [[string]], [[bytes]], [[bool]], [[unit]], [['a list]], [['a array]], and
 [[exn]] are not here, because the compiler must know them.
 
@@ -2641,24 +2652,40 @@ The use of [[external]] also makes these files acceptable by \ocaml, which can c
 types. This was very useful before the type checker of \uix existed, and it
 is still one of its tests.
 
+%yoann: maybe can add ref to other chapters where those operators are defined?
+
 \subsection{Under the types}
 \label{sec:builtins}
+%yoann: maybe less confusing subsection title
 
 The next externals are less innocent:
+%yoann: "innocent" ?
+
+%yoann: I've further split the chunk and I think each deserve a small intro sentence
 
 <<externals [[Stdlib]] builtins>>=
 (* The instructions on ints as words, and on blocks. *)
 external div_ : int -> int -> int = "div"
 external mod_ : int -> int -> int = "mod"
+@
+
+%yoann: why not int -> int -> bool? seems like for general compare we actually rely on < > compare that internally use lt_ for integer comparison
+<<externals [[Stdlib]] builtins>>=
 external lt_ : 'a -> 'a -> bool = "lt"
 external gt_ : 'a -> 'a -> bool = "gt"
 external le_ : 'a -> 'a -> bool = "le"
 external ge_ : 'a -> 'a -> bool = "ge"
+@
+
+<<externals [[Stdlib]] builtins>>=
 external is_int_ : 'a -> bool = "isint"
 external tag_ : 'a -> int = "tag"
 external size_ : 'a -> int = "size"
 external field_ : 'a -> int -> 'b = "getidx"
 external byte_ : string -> int -> int = "getbyte"
+@
+
+<<externals [[Stdlib]] builtins>>=
 (* alloc_ bytes header: a block of these bytes, its header's included,
  * its fields not set: set them before anything else allocates, since
  * the collector would read them. *)
@@ -2667,7 +2694,14 @@ external set_field_ : 'a -> int -> 'b -> unit = "setidx"
 external set_byte_ : string -> int -> int -> unit = "setbyte"
 external addr_ : 'a -> int = "addr"
 external poke_ : int -> int -> unit = "poke"
+@
+
+%yoann: intro to io_ and why so many int params?
+<<externals [[Stdlib]] builtins>>=
 external io_ : int -> int -> int -> int -> int = "io"
+@
+
+<<externals [[Stdlib]] builtins>>=
 (* a primitive of its own, though it compiles as identity does, so
  * that kernel/analyze.dl can tell who uses it *)
 external magic_ : 'a -> 'b = "magic"
@@ -2732,6 +2766,7 @@ let max_block_ : int = 0x7ffff
 let max_string_ : int = 2097144
 @
 
+%yoann: maybe mention DMA when talking about copier? or maybe did already before?
 The two next functions copy and fill bytes. When there are many, they use the copier of the machine, the devices
 8 and 9 of the previous chapter. But a message has a cost, above all when a JIT compiler runs the program
 (Section~\ref{sec:jit}), because each message interrupts the translated code. So for a few bytes there is a simple loop:
@@ -2819,6 +2854,7 @@ and compare_fields (a : 'a) (b : 'a) (i : int) : int =
     let c = compare (field_ a i) (field_ b i) in
     if c == 0 then compare_fields a b (i + 1) else c
 @
+%yoann: should use match () with ... when instead of all those nested ifs above?
 
 The first test, [[a == b]], is not only for speed. It is
 the only one needed for two equal integers, and it also accepts two
@@ -2876,6 +2912,9 @@ let ( < ) (a : 'a) (b : 'a) : bool = lt_ (compare a b) 0
 let ( > ) (a : 'a) (b : 'a) : bool = lt_ 0 (compare a b)
 let ( <= ) (a : 'a) (b : 'a) : bool = not (lt_ 0 (compare a b))
 let ( >= ) (a : 'a) (b : 'a) : bool = not (lt_ (compare a b) 0)
+@
+
+<<functions [[Stdlib]] other comparisons>>=
 let min (a : 'a) (b : 'a) : 'a = if a <= b then a else b
 let max (a : 'a) (b : 'a) : 'a = if a >= b then a else b
 let abs (n : int) : int = if n < 0 then -n else n
@@ -2924,6 +2963,8 @@ let ( |> ) (x : 'a) (f : 'a -> 'b) : 'b = f x
 To convert an integer to a text, one divides it by 10 until nothing remains. This gives the digits
 from the last one to the first one, so they are written in a temporary string from its end:
 
+%yoann: why 12 below? seems like a magic number, deserve a constant def and name?
+
 <<function [[Stdlib.string_of_int]]>>=
 let string_of_int (n : int) : string =
   let digits = make_string_ 12 in
@@ -2968,6 +3009,7 @@ let int_of_string (s : string) : int =
 
 With the device 0 and [<io_()>], printing a character is one message to the machine:
 
+%yoann: maybe remind why those mysterious 0 1, and their meaning, at least ref to section
 <<functions [[Stdlib]] printing>>=
 (* The console is the machine's device 0: io_ 0 0 n stops the machine
  * with the status n, io_ 0 1 c writes the byte c, io_ 0 2 reads a byte
@@ -2997,6 +3039,7 @@ let read_line () : string =
   let cs, n = if c == 10 then ([], 0) else read_bytes_ [ c ] 1 in
   fill_ (make_string_ n) (n - 1) cs
 @
+%yoann: again a mysteruoyus 0 2 0 0  serie of numbers, a ref at least
 
 <<functions [[Stdlib]] helpers of read line>>=
 (* A line's bytes, the last first, until a newline or the input's end. *)
@@ -3014,6 +3057,7 @@ let exit (n : int) : 'a = magic_ (io_ 0 0 n 0)
 @
 
 \subsection{The last resorts}
+%yoann: mysterious title
 
 Three functions are never called by the source of any program, but by the code that the compiler
 adds. The first one is for a [[match]] without a case for the value:
@@ -3059,6 +3103,7 @@ builtin is used here, only pattern matching.
 [<List.length()>] could be defined by [[1 + length rest]]. But then each element would use some space on the stack, until
 the end of the list is reached. With an {accumulator}, the recursive call is the last thing that the function does,
 and the compiler makes a jump of it:
+%yoann: add \ref to the relevant section of the compiler then
 
 <<functions [[List]] length>>=
 let rec length_from_ (l : 'a list) (n : int) : int =
@@ -3176,6 +3221,7 @@ A list of pairs is a small table, called an {association list}. It is slow when 
 \uix are often small, and it has a nice property. Adding a pair in front hides the
 older ones with the same key without modifying them. The compiler uses this for the
 scopes of the variables.
+%yoann: can maybe forward ref to hashtbl for optimized assocations data structure
 
 <<functions [[List]] membership and association>>=
 let rec mem (x : 'a) (l : 'a list) : bool =
@@ -3245,6 +3291,7 @@ let rec split_ (l : 'a list) (n : int) (front : 'a list) : 'a list * 'a list =
 @
 
 \section{Characters, strings, and bytes}
+%yoann: a bit confusing that section say 3 things, but have only 2 subsections
 
 A character is an integer from 0 to 255. The conversion does nothing in one direction, and checks the value
 in the other:
@@ -3418,10 +3465,12 @@ let make_ (n : int) (x : 'a) : 'a array =
 
 let length (a : 'a array) : int = size_ a
 @
+%yoann: this (4 * (n + 1)) (n lsl 10)  is cryptic; maybe ASCII diagram can help
 
 Between [<alloc_()>] and the end of the loop, the fields contain old words. If the collector ran at this moment, it
 could take them for addresses. But it runs only when something is
 allocated, and the loop allocates nothing.
+%yoann: unclear paragraph
 
 As for the strings, the access to an element, [[a.(i)]], is a function that checks the index:
 
@@ -3521,8 +3570,8 @@ let contents (b : t) : string = Bytes.sub_string b.buf 0 b.len
 \section{Hash tables}
 
 The last module is for the tables that are too big for a list, such as the names known
-by the compiler. A {hash table} is an array of association lists, called
-{buckets}. A function computes a number from the key, and this number says in
+by the compiler. A \co{hash table} is an array of association lists, called
+\co{buckets}. A function computes a number from the key, and this number says in
 which bucket to look:
 \begin{vdiagram}
    hash "len" = 107029         buckets
@@ -3693,6 +3742,7 @@ abbreviations of others, called {syntactic sugar}:
 With each of these transformations, the two next steps have one case less to consider.
 
 \section{Types}
+%yoann: should the title be Type of types? hmm but then it's nice to have just Patterns/Expressions/... in following sections so maybe symetry is important
 
 A type, as written in the source, is one of four things: a variable [['a]], a name with its
 parameters, a function, or a tuple. For example:
@@ -3712,6 +3762,7 @@ type ty =
 In this type and in the next ones, a name is a string, exactly as it is written in the source. [[t]] and
 [[Shape.t]] can be the same type, but the parser cannot know it. Finding what the
 names mean is the work of the type checker.
+%yoann: ref to section
 
 \section{Patterns}
 
@@ -3761,6 +3812,7 @@ type expr =
   | For of string * expr * expr * expr  (* i, from, to, body *)
   | Annot of expr * ty
 @
+%yoann: should we have an id type alias for string, and have Var of id or Id of id? and should we use a loc type alias for int for those Match and Try int that are unclear? actually are those int for line number of offset number? worth clarifying again
 
 A function has one parameter, but a call has a list of arguments. This is a compromise. For the types,
 a function of two parameters is a function that returns a function. But for the code, it is much better to
@@ -3778,7 +3830,7 @@ and case = { cpat : pat; cguard : expr option; cbody : expr }
 
 \section{Toplevel definitions}
 
-A module is a list of {items}: values, types, exceptions, and externals. There is nothing else in
+A module is a list of \co{items}: values, types, exceptions, and externals. There is nothing else in
 u-ML, neither submodules nor [[open]]:
 
 <<type [[Tree.item]]>>=
@@ -3788,6 +3840,7 @@ type item =
   | Iexn of string * ty list
   | Iext of string * ty * string
 @
+%yoann: again could be id  instead of string below? and loc instead of int?
 
 The boolean of [<Ilet>] says if there is a [[rec]]. The list has several elements for definitions separated
 by [[and]], and the integer is the line.
@@ -3865,6 +3918,7 @@ Note that a keyword and a symbol are the same kind of token, [[Kw]]. For the par
 [[->]] play the same role. And as in the tree, a string is used instead of a type with 60
 constructors. This makes the parser pleasant to read, but \ocaml cannot find an error in the spelling of a keyword.
 
+%yoann: maybe say L stands for Lower and U for Upper ?
 The distinction between a name that starts with a small letter ([[Lid]]) and a capital letter ([[Uid]])
 is a part of the grammar of \ocaml. With it, the parser knows that [[Some x]] applies a constructor and [[some x]] a
 function.
@@ -3877,6 +3931,7 @@ use the same exception:
  * (Parser.notes). *)
 type t = { tok : token; tline : int; tend : int }
 @
+%yoann: another use for loc type instead of int for tend? then less confusing with tline
 
 <<exception [[Lexer.Error]]>>=
 (* An error: the file, its line, what is wrong. *)
@@ -3895,6 +3950,7 @@ let keywords : string list =
 let keywords_ : (string, unit) Hashtbl.t = Hashtbl.create 64
 let () = keywords |> List.iter (fun k -> Hashtbl.replace keywords_ k ())
 @
+%yoann: there is no Hashtbl.of_list or something?
 
 <<constants [[Lexer]] symbols>>=
 (* The symbols of two characters, tried before those of one. *)
@@ -4012,6 +4068,7 @@ let tokens (file : string) (text : string) : t array =
 @
 
 With an array the parser can look one token ahead, or go back, just by changing an index.
+%yoann: can say similar to what we had in lexer, with peek, pos etc.
 
 \section{Names and symbols}
 
@@ -4182,8 +4239,9 @@ The {parser} reads the tokens and builds the tree. Its difficulty is the structu
 in [[a + b * c]], nothing in the list of tokens says that [[b]] goes with [[c]] and not with [[a]]. This
 comes from the {grammar} of the language.
 
+%yoann: cite yacc and also principia softwarica book on generators
 There are two families of parsers. The generators, such as Yacc, take a grammar
-and produce tables. The parsers written by hand use {recursive descent}: each rule of the grammar
+and produce tables. The parsers written by hand use \co{recursive descent}: each rule of the grammar
 is a function, and when a rule mentions another one, the function calls the other. I prefer the second
 family for a small system. There is no other tool, the program can be read
 as any other, and the error messages are better.
@@ -4202,6 +4260,7 @@ thing:
   let b = if accept st "else" then exprnoseq st else unit_expr in
   Tree.If (c, a, b)
 \end{vdiagram}
+%yoann: use cond instead of c above?
 
 Each section starts with its part of the grammar. In this notation, \verb|{ x }| means any number of
 [[x]], and [[|]] separates the choices.
@@ -4222,6 +4281,7 @@ type state = {
   <<[[Parser.state]] fields for the editor>>
 }
 @
+%yoann: again can say very similar to lexer state, but token granularity, not byte
 
 <<functions [[Parser]] current token>>=
 let peek (st : state) : Lexer.token = st.toks.(st.p).tok
@@ -4806,6 +4866,7 @@ and unary (st : state) : Tree.expr =
     | e -> Tree.Apply (Tree.Var "~-", [ e ])
   else app st
 @
+%yoann: what is this weird ~- operator? again also Var is not a great name, maybe Id better?
 
 A call in \ocaml has no symbol at all, just expressions next to each other. The call ends when the next
 token cannot start an argument:
@@ -4872,6 +4933,7 @@ and block (st : state) (close : string) : Tree.expr =
 @
 
 \subsection{Atoms}
+%yoann: maybe atoms term confusing? Like in some language like lisp or ruby it means something else
 
 At the bottom of the grammar there are the constants, the names, and everything that has a symbol at both ends:
 
@@ -5105,6 +5167,7 @@ the same algorithm as this chapter, and~\cite{dragon-book} presents the theory.
 
 \section{Overview}
 
+%yoann: cite article(s) for algo
 u-ML uses the algorithm of Hindley and Milner, the one of ML since the 1970s. Its idea is
 simple. When the type of something is not known, invent a {type variable} for it. Then each use of this thing
 gives an equation between two types, and solving the equations gives a value to the variables.
@@ -5119,11 +5182,11 @@ For example, take [[fun x -> x + 1]]:
    fun x -> x + 1          has the type  'a -> int, so int -> int
 \end{vdiagram}
 
-Solving an equation is called {unification}. This is the heart of the checker, and it takes about thirty lines.
+Solving an equation is called \co{unification}. This is the heart of the checker, and it takes about thirty lines.
 
-The second important notion is {polymorphism}. The type of [<List.length()>] is [['a list -> int]], for any type [['a]]. When a
-toplevel definition is checked, its variables that are still unknown are {generalized}: they become
-parameters. Then each use of the function gets its own fresh variables, so it is possible to use it on a list of
+The second important notion is \co{polymorphism}. The type of [<List.length()>] is [['a list -> int]], for any type [['a]]. When a
+toplevel definition is checked, its variables that are still unknown are \co{generalized}: they become
+parameters. Then each use of the function gets its own \co{fresh} variables, so it is possible to use it on a list of
 integers and on a list of strings.
 
 u-ML makes two simplifications compared to \ocaml. First, each toplevel function must have its type written. So the
@@ -5169,6 +5232,8 @@ let rec fresh_n (st : state) (n : int) : ty list =
 
 When a variable gets a value, its field [[tlink]] is modified. The types that contain this variable do not need to be
 changed, because they contain the same block in memory:
+%yoann: yes! I like this way to write the typechecker and handle var; a bit like in Prolog internals probably, by side effect! sometimes side effect is good; alternative is returning subst and compose subst and actually quite tricky. maybe add footnote about all of that?
+
 \begin{vdiagram}
    before                              after 'a = int
 
@@ -5717,6 +5782,7 @@ and fields (st : state) (env : (string * ty) list) (t : ty)
 @
 
 \subsection{Control structures}
+%yoann: should it be called Control flow instead?
 
 The other cases follow the same principle: the condition is a boolean, the two branches have the same type, and a loop returns
 [[()]]:
@@ -6001,6 +6067,7 @@ let declare (st : state) (ds : Tree.tydef list) : unit =
       Hashtbl.replace st.kinds name kind)
     ds
 @
+% I would use ds |> ... and use |> a few more times in this code I think
 
 The first loop puts the names in the table without their content. It is needed because a type can mention itself, or another one
 defined with [[and]].
@@ -6128,6 +6195,7 @@ The last line of the figure needs a test. If the user gives a capability, anothe
 
 It is remarkable that the types can do this. They do not only refuse the bad programs. They also know
 what is missing in a good one.
+%yoann: maybe footnote ref to Scala implicits? similar?
 
 \section{Printing types}
 
@@ -6349,6 +6417,7 @@ type state = {
   <<[[Emit.state]] inlining fields>>
 }
 @
+%yoann: maybe could further split this big record? aspectize it? split in more chunks?
 
 <<functions [[Emit]] create and error>>=
 (* An error: the file, what is wrong. *)
@@ -6935,6 +7004,7 @@ conversions to do. For an integer $n$, three words are interesting:
 \end{tabular}
 }
 \end{center}
+%yoann: I don't understand those N2 N references
 
 <<type [[Prims.word]]>>=
 (* What a word on the stack is to u-ML: a value (a block's address, or
@@ -6942,6 +7012,7 @@ conversions to do. For an integer $n$, three words are interesting:
  * 2n; Nothing for an instruction that pushes no word. *)
 type word = Value | N | N2 | Nothing
 @
+%yoann: I don't understand those N2 N references
 
 To add $a$ and $b$, it is not necessary to convert both. The sum of the words $2a+1$ and $2b$ is $2(a+b)+1$, already the
 value of the result. So [[add]] wants a [[Value]] and an [[N2]], and gives a [[Value]]. The product of $2a$ and $b$ is $2ab$, an [[N2]].
@@ -7703,6 +7774,8 @@ let cost (e : Tree.expr) : int =
 
 \section{Pattern matching}
 
+%yoann: maybe intro paragraph with example of complex pattern and how translated in series of if or something better? to get intuition about algo
+
 A [[match]] puts the value in a slot of the stack and tries the cases one after the other. Each one tests the
 value, and jumps to the next case if it does not have the right form:
 
@@ -7855,6 +7928,8 @@ let header_tag : (Opcode.t * int) list =
 
 For a big [[match]], serious compilers build a decision tree, or a table of jumps, to avoid testing the same thing several times. Here, the last cases
 of [<Expr.expr()>] come after some twenty tests. It is better to put the frequent cases first.
+
+%yoann: add cites to articles or books explaining compilation of patterns? Like maranget? or Peyton jones and wadler implem functional language book? more generally some section might benefit from ending paragraph giving pointers to more advanced materials
 
 \section{Exceptions}
 \label{sec:codegen-exceptions}
@@ -8294,9 +8369,10 @@ to a thousand times bigger. Most of the difference is in the optimizations and i
 supported. For us, the two main omissions are the registers, which would make the code faster
 on a real machine, and the check that a [[match]] is complete.
 
-\book{Compiler} explains the C compiler of \plan, which allocates registers and has two more programs behind it, an assembler and a linker. It is a
+The \book{Compiler} explains the C compiler of \plan, which allocates registers and has two more programs behind it, an assembler and a linker. It is a
 good complement to this part.
 
+%trans:
 We have now a machine, a language, and its compiler. We can start to write the kernel.
 
 \section{Exercises}
@@ -8420,6 +8496,7 @@ user can run. The next call fails. The variable is private too, so that nobody c
 
 \section{The holes}
 \label{sec:analyze-rules}
+%yoann: maybe too mysterious title
 
 This protection is only as good as the types, and there are three ways to go around them: an [[external]], which can name any instruction of the
 machine; the module [[Mem]] of the next chapter, which can read and write any address; and the functions of [[Stdlib]] such as [[io_]],
@@ -8537,6 +8614,8 @@ external poke : int -> int -> unit = "poke"
 external peek_byte : int -> int = "peekb"
 external poke_byte : int -> int -> unit = "pokeb"
 @
+
+%yoann: but why defined again? I think we had a poke function in stdlib no?
 
 There is a trap in these types. A word of the machine has 31 bits, but
 an [[int]] has only 30, because one bit says that it is an integer (see
@@ -9261,8 +9340,8 @@ mechanism, and \tix has a small version of it.
 \section{Overview}
 
 There are two main ways to share a processor. In \unix, a clock interrupts the running process many times per second, and the kernel
-gives the processor to another one. It is called {preemption}. A process does not know when it happens, so
-any data used by two processes, or by two threads, must be protected by locks. The other way is {cooperation}: a thread keeps the processor
+gives the processor to another one. It is called \co{preemption}. A process does not know when it happens, so
+any data used by two processes, or by two threads, must be protected by locks. The other way is \co{cooperation}: a thread keeps the processor
 until it calls a function named [<Thread.yield()>].
 
 \uix uses the second one. Nothing can change behind your back between two calls to [<Thread.yield()>], so there is not a single lock in the whole system. In practice, a
@@ -9817,6 +9896,8 @@ think about them for itself.
 \label{chap:devices}
 %files: kernel/devices/
 
+%yoann: no copier section in this chapter? It's also a kind of device no?
+
 A {driver} is the part of the kernel that knows how a device works, and hides it from the rest of the system. In a usual kernel, the drivers are the biggest part of the code, by far.
 A real disk or a real network card has a long manual, many registers, and some bugs that the driver must avoid. The devices of our machine were
 made to be easy to use. So this chapter is short, with five drivers of one page each. The driver of the network comes in
@@ -10050,6 +10131,7 @@ let show (d : date) : string =
 
 A sound is a list of numbers, the {samples}, which give the position of the membrane of the speaker 8000 times per second. This is the
 quality of the telephone:
+%yoann: maybe ASCII diagram of membrane or even figure to better explain how sound is produced? 
 
 <<constant [[Speaker.rate]]>>=
 (* The samples a second. *)
@@ -10084,6 +10166,8 @@ let tone (a : Cap.audio) (hz : int) (ms : int) : unit =
 
 For a note of 440~Hz, the membrane must go up and down 440 times per second. It stays up for 9 samples, then down for 9 samples, and so on.
 The character [['\224']] is the byte 224, which is the number $-32$ in 8 bits.
+
+%yoann: no copier section?
 
 \section{What is missing}
 
@@ -10149,6 +10233,7 @@ exception Bad_name of string
 
 Before the details, here is what the rest of the system can do with a file: read it, write it, remove it, and list the names. There is no [[open]], and so no
 descriptor, no current position, and no [[close]]:
+%yoann: maybe explain why we don't have this?
 
 <<function [[Files.read]]>>=
 (* [read r name]: the file's bytes; Not_found when there is none. *)
@@ -10675,7 +10760,7 @@ a full start takes only some seconds, and without compiled files there is never 
 \label{chap:toplevel}
 %files: kernel/image/Toplevel.ml kernel/Command.ml
 
-The user of \unix gives commands to a shell, a program with its own language. In \uix, a command is an expression of u-ML, called a {phrase}. The part that reads a phrase, executes it, and prints
+The user of \unix gives commands to a shell, a program with its own language. In \uix, a command is an expression of u-ML, called a \co{phrase}. The part that reads a phrase, executes it, and prints
 its value, is the {toplevel}. The name comes from the similar program of \ocaml:
 \begin{vdiagram}
    1 + 2                     - : int = 3
@@ -11125,6 +11210,7 @@ others. In \uix there are two steps:
 As you can see, the library and most of the kernel exist twice. It would be more elegant to have only one copy, but the modules of the image were compiled by another compiler, the one of the host. The
 compiler in the image starts with empty tables. It knows neither their types nor their addresses. So the simplest solution is to load the library again, as any other module. The price is a hundred kilobytes, and
 the small precautions that we met: the table of the threads at a fixed address, the directory of the files never kept in memory, and the exceptions compared by name.
+%yoann: measure actual memory ? total RAM of micro machine?
 
 [[Heap]] is the only module of the kernel that must be unique. There cannot be two collectors for the same heap.
 
@@ -11270,6 +11356,7 @@ stack. If an exception is raised during the start, there is no user interface ye
 
 The start takes 840 million instructions, almost all of them in the compiler, that is several seconds with a simple interpreter. This is the price of having only sources on the disk. It can be avoided by saving
 the memory of a machine already started, and continuing from there. We will do it in Chapter~\ref{chap:advanced}.
+%yoann: can explain MIPS at some point, and how many MIPS is micro machine, how it compares to Pentium ? to Pi 1? to modern machines like macbook m3? and if 10 mips so 80s for 840 million instrs? 
 
 The kernel is finished. We have files, threads, and commands, but nothing to see yet. The next part will put them on the screen.
 
@@ -11302,6 +11389,8 @@ LOC, with a simple function for each shape.
 A graphics library can easily become big, with one function for each shape, multiplied by the ways to paint it and by the special
 cases at the borders. The solution here comes from Nile, a language for graphics made by the project STEPS~\cite{steps}. Any
 drawing is a small pipeline of three stages:
+%yoann: cite Nile
+
 \begin{vdiagram}
                                         a rectangle          a color
                                              |                  |
@@ -11310,7 +11399,9 @@ drawing is a small pipeline of three stages:
                               of rows                                    changed
 \end{vdiagram}
 
-What goes through the pipeline is the {span}, a horizontal piece of a row of pixels, given by its [[y]] and its two ends. For example, here
+%yoann: I'm not super familiar in english what span and clip mean
+
+What goes through the pipeline is the \co{span}, a horizontal piece of a row of pixels, given by its [[y]] and its two ends. For example, here
 is a frame of 6 pixels by 3, drawn inside a rectangle that starts at the column 2:
 \begin{vdiagram}
    the shape      its spans         after clip        painted
@@ -11346,6 +11437,7 @@ type shape =
   | Polygon of (int * int) list  (* its corners in order, filled *)
   | Line of int * int * int * int  (* from x0 y0 to x1 y1, a pixel wide *)
 @
+%yoann: worth to have an xy type or pos type instead of those pairs of int used in many places that are not so clear; perf cost?
 
 <<type [[Graphics.paint]]>>=
 type paint = Color of int | Invert
@@ -11596,6 +11688,8 @@ let rec step (l : line_) (emit : int -> int -> int -> unit) (x : int)
         (err + (if along_x then l.dy else 0) + (if along_y then l.dx else 0))
 @
 
+%yoann: ASCII diagram
+
 <<type [[Graphics.line_]]>>=
 (* A line on its way to its end x1 y1: dx and dy its extents, dy
  * negative, and sx and sy the directions of its steps, 1 or -1. *)
@@ -11766,7 +11860,7 @@ let digit (c : char) : int =
 \section{What is missing}
 
 The most visible limitation is the quality of the text. A modern font describes the outline of each character with curves, and can be drawn at any size. And the
-pixels at the border of a shape are painted with an intermediate color, so that the eye does not see the steps, a technique called {anti-aliasing}. In the pipeline, a span
+pixels at the border of a shape are painted with an intermediate color, so that the eye does not see the steps, a technique called \co{anti-aliasing}. In the pipeline, a span
 would contain the part of each pixel that is covered. This is what Nile does.
 
 \book{Graphics} explains the graphics of \plan, with images stacked above each other, masks, and programs that draw through a file.
@@ -11808,6 +11902,7 @@ A text has two strings of the same length, one with the characters, the other wi
                                    v
                        a calculator, in the middle of the sentence
 \end{vdiagram}
+%yoann: not super clear diagram, with s styles elements mysterious; clearer if put record name and see that those are 3 fields of this record type
 
 The most original part is the {element}, something that is not a character but takes the place of one: a calculator, a picture, a game. It moves
 with the text when you insert a word before it. The idea comes from Oberon.
@@ -11846,6 +11941,7 @@ type style =
  * read (Markdown): closures cannot be written. *)
 let element_char : char = '\001'
 @
+%yoann: cite Szyperski and explain what it was?
 
 <<type [[Texts.t]]>>=
 (* The characters in one string, made anew at each edit: a text of u-IX
@@ -11861,10 +11957,12 @@ type t = {
   mutable past : (string * string * (string * UI.element) list) list;
 }
 @
+%yoann: explain why styles not array of style? not efficient?
 
 A string is a simple solution but not an efficient one, since inserting a character copies the whole text. An editor for big files would use
 a more clever structure, such as a list of pieces. For the few pages of a file of \uix, a copy takes much less time than drawing the result. So the simplest
 solution is good enough.
+%yoann: maybe mention gap buffer, rope
 
 \subsection{Characters and styles}
 
@@ -12529,6 +12627,7 @@ character:
       then draw    where is the   which character which element
                    caret?         is at (x, y)?   is at (x, y)?
 \end{vdiagram}
+%yoann: unclear diagram
 
 \section{The data structures}
 
@@ -13118,8 +13217,10 @@ does not need much to support several fonts. What would be more difficult is a t
 \label{chap:panes}
 %files: ui/UI.ml Panes.ml editor/Edit.ml
 
-The screen must be divided between several texts and applications. Most systems have windows, which can overlap, and which are managed by a special program, the window system. In
-\uix, as in Oberon, the screen is divided like the page of a newspaper, and nothing is hidden. In this chapter I will present the {panes}, then what an application must do to live in one, and
+%yoann: why Panes.ml and Edit.ml are put in same chapter? to reduce the # chapters? they are strongly related? especially now that we have an IDE chapter. Or Edit.ml should be in the Text views chapter instead?
+
+The screen must be divided between several texts and applications. Most systems have \co{windows}, which can \co{overlap}, and which are managed by a special program, the \co{window system}. In
+\uix, as in Oberon, the screen is divided like the page of a newspaper, and nothing is hidden. In this chapter I will present the \co{panes}, then what an application must do to live in one, and
 the commands of the editor.
 
 The window system of \plan, rio, has 8~800 LOC, and gives to each program its own virtual screen, keyboard, and
@@ -13673,7 +13774,7 @@ We have all the pieces, the devices, the texts, the views, and the panes. The {d
                         show the screen
 \end{vdiagram}
 
-This structure, the {event loop}, exists in any graphical program. The difference is that here there is one loop for the whole system. In \unix, each program has its own, and
+This structure, the \co{event loop}, exists in any graphical program. The difference is that here there is one loop for the whole system. In \unix, each program has its own, and
 the window system has another one to distribute the events.
 
 \section{The state}
@@ -14496,14 +14597,14 @@ device that sends and receives the packets.
 
 \uix can read a page of Wikipedia. Between the word that you click and the page, there are five protocols, invented between 1974 and 1996, and
 documented in public texts, the {RFC}s. This part follows them from the bottom to the top. This chapter is about the small messages,
-the {packets}.
+the \co{packets}.
 
 The \book{Network} explains the network of \plan, where the protocols are in the kernel, and seen by the programs
 as files.
 
 \section{Overview}
 
-The protocols are in layers. Each one adds a {header} in front of what the layer above gives it, as an envelope put in another one:
+The protocols are in \co{layers}. Each one adds a \co{header} in front of what the layer above gives it, as an \co{envelope} put in another one:
 \begin{vdiagram}
      browser/Web        shows the page
      browser/Http       asks for the page                kernel/net/Dns
@@ -14520,16 +14621,18 @@ The protocols are in layers. Each one adds a {header} in front of what the layer
      +----------+-----------+------------------------------+
 \end{vdiagram}
 
-IP moves a packet from one machine to another one, and promises nothing. The packet can be lost, arrive twice, or after the next ones. UDP adds only the notion of {port}, to know which program must receive
+IP moves a packet from one machine to another one, and promises nothing. The packet can be lost, arrive twice, or after the next ones. UDP adds only the notion of \co{port}, to know which program must receive
 the packet. TCP builds a reliable communication from these unreliable packets, and has a chapter of its own.
 
 In \unix, all of this is in the kernel, except HTTP and DNS. Here they are ordinary modules. A packet is just a string.
 
 \section{IP}
+%yoann: maybe can add some english to section name? same for UDP and DNS, not everybody might know what they are
 
 <<type [[Ip.packet]]>>=
 type packet = { src : string; dst : string; proto : int; data : string }
 @
+%yoann: again should we use  alias type for those string like ipaddr so clearer?
 
 <<constants [[Ip]] protocols>>=
 let icmp : int = 1
@@ -14553,6 +14656,7 @@ let address (text : string) : string =
          String.make 1 (Char.chr v))
   |> String.concat ""
 @
+%yoann: if ipaddr alias type then address has a clearer type?
 
 <<function [[Ip.dotted]]>>=
 let dotted (a : string) : string =
@@ -14564,6 +14668,7 @@ let dotted (a : string) : string =
 \subsection{Numbers in a packet}
 
 The protocols of Internet put the highest byte of a number first, the opposite of most processors of today:
+%yoann: why highest byte first? why this choice? Also probably worth footnote on Big endian, little endian, network order
 
 <<function [[Ip.get16]]>>=
 let get16 (s : string) (i : int) : int =
@@ -14645,6 +14750,7 @@ And here is the header, as the RFC 791 draws it:
    |                      Destination address                      |
    +---------------------------------------------------------------+
 \end{vdiagram}
+%yoann: maybe on right of diagram can say it takes 20 bytes total?
 
 <<function [[Ip.make]]>>=
 (* [make src dst proto data]: the packet that carries data from src to
@@ -14671,6 +14777,7 @@ let read (s : string) : packet option =
              proto = Char.code (String.get s 9);
              data = String.sub s hl (total - hl) }
 @
+%yoann: rest of packet dropped? because useful for intermediate routes but not at dest ?
 
 The {time to live} is decremented by each router, and the packet is destroyed when it reaches 0. Without it, a mistake in the routes could make a packet turn around
 the world for ever. Here it starts at 64.
@@ -14678,7 +14785,7 @@ the world for ever. Here it starts at 64.
 [<Ip.read()>] is careful, because these bytes come from outside, and somebody may have written them to cause trouble. Each length is verified before it is used. Even if a verification was missing, [<String.get()>] would raise an exception. In C, it
 would be a hole of security, and there have been many of them.
 
-What is not done is the {fragmentation}. When a packet is too big for a network, a router can cut it in pieces, which the destination must put back together. We send small
+What is not done is the \co{fragmentation}. When a packet is too big for a network, a router can cut it in pieces, which the destination must put back together. We send small
 packets, with the flag that forbids to cut them, and ignore the pieces.
 
 \subsection{Echo}
@@ -14717,7 +14824,8 @@ let reply (p : packet) : (int * int) option =
 
 \section{UDP}
 
-A message of UDP, a {datagram}, is a packet of IP with two ports:
+A message of UDP, a \co{datagram}, is a packet of IP with two ports:
+%yoann: datagram is term just for UDP? and for TCP other term?
 
 <<type [[Udp.datagram]]>>=
 type datagram =
@@ -14778,7 +14886,9 @@ let take (st : Tcp.stack) (port : int) : datagram list =
 
 \section{DNS}
 
+%yoann: cite DNS, rfc?
 Users prefer names to addresses. The {Domain Name System} is a big database, distributed on thousands of machines, that gives the address of a name. A question fits in one datagram, and so does the answer:
+
 \begin{vdiagram}
    question:  id | flags | 1 0 0 0 |  7 example 3 com 0  | A | IN
 
@@ -14840,6 +14950,7 @@ stops the loop.
 
 \uix has only one wire, that goes to the host. So there is no {routing}, the choice of the next machine for each destination. There is no Ethernet, and none of the
 protocols needed to find who is on the local network. The version 6 of IP, with its addresses of 128 bits, is not there either.
+%yoann: mention ARP? footnote?
 
 %******************************************************************************
 \chapter{TCP}
@@ -14849,6 +14960,7 @@ protocols needed to find who is on the local network. The version 6 of IP, with 
 
 IP loses packets. A page of the Web needs hundreds of them, and all the bytes must arrive, in the right order, exactly once. How to build something reliable on something that is not? This is the role of TCP, designed
 by Cerf and Kahn in 1974. It is the most complex protocol of this part, and one of the most beautiful.
+%yoann: cite Cerf paper? is TCP beautiful? I thought IL from plan 9 was even more elegant
 
 Here are the questions of this chapter:
 \begin{itemize}
@@ -14857,6 +14969,7 @@ Here are the questions of this chapter:
 \item How can a slow machine ask a fast one to wait?
 \item How do two machines agree that a conversation is finished?
 \end{itemize}
+%yoann: segments have been introduced?
 
 The \book{Network} describes a full version of the protocol, and~\cite{tcp-illustrated} shows it
 packet by packet, on a real network.
@@ -14864,6 +14977,8 @@ packet by packet, on a real network.
 \section{Overview}
 
 The idea is that each byte has a number. The receiver says which byte it expects next, and the sender keeps a copy of all that was not confirmed, to send it again if needed:
+%yoann: each byte? or each packet has a number? confusing
+
 \begin{vdiagram}
    sender                                             receiver
 
@@ -14890,14 +15005,16 @@ There are also a beginning and an end. The two sides must agree on the first num
                     <-- FIN + ACK --------------   close
       Closed        --- ACK ------------------->   Closed
 \end{vdiagram}
+%yoann: define SYN, ACK, FIN. I've seen those abbrevs before but what do they mean?
 
-In this chapter I will first present the state of a connection and the format of a {segment}, the packet of TCP. Then I will present the three functions at the heart of the
+In this chapter I will first present the state of a connection and the format of a \co{segment}, the packet of TCP. Then I will present the three functions at the heart of the
 protocol: [<Tcp.output()>], which sends what can be sent, [<Tcp.input()>], which reacts to a segment, and [<Tcp.tick()>], for the passing of time.
 
 \section{A connection}
 
 A connection is between two programs. Each of them is identified by the address of its machine and a {port}, a number chosen by the program or known in advance, such as 80 for the Web:
 
+%yoann: the string below is an ipaddr type alias? "128.0.0.1"? or "\128\0\0\1" ?
 <<type [[Tcp.conn]]>>=
 type conn = {
   me : string;
@@ -15314,6 +15431,7 @@ type stack = {
   mutable datagrams : Ip.packet list;  (* UDP's for Udp.take, oldest first *)
 }
 @
+%yoann: split in further chunks the record?
 
 <<function [[Tcp.create]]>>=
 let create (addr : string) (send : string -> unit) : stack =
@@ -15394,6 +15512,7 @@ let ticks (st : stack) : unit =
 @
 
 \section{The functions for the programs}
+%yoann: mysterious title
 
 After all this, the interface is simple. For a client:
 
@@ -15465,7 +15584,8 @@ let ping (st : stack) (dst : string) (id : int) (seq : int) : unit =
 
 \section{What is missing}
 
-The main omission is the {congestion control}. In 1986, the Internet almost stopped working, because all the machines were sending again at the same time what was lost by lack of
+%yoann: cite Jacobson paper
+The main omission is the \co{congestion control}. In 1986, the Internet almost stopped working, because all the machines were sending again at the same time what was lost by lack of
 space in the routers. Van Jacobson then added a second window to TCP, that starts small, grows as long as all goes well, and is divided by two when a packet is lost. With our limit of four segments
 we cannot disturb anybody, but a transfer on a long distance is slow.
 
@@ -15636,6 +15756,7 @@ let pings_ : int ref = ref 0
 A browser is today one of the biggest programs of a computer, with tens of millions of LOC. The one of this chapter has less than 500, because it does not try to show a page as its author designed it. It extracts the text, the titles, and the links, and gives
 them to the document model of Chapter~\ref{chap:documents}. For an article of Wikipedia, this is what we want.
 
+%yoann: add furl for mothra at least and principia browser book?
 Even the browsers known to be small are far bigger: mothra, the one of \plan, has 4~400 LOC of C, without the libraries for
 the network and the widgets. The one of \tix has about 2~300 LOC, and really places the elements of a page, with its tables and
 its pictures.
@@ -15670,6 +15791,7 @@ The protocol to get a page is simple. The client sends a few lines of text, and 
    User-Agent: u-IX
                                    <html> ...
 \end{vdiagram}
+%yoann: maybe add column name like REQUEST   ANSWER in the diagram
 
 \subsection{URLs}
 
@@ -16320,8 +16442,10 @@ let wp (n : Cap.net) (word : string) : unit =
 
 \section{What is missing}
 
+%yoann: no CSS too
 There are no pictures, no tables with columns, no forms, and no JavaScript. Many sites show nothing without the last one. The books on browsers usually start with a tree for the page, a second one for the boxes, and rules in CSS to compute their positions.
 \cite{browser-engineering} does this in a thousand LOC, and is a good continuation of this chapter.
+%yoann: cite also principia browser book? my mini-chrome github project? 
 
 %##############################################################################
 \part{Tools}
@@ -16348,6 +16472,7 @@ Any phrase of u-ML can be executed in \uix, so in theory a shell is not necessar
 
 They do the same thing. The first one is exact, and the second one is pleasant to type. In this chapter I will present a {shell} that translates the second form to the first one, and the commands that one uses with it.
 
+%yoann: cite rc
 rc, the shell of \plan, has about 5~700 LOC, and the one of \tix less than 1~000, because
 they are complete languages. The one of this chapter has about 270 LOC, with its commands. The \book{Shell} explains how a real shell creates its processes, its pipes, and its redirections, which have no
 equivalent here.
@@ -16369,6 +16494,8 @@ In \unix, the shell is an interpreter with its own language, which starts progra
 
 What is the difference with a real pipe? In \unix, the two programs run at the same time, and exchange bytes. Here each function finishes before the next one starts, and all the text is in memory. But the values
 have types. The function [<Utils.head()>] gives a list of strings, and [<List.length()>] counts its elements. Nobody has to print the list and to parse it again.
+
+%yoann: maybe control flow ASCII diagram? Console.loop -> enter -> run -> ... dispatch
 
 \section{The commands: [[Utils]]}
 
@@ -16392,6 +16519,8 @@ let load (r : Cap.read) (file : string) : string list =
   Command.load file (Files.read r file)
 @
 
+%yoann: intro sentence saying just used to test ^C or trap limit
+
 <<functions [[Utils]] mistakes>>=
 (* [forever ()] never ends, and [deep n] calls itself without end: to see
  * the kernel stop them (Trap). *)
@@ -16407,6 +16536,7 @@ let lines (s : string) : string list =
   | l -> List.rev l
 @
 
+%yoann: intro and say typed result! better than unix here
 <<function [[Utils.wc]]>>=
 (* [wc s] counts the lines, the words and the bytes of s. *)
 let wc (s : string) : int * int * int =
@@ -16420,6 +16550,7 @@ let wc (s : string) : int * int * int =
   (List.length (lines s), !words, String.length s)
 @
 
+%yoann: say not really grep, more limited, no real regexp
 <<function [[Utils.grep]]>>=
 (* [grep pattern text] is the lines of text where pattern is. *)
 let grep (pattern : string) (text : string) : string list =
@@ -16490,6 +16621,7 @@ let path (w : string) : string =
   String.concat "/"
     (List.rev (List.fold_left step [] (String.split_on_char '/' full)))
 @
+%yoann: I would use (String.split... |>  ... |> ... |> )
 
 The names are read from left to right, and the list [[up]] contains the directories already crossed, the last one first. Then [[..]] just removes the first element.
 
@@ -16561,6 +16693,8 @@ let target (args : string list) : string =
 
 \section{From a pipe to a phrase}
 
+%yoann: intro sentence. ex arguments with before = , s =, result = 
+
 <<function [[Shell.stage]]>>=
 (* [stage r before s] is the phrase of the stage s of a pipe, the phrase
  * before given as its last argument. ls gives its entries as a list, a
@@ -16587,6 +16721,7 @@ let stage (r : Cap.read) (before : string) (s : string) : string =
   in
   if before = "" then f else f ^ " (" ^ before ^ ")"
 @
+%yoann: add chunk for ls and explain why special case of stage? why not command?
 
 There are three cases for each part of the pipe. For [<Utils.ls()>], the list is computed immediately, and written in the phrase. For a command, the words become arguments, a number if it contains only digits, and a string otherwise. And for all the rest, the
 text is copied. This is why [<List.length()>] works at the end of a pipe.
@@ -16617,6 +16752,8 @@ let is_command (line : string) : bool =
 
 \section{Running a line}
 
+%yoann: add trans and intro
+
 <<function [[Shell.run]]>>=
 (* [run r line] is the answer to line. help lists the commands, and
  * help M the values of the module M. *)
@@ -16640,6 +16777,7 @@ let run (r : Cap.read) (line : string) : string =
           (List.fold_left (stage r) "" (String.split_on_char '|' line))
       else Command.run line
 @
+%yoann: use |> |> again for the split_on_char big expr
 
 A line that does not start with a command is a phrase, executed as it is. So the shell is also a toplevel, and you can type [[1 + 2]].
 
@@ -16654,6 +16792,7 @@ let help (args : string list) : string =
 @
 
 \section{In a pane and on the console}
+%yoann: and? in a pane or in the console?
 
 Figure~\ref{fig:shell} shows the shell at work, with a pipe.
 
@@ -16674,6 +16813,8 @@ let enter (r : Cap.read) (line : string) : string =
   let a = run r typed in
   "\n" ^ (if a = "" then "" else a ^ "\n") ^ prompt
 @
+
+%yoann: control flow diagram,  ??? -> enter -> run -> ...
 
 <<function [[Shell.view]]>>=
 (* [view r] opens a pane of the shell, in the user's column. *)
@@ -16703,6 +16844,8 @@ let rec loop () : unit =
       loop ()
 @
 
+%yoann: does read_line echos back the characters read?
+
 <<toplevel [[Console._1]]>>=
 let () =
   Trap.start ();
@@ -16715,6 +16858,7 @@ Many automatic tests use it, because it is easy to send a few lines to a program
 
 The language of a real shell has variables, conditions, loops, and functions. We do not need them, since u-ML has them all. Two things are really absent: the patterns such as [[*.ml]], and
 the redirection of a result to a file. The second one could be a function that writes a string.
+%yoann: maybe give example of complex phrase so see no need for shell lang with cond/loop/vars because example phrase contains all of those
 
 \book{Shell} presents rc, the shell of \plan, and \book{Utilities} the original versions of these commands.
 
@@ -16758,6 +16902,8 @@ The idea is the simplest possible. A {commit} saves all the files in one new fil
 
 This is how the {dump} of \plan works every night on the file server. Git has the same model, a succession of complete snapshots and not of differences. But it names each content by a hash, which permits to share the
 same content between any two versions, and to compare two repositories.
+
+%yoann: maybe show actual command examples to restore old version of a specific file? to see log of a file, etc. with example
 
 \section{The snapshots}
 
@@ -16894,10 +17040,11 @@ Here is an example of session. Each line is a phrase to click on, or to type in 
    Vcs.changed env.read 4                               ["changed a.ml"]
    Vcs.restore env.disk 4 "a.ml"
 \end{vdiagram}
+%yoann: maybe worth putting before; can be nice example early on
 
 \section{What is missing}
 
-The history is a line. There are no {branches}, and thus nothing to {merge}, which is the most difficult part of the real tools. One cannot see which lines changed either. This program is for one person and one
+The history is linear. There are no \co{branches}, and thus nothing to \co{merge}, which is the most difficult part of the real tools. One cannot see which lines changed either. This program is for one person and one
 machine.
 
 %******************************************************************************
@@ -17682,6 +17829,7 @@ done there. This is why these programs are so short, and why they can be read in
 
 How to write an application for \uix? In this chapter I will present three small ones, a calculator, a clock, and a music player. The first one shows how a user interface is made, the second one reacts to the
 time, and the third one must also be on time.
+%yoann: should we say "graphical application" or just "application" is fine? also can maybe add a trans: saying we already saw some applications with the shell, web browser
 
 \section{Overview}
 
@@ -17700,9 +17848,11 @@ They all have the same structure, which you can use as a model for yours:
 
    view env                     the command: opens a pane
 \end{vdiagram}
+%yoann: can maybe add that state  aka model, draw aka view,  in reference later to ELN archi, hmmm but then view env is confusing because use also the term view, grrr
 
 The application never draws after a change. It answers [[true]], and the desktop calls [<Calc.draw()>], which draws everything from the state. This is simpler than updating the good part of the
 screen, and it cannot be wrong. The recent toolkits, such as React, have rediscovered this principle.
+%yoann: mention ELM, MVU, 7GUI?, MVC
 
 \section{The calculator}
 \label{sec:calc}
@@ -17763,6 +17913,8 @@ let apply (a : int) (op : char option) (b : int) : int =
   | Some '/' -> a / b
   | _ -> b
 @
+
+%yoann: should we follow more ELM MVU and have section the model, the update, the view? 
 
 \subsection{Its interface}
 
@@ -17853,6 +18005,7 @@ The clock of Figure~\ref{fig:clock} has three hands, and is drawn again each sec
 \pane{time}{682 0 1024 192}{The clock.}{fig:clock}
 
 Drawing the hands of a clock needs sines, and we have neither a function for them nor floating point numbers. But there are only 60 positions. A table with a quarter of them is enough, in thousandths:
+%yoann: mention the term "fixed integer" 1000 = 1.0 ?
 
 <<constant [[Time.quarter]]>>=
 (* sin (6k degrees) in thousandths, for k from 0 to 15 *)
@@ -17916,6 +18069,8 @@ let draw (read : unit -> Clock.date) (b : Graphics.bitmap) (font : Font.t)
     (Text (font, x - (Graphics.text_width text / 2), y + radius + 6, text))
 @
 
+%yoann: maybe ASCII diagram with see clock and how each element in code before refer to it?
+
 Each hand is a triangle, drawn by the polygons of Chapter~\ref{chap:graphics}. The hand of the hours also moves with the minutes, as on a real clock.
 
 <<function [[Time.clock]]>>=
@@ -17961,7 +18116,7 @@ Figure~\ref{fig:music} shows a tune while it is played: a dash for each note, th
 
 \pane{music}{0 638 682 768}{The music player, in the middle of a tune.}{fig:music}
 
-You saw in Chapter~\ref{chap:devices} that a sound is a list of samples, 8000 per second. Where do they come from? They could be read from a big file. The player of \uix computes them from a {score}, a small text:
+You saw in Chapter~\ref{chap:devices} that a sound is a list of samples, 8000 per second. Where do they come from? They could be read from a big file. The player of \uix computes them from a \co{score}, a small text:
 \begin{vdiagram}
    e5 - b4 c5 d5 - c5 b4
 
@@ -17969,6 +18124,9 @@ You saw in Chapter~\ref{chap:devices} that a sound is a list of samples, 8000 pe
    -    the previous note continues for one more beat
    .    a silence
 \end{vdiagram}
+
+%yoann: maybe draw piano keyboard for quick intro where see white/black keys (ASCII diagram?) and a b c d letters, and hafl tone etc.
+
 
 \subsection{The score}
 
@@ -17983,6 +18141,7 @@ type note = { step : int; key : int; beats : int }
 let steps : int list =
   [ 2143; 2271; 2406; 2549; 2700; 2861; 3031; 3211; 3402; 3604; 3819; 4046 ]
 @
+%yoann: what are those magic numbers?? I remember 440 special hz but what are those?
 
 <<function [[Music.note_of]]>>=
 let note_of (word : string) : note =
@@ -18032,7 +18191,9 @@ The player uses the square wave of [<Speaker.tone()>], but computes it different
    -loud  ---+        +---------+        +---------+
 \end{vdiagram}
 
-The {phase} is a number of 16 bits that says where we are in the period. For each sample, one adds the [[step]] of the note, and the overflow brings it back to the beginning:
+%yoann: should we have before a subsection music theories for dummies or quick intro to explain some concepts?
+
+The \co{phase} is a number of 16 bits that says where we are in the period. For each sample, one adds the [[step]] of the note, and the overflow brings it back to the beginning:
 
 <<constants [[Music]] synthesizer>>=
 let beat : int = Speaker.rate / 5  (* a beat's samples *)
@@ -18076,6 +18237,7 @@ This is how the first consoles of video games made their music. An octave higher
 \subsection{Being on time}
 
 The sound cannot wait. If the program is late, one hears a silence. If it gives everything in advance, it is impossible to stop. So at each tick, the player verifies that the speaker has about 0.3 seconds of sound to play, and no more:
+%yoann: why 0.3sec?
 
 <<function [[Music.feed]]>>=
 (* The speaker fed up to 0.3 s ahead; whether the note changed. *)
@@ -18195,6 +18357,7 @@ Many people use a computer mostly for an {office suite}, a word processor, a spr
 already do most of the work.
 
 \tix has the same applications in about 2~500 LOC, three times more than here, and still very far from the commercial ones.
+%yoann: cite tix book then
 
 \section{Overview}
 
@@ -18229,6 +18392,7 @@ let launcher : string =
 let view (_ : Cap.t) : unit =
   ignore (Panes.open_text "Office" (Texts.create launcher) Panes.Right)
 @
+%yoann: is it worth to add {| |} feature to micro-ml? those launcher string would read better?
 
 This pane is a list of phrases. There is no icon, and nothing to register.
 
@@ -18407,7 +18571,8 @@ The table of Figure~\ref{fig:sheet} is a small budget. The line above it shows w
 
 \pane{sheet}{0 448 500 768}{The spreadsheet. The cell {\tt b4} contains a formula.}{fig:sheet}
 
-VisiCalc, in 1979, was the first program for which people bought a computer. The invention of Dan Bricklin is a table where a cell can contain a {formula}, computed again when the others change. It is also, without saying it, a programming language used by hundreds of millions of people.
+VisiCalc, in 1979, was the first program for which people bought a computer. The invention of Dan Bricklin is a table where a cell can contain a \co{formula}, computed again when the others change. It is also, without saying it, a programming language used by hundreds of millions of people.
+%yoann: cite VisiCalc, and maybe can say like DB and relation model, still there after 50 years! unchanged in 2026, other things like that?
 
 <<type [[Sheet.value]]>>=
 (* A cell's value. An empty cell is the text "", 0 in a sum. An error
@@ -18452,6 +18617,7 @@ let formula (s : string) (fetch : string -> value) : value =
     if p.pos < String.length s then Err "SYNTAX" else Num v
   with Bad e -> Err e
 @
+%yoann: was worth put Formula.ml in separate file?
 
 <<type [[Sheet.reader]]>>=
 (* A formula is read and computed in one pass, by recursive descent: an
@@ -19309,8 +19475,15 @@ Compared with the real suites, almost everything is missing: the fonts, the page
 \label{chap:games}
 %files: games/
 
-The first \unix was written by Ken Thompson, who wanted to continue to play Space Travel on another machine. Games are good tests for a system. They need graphics, sound, the keyboard, and a precise
-clock, all at the same time. In this chapter I will present five classics: a snake, a game of bricks, a platform game, a maze in three dimensions, and an adventure made only of words. Between them there is also a demo, which is not a game but prepares the maze.
+The first \unix was written by Ken Thompson, who wanted to continue to
+play Space Travel on another machine. Games are good tests for a
+system. They need graphics, sound, the keyboard, and a precise clock,
+all at the same time. In this chapter I will present five classics: a
+snake, a game of bricks, a platform game, a maze in three dimensions,
+and an adventure made only of words. Between them there is also a
+demo, which is not a game but prepares the maze.
+
+%yoann: can maybe say games also good test for u-IX, to test its "expressivity", whether it's complete enough to allow to program certain complex games, and also fast enough
 
 \section{Overview}
 
@@ -19498,6 +19671,7 @@ Figure~\ref{fig:breakout} shows the bricks, the ball, and the paddle that the pl
 \pane{breakout}{0 438 420 768}{Breakout, with three bricks less.}{fig:breakout}
 
 In this game of Atari, from 1976, a ball destroys a wall of bricks. The field is now measured in pixels, and not in cells:
+%yoann: why not Pong instead of Breakout? Pong more famous maybe? but maybe less interesting for code?
 
 <<constants [[Breakout]]>>=
 let width : int = 384  (* the field's, in pixels *)
@@ -19762,7 +19936,7 @@ In Figure~\ref{fig:platformer}, the character, in white and blue, has arrived at
 
 \pane{platformer}{0 448 530 768}{The platform game, at the end of its world.}{fig:platformer}
 
-In the next game, a character runs and jumps in a world much larger than the screen, as in Super Mario Bros. It has more rules than the other two, but what is new is the {gravity} and the {scrolling}.
+In the next game, a character runs and jumps in a world much larger than the screen, as in Super Mario Bros. It has more rules than the other two, but what is new is the \co{gravity} and the \co{scrolling}.
 
 \subsection{The world}
 
@@ -22053,6 +22227,8 @@ After this step, \ocaml is not needed anymore. The image can produce itself, for
 
 \subsection{On the host: [[MicroMLUnix]]}
 
+%yoann: maybe need define what "host" mean before, and here say host can be Linux, macOS, windows, Plan 9
+
 The program for the host reads the names of the files on its command line. The body of the main function is the pipeline of Part~\ref{part:compiler}, for each file:
 
 <<toplevel [[MicroMLUnix._1]]>>=
@@ -22106,6 +22282,7 @@ let () =
       prerr_endline (f ^ ": " ^ m);
       exit 1
 @
+%yoann: use |> for lib_files, for List,iter on (lib_files @ ...) and for write_image too
 
 <<constant [[MicroMLUnix.help]]>>=
 let help : string =
@@ -22117,6 +22294,7 @@ let help : string =
    -map: the image's functions written to file, the address of each one's\n\
    code and its name a line, for micro-machine -profile.\n"
 @
+%yoann: again maybe {| |} more readable
 
 <<function [[MicroMLUnix.module_name]]>>=
 let module_name (file : string) : string =
@@ -22130,6 +22308,7 @@ let read_file (file : string) : string =
   close_in ic;
   s
 @
+%yoann: repeat that here OCaml stdlib! not u-IX lib!
 
 <<function [[MicroMLUnix.write_image]]>>=
 let write_image (file : string) (image : string) : unit =
@@ -22152,6 +22331,7 @@ let listing (items : Emit.item list) : string =
          | Word o -> "  .word " ^ show_operand o ^ "\n")
        items)
 @
+%yoann: items |>
 
 <<function [[MicroMLUnix.show_operand]]>>=
 let show_operand (o : Emit.operand) : string =
@@ -22268,11 +22448,13 @@ let show_again (m : t) : unit = if m.screen <> 0 then m.show m.screen
 On a real machine, the speed of a program is difficult to measure, because the time depends on the other programs, on the caches, and on the temperature. Here one can count the
 instructions, and the result is exactly the same at each run. The machine can count them by opcode, or by function. Appendix~\ref{chap:profiling} shows how, with two profiles, and also an application that shows the memory while the system runs. One of the tests of \uix counts the instructions of the
 start and of a small session, and fails if they change by more than 2\%.
+%yoann: temperature ?? can say counting instr surprising useful, and MIPS so actually can give estimate of time when knows MIPS of machine
 
 \section{The JIT compiler}
 \label{sec:jit}
 
-An interpreter spends most of its time to understand the instructions: read one, extract its fields, jump to its case. For an addition, only one or two of the instructions of the real processor do the addition. A {just-in-time compiler}, or
+%yoann: add ref to interpreter, maybe via [<Machine.step()>] or something
+An interpreter spends most of its time to understand the instructions: read one, extract its fields, jump to its case. For an addition, only one or two of the instructions of the real processor do the addition. A \co{just-in-time compiler}, or
 {JIT}, does this work once. It translates the instructions of the machine to those of the real processor, while the program runs:
 \begin{vdiagram}
                    run_by
@@ -22293,7 +22475,7 @@ An interpreter spends most of its time to understand the instructions: read one,
    by the interpreter
 \end{vdiagram}
 
-The unit of translation is a {block}, a sequence of instructions without a jump in the middle. Most of the code is executed only a few times, and it would be a waste to translate it. So only the places that are reached often are translated.
+The unit of translation is a \co{block}, a sequence of instructions without a jump in the middle. Most of the code is executed only a few times, and it would be a waste to translate it. So only the places that are reached often are translated.
 
 \subsection{The hook in the machine}
 
@@ -22345,8 +22527,10 @@ word of the stack, and avoids most of the accesses to the memory:
    JUMP l        str r3, [...]        written at the end of the block
 \end{vdiagram}
 This technique is called {stack caching}. With this JIT, \uix starts in 2.3 seconds instead of 17 on the machine where it was measured.
+%yoann: cite stack caching
 
 The second one produces JavaScript, for the version of the machine that runs in a web page. It writes the text of a function, and gives it to the browser, which has a very good JIT of its own.
+%yoann: add furl of the web page of u-ix.html
 
 The most delicate problem is the code that changes. \uix compiles and loads modules while it runs, so it writes instructions at places that may have been translated. The first JIT detects each write to an address that has
 been translated. The second one compares the instructions with those that it translated, each time it enters a block. If one forgets this, the machine executes the old code, and the
@@ -22367,8 +22551,10 @@ What does \uix need from its host? The type [<Machine.t>] says it all: a few fun
    tiny-machine   OCaml
    the host
 \end{vdiagram}
+%yoann: I don't understand this diagram
 
 Each level of interpretation multiplies the time by more than ten. Starting \uix there would take hours. So one resumes a saved machine, and the outermost machine can also execute the instructions of the innermost one directly.
+%yoann: mention "acceleration" ? cite?
 
 \subsection{In a web page}
 
@@ -22425,6 +22611,7 @@ the layers bring when they are done well, \book{Kernel} is the next one to read,
 The best way to understand a system is to change it. In \uix, this is easy. Open the source of a module in a pane, modify it, and click on [<Edit.load>]. The exercises at the end of the chapters are a good start. Here are some other suggestions, from the easiest to the most difficult:
 \begin{itemize}
 \item a new command in [[Utils]], for example one that counts the words of all the files;
+%yoann: wcall? what would be a good name for this command? df?
 \item a second voice in the music player;
 \item a game;
 \item a server of web pages, with a thread that listens;
@@ -23682,6 +23869,7 @@ The trace also follows one thread: a call made by another thread meanwhile would
 \label{chap:errors}
 
 In C, a function that fails returns a special value, and each caller must check it. In \uix, all the errors are exceptions, and most of the functions of this book do not mention them. This appendix lists the exceptions, and who catches them.
+%yoann: reference mini-analyzer -exn?
 
 \section{The exceptions}
 
@@ -23743,6 +23931,8 @@ The compiler stops at the first error. Here are some examples:
 %******************************************************************************
 \label{chap:peer}
 %files: machine/peer/
+
+%yoann: where this appendix is referenced before in the text? for networking chapter?
 
 The packets sent by \uix must go somewhere. A program of the host cannot usually put them directly on the network of the host, since it needs special rights for this. So the host contains a second stack, made with the same modules [[Ip]], [[Udp]], and [[Tcp]] as \uix, that
 pretends to be all the other machines:
@@ -24098,8 +24288,10 @@ Chapter~\ref{chap:machine} presented a machine that does not say how a character
 \tix and for the Web have the same role, and are not in this book.
 
 This code is not a part of \uix, and uses the full \ocaml with its library.
+%yoann: can say like MicroMLUnix.ml we saw before (and add ref)
 
 \section{The words}
+%yoann: mysterious title
 
 <<function [[MachineWord.word]]>>=
 (* [word w]: w kept to 31 bits. On a host of 31-bit ints it is w; on
@@ -24242,6 +24434,7 @@ let () =
    | _ -> ());
   exit status
 @
+%yoann: split in more chunks! "aspectize" and distribute to appropriate section
 
 <<constant [[MicroMachineUnix.help]]>>=
 let help : string =
@@ -24277,6 +24470,7 @@ let help : string =
    The exit status is the program's; 2 for an uncaught exception, 3 for a\n\
    fault.\n"
 @
+%yoann: again, {| |} worth it?
 
 <<functions [[MicroMachineUnix]] files>>=
 let read_file (file : string) : string =

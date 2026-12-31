@@ -3,6 +3,8 @@
 
 \section{[[micro/kernel/]]}
 
+%yoann: the order of the section and subsection seems random; maybe it should mimic the order of the book chapters?
+
 \subsection*{[[micro/kernel/Mem.ml]]}
 
 <<micro/kernel/Mem.ml>>=
@@ -212,6 +214,7 @@
 
 let () = init ()
 @
+%yoann: this let() = init() seems worth a chunk and moved to uIX.nw
 
 \section{[[micro/machine/]]}
 

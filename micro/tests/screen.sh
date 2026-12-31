@@ -45,7 +45,8 @@
 # Mandelbrot.ml:54: escape, where most of the time went, is Hot.
 # notebook opens docs/pages/Notebook.md and clicks Notebook.run () in it
 # twice: each cell's answer under it, the second run's replacing the
-# first's, and a calculator, alive, under Calc.element ().
+# first's, and a calculator, alive, under Calc.element (); then the cell
+# 1 + 2 made 1 + 20, and Notebook.check () says it with its place.
 # watch opens two gauges (Watch.view): the heap's use, its curve rising
 # for 20 seconds, and a bool, which is only written.
 # trace opens examples/Fact.ml, traces fact by the right button's

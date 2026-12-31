@@ -12,6 +12,9 @@
  *     `List.map (fun x -> x * x) [1; 2; 3]`
  *     > - : int list = [1; 4; 9]
  *
+ * Notebook.check () runs the cells again, as doctests (Python's,
+ * 1999), and lists those whose answer changed, each a place.
+ *
  * dropped:
  * Against Jupyter: the cells' own definitions (a phrase of u-IX is an
  * expression), the order of the runs, and a kernel of its own.
@@ -71,4 +74,34 @@ let run () : int =
   done;
   !n
 (*e: function [[Notebook.run]] *)
+
+(*s: function [[Notebook.check]] *)
+(* [check ()]: the cells of the current pane's document that have an
+ * answer run again, as doctests: those whose answer is no longer the
+ * same, each its place, the phrase and its new answer; [] when all
+ * are. The document is not changed. *)
+let check () : string list =
+  let p = Edit.edited "Notebook.check" in
+  let t = p.body.text in
+  let rec go (i : int) (line : int) : string list =
+    if i >= Texts.length t then []
+    else
+      let a, z = Texts.line t i in
+      let changed =
+        if is_cell t a z && z < Texts.length t then
+          let b, c = Texts.line t (z + 1) in
+          let old = Texts.sub t b c and phrase = Texts.sub t a z in
+          if String.starts_with "> " old then
+            let now = Command.run phrase in
+            if "> " ^ now = old then []
+            else [ p.name ^ ":" ^ string_of_int line ^ " " ^ phrase
+                   ^ " gives " ^ now ^ ", not "
+                   ^ String.sub old 2 (String.length old - 2) ]
+          else []
+        else []
+      in
+      changed @ go (z + 1) (line + 1)
+  in
+  go 0 1
+(*e: function [[Notebook.check]] *)
 (*e: micro/demos/Notebook.ml *)

@@ -5394,6 +5394,9 @@ module Word = MachineWord
  *     `List.map (fun x -> x * x) [1; 2; 3]`
  *     > - : int list = [1; 4; 9]
  *
+ * Notebook.check () runs the cells again, as doctests (Python's,
+ * 1999), and lists those whose answer changed, each a place.
+ *
  * dropped:
  * Against Jupyter: the cells' own definitions (a phrase of u-IX is an
  * expression), the order of the runs, and a kernel of its own.
@@ -5406,6 +5409,8 @@ module Word = MachineWord
 <<function [[Notebook.answer]]>>
 
 <<function [[Notebook.run]]>>
+
+<<function [[Notebook.check]]>>
 @
 
 %******************************************************************************

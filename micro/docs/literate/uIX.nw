@@ -17484,7 +17484,41 @@ A cell whose value is an element, such as [[Calc.element ()]], gets the element 
 document is saved, Markdown keeps the element as its phrase, and the text answers as text. And since the command [[Notebook.run ()]] is a phrase in the document
 too, the page has its own button.
 
-\pane{notebook}{0 384 682 768}{A notebook, after Notebook.run (): the answers under the cells, and a calculator.}{fig:notebook}
+\pane{notebook}{0 384 682 768}{A notebook, after Notebook.run (): the answers under the cells, and a calculator; then the first cell changed to 1 + 20, which Notebook.check () finds.}{fig:notebook}
+
+The answers that a document keeps are also tests. Python's {doctest} (1999) runs the examples of a function's documentation and checks that they still
+give the answers written under them. [[Notebook.check ()]] does the same for a page: it runs each cell that has an answer again, changes nothing, and
+returns the cells whose answer differs, each with its place, so that the middle button in the Log opens the cell:
+
+<<function [[Notebook.check]]>>=
+(* [check ()]: the cells of the current pane's document that have an
+ * answer run again, as doctests: those whose answer is no longer the
+ * same, each its place, the phrase and its new answer; [] when all
+ * are. The document is not changed. *)
+let check () : string list =
+  let p = Edit.edited "Notebook.check" in
+  let t = p.body.text in
+  let rec go (i : int) (line : int) : string list =
+    if i >= Texts.length t then []
+    else
+      let a, z = Texts.line t i in
+      let changed =
+        if is_cell t a z && z < Texts.length t then
+          let b, c = Texts.line t (z + 1) in
+          let old = Texts.sub t b c and phrase = Texts.sub t a z in
+          if String.starts_with "> " old then
+            let now = Command.run phrase in
+            if "> " ^ now = old then []
+            else [ p.name ^ ":" ^ string_of_int line ^ " " ^ phrase
+                   ^ " gives " ^ now ^ ", not "
+                   ^ String.sub old 2 (String.length old - 2) ]
+          else []
+        else []
+      in
+      changed @ go (z + 1) (line + 1)
+  in
+  go 0 1
+@
 
 \section{What is missing}
 

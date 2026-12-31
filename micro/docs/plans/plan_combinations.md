@@ -10,8 +10,8 @@ few LOC because they could leverage what u-IX already provide", and
 maybe come up with, organized like you did where you group them in
 what can be combined (e.g., doc + office + browser)".
 
-**Status: under way (2026-12-31).** Seven are done (below), Watch (1)
-and Trace (2) among them. The numbers of lines are guesses.
+**Status: under way (2026-12-31).** Eight are done (below), Watch (1),
+Trace (2) and the doctests (5) among them. The numbers of lines are guesses.
 
 ## The idea
 
@@ -86,7 +86,7 @@ the `todo:` of `editor/Ide.ml`'s header, not repeated here.
    module's values with their types (Command.names); a click on one
    opens its definition (Ide.definition, places). The toplevel's
    names, panes, places.
-5. **Doctests** (20 lines, in `demos/Notebook.ml`). A notebook's cells
+5. **Doctests** (done, 25 lines, in `demos/Notebook.ml`). A notebook's cells
    keep the answers of a run; `Notebook.check ()` runs them again and
    says each answer that changed, as a place. Each help page then is a
    test that runs inside u-IX, as pages.sh runs them from the host.

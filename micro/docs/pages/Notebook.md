@@ -1,6 +1,6 @@
 # A notebook
 
-Each line that is only code is a cell. Click `Notebook.run ()` to run them all: each answer comes under its cell, and a second run replaces it.
+Each line that is only code is a cell. Click `Notebook.run ()` to run them all: each answer comes under its cell, and a second run replaces it. `Notebook.check ()` runs them again as tests, and lists in the Log the cells whose answer changed.
 
 `1 + 2`
 

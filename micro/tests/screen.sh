@@ -64,7 +64,7 @@
 # and Fact.fact 3 is only its value; then Calc.apply (Trace.on) as the
 # calculator's keys 7 + 5 = are pressed.
 # search opens examples/Counter.ml, then by the right button's menu:
-# Grep on button, its lines on the disk in the Log as places; Look on
+# Grep on Counter.button, its two lines in the Log as places; Look on
 # count, its next place selected; Look again on that selection.
 # toolbar types two commands at the end of Fact.ml's toolbar, which
 # grows to two lines, runs both from there (a trace, then Fact.fact 3),

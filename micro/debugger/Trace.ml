@@ -164,13 +164,8 @@ let off (name : string) : unit =
 (* [toggle name]: on when name is not traced, else off; whether it is
  * now (the IDE's menu, Desktop.trace). *)
 let toggle (name : string) : bool =
-  if List.exists (fun (t : traced) -> t.name = name) !traced_ then begin
-    off name;
-    false
-  end
-  else begin
-    on name;
-    true
-  end
+  let now = not (List.exists (fun (t : traced) -> t.name = name) !traced_) in
+  if now then on name else off name;
+  now
 (*e: functions [[Trace]] on and off *)
 (*e: micro/debugger/Trace.ml *)

@@ -2897,6 +2897,10 @@ module Word = MachineWord
 
 <<function [[Ide.line_start]]>>
 
+<<function [[Ide.line_of]]>>
+
+<<function [[Ide.places]]>>
+
 <<function [[Ide.flag]]>>
 
 <<function [[Ide.analyse]]>>
@@ -2908,6 +2912,8 @@ module Word = MachineWord
 (*****************************************************************************)
 
 <<function [[Ide.name_at]]>>
+
+<<function [[Ide.defines]]>>
 
 <<function [[Ide.split]]>>
 
@@ -2989,6 +2995,8 @@ module Word = MachineWord
 
 <<function [[Desktop.reference]]>>
 
+<<function [[Desktop.in_selection]]>>
+
 <<function [[Desktop.phrase]]>>
 
 (*****************************************************************************)
@@ -3054,8 +3062,6 @@ module Word = MachineWord
 <<function [[Desktop.inspect]]>>
 
 <<function [[Desktop.trace]]>>
-
-<<function [[Desktop.uses]]>>
 
 <<function [[Desktop.word_at]]>>
 

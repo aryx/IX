@@ -4,9 +4,9 @@ k \nEdit.view "micro/examples/Counter.ml"
 m 700 288 2
 m 700 288 0
 t 10
-m 60 260 4
-m 64 436 4
-m 64 436 0
+m 148 212 4
+m 152 388 4
+m 152 388 0
 t 2
 m 88 360 4
 m 92 520 4

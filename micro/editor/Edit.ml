@@ -195,25 +195,17 @@ let find (t : Texts.t) (word : string) (from : int) : int option =
 (*e: function [[Edit.find]] *)
 
 (*s: function [[Edit.grep]] *)
-(* [grep r word]: each line of each file of the disk where word is, its
- * place first, as grep -n says it: micro/ui/Panes.ml:42  let ... *)
+(* [grep r word]: each line of each file of the disk where word is, as
+ * places (Ide.places). *)
 let grep (r : Cap.read) (word : string) : string list =
-  let has (l : string) : bool =
+  let has _ (l : string) : bool =
     let rec go (i : int) : bool =
       i + String.length word <= String.length l && (at l word i || go (i + 1))
     in
     go 0
   in
-  let rec lines (f : string) (ls : string list) (k : int) : string list =
-    match ls with
-    | l :: rest ->
-        if has l then (f ^ ":" ^ string_of_int k ^ "  " ^ String.trim l)
-                      :: lines f rest (k + 1)
-        else lines f rest (k + 1)
-    | [] -> []
-  in
-  List.fold_right (fun (f : string) acc ->
-      lines f (String.split_on_char '\n' (Files.read r f)) 1 @ acc)
-    (Files.list r) []
+  List.concat
+    (List.map (fun (f : string) -> Ide.places f (Files.read r f) has)
+       (Files.list r))
 (*e: function [[Edit.grep]] *)
 (*e: micro/editor/Edit.ml *)

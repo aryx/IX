@@ -14041,8 +14041,7 @@ menu of the system instead (Section~\ref{sec:desktop-menu}):
         (* the menu acts where the click is, unless it is in the
          * selection *)
         let i = TextView.locate v x y in
-        let a, z = v.sel in
-        if not (a < z && i >= a && i < z) then begin
+        if not (in_selection v i) then begin
           give_keys p v None;
           move_caret v i
         end;
@@ -14107,7 +14106,7 @@ let run_phrase (p : Panes.pane) (v : TextView.t) (at : int) : unit =
     let n = match sel with Some g -> count g | None -> 0 in
     (* the phrase, then what it says as it runs (Trace), then its value *)
     heard ();
-    Texts.insert log (Texts.length log) (s ^ "\n");
+    logged s;
     let result = Command.run s in
     (* what the phrase opened or put in a page takes the keys: a
      * pane, an element *)
@@ -14120,10 +14119,7 @@ let run_phrase (p : Panes.pane) (v : TextView.t) (at : int) : unit =
        | _ -> ());
     heard ();
     print_endline result;
-    Texts.insert log (Texts.length log) ("  " ^ result ^ "\n");
-    match !log_pane_ with
-    | Some l -> TextView.reveal l.body (Texts.length log)
-    | None -> ()
+    logged ("  " ^ result)
   end
 @
 
@@ -14154,7 +14150,15 @@ If the phrase opened a new application, the keys go there. It would be annoying 
 
 \subsection{Which phrase?}
 
-What is the phrase under the mouse? There are four cases, tried in order:
+What is the phrase under the mouse? There are four cases, tried in order. The first one is the selection, when the click is in it, a test that the other
+clicks make too:
+
+<<function [[Desktop.in_selection]]>>=
+(* Whether at is in v's selection, which a click there then acts on. *)
+let in_selection (v : TextView.t) (at : int) : bool =
+  let a, z = v.sel in
+  a < z && at >= a && at < z
+@
 
 <<function [[Desktop.phrase]]>>=
 (* The phrase at: the selection around it; the phrase of a reference,
@@ -14162,8 +14166,7 @@ What is the phrase under the mouse? There are four cases, tried in order:
  * line of prose runs only its code; else what is between the
  * separators. *)
 let phrase (v : TextView.t) (at : int) : string =
-  let a, z = v.sel in
-  if a < z && at >= a && at < z then Texts.sub v.text a z
+  if in_selection v at then Texts.sub v.text (fst v.sel) (snd v.sel)
   else
     match reference v.text at with
     | Some p -> p
@@ -14312,7 +14315,7 @@ let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
          [ ("Type", (fun () -> say (Ide.type_of v at)));
            ("Value", (fun () -> inspect v at));
            ("Definition", (fun () -> go_to v at));
-           ("Uses", (fun () -> uses v at));
+           ("Uses", (fun () -> say_lines "no name there" (Ide.uses v at)));
            ("Trace", (fun () -> trace v at)) ]
      | None -> [])
   @ [ ("Look", (fun () -> look v at)); ("Grep", (fun () -> grep v at)) ]
@@ -14340,6 +14343,10 @@ let say (s : string) : unit =
   heard ();
   print_endline s;
   logged s
+
+(* [say_lines none l]: the lines l said, none when there are none. *)
+let say_lines (none : string) (l : string list) : unit =
+  say (if l = [] then none else String.concat "\n" l)
 @
 
 Nothing is drawn by these actions: when the button is let go, [[menu_moved]] draws all the panes again ([<Panes.repaint()>]), since the menu was over them.
@@ -14353,7 +14360,7 @@ every file of the disk where it is, in the Log, each a place that the middle but
  * when at is in it, else the name there. *)
 let word_at (v : TextView.t) (at : int) : string * int =
   let a, z = v.sel in
-  if a < z && at >= a && at <= z then (Texts.sub v.text a z, z)
+  if in_selection v at then (Texts.sub v.text a z, z)
   else
     let name (i : int) : bool =
       let c = Texts.get v.text i in
@@ -14379,9 +14386,7 @@ let look (v : TextView.t) (at : int) : unit =
  * in the Log as places (Edit.grep), as acme's or Emacs's grep. *)
 let grep (v : TextView.t) (at : int) : unit =
   let w, _ = word_at v at in
-  match if w = "" then [] else Edit.grep caps.read w with
-  | [] -> say (w ^ ": in no file")
-  | l -> say (String.concat "\n" l)
+  say_lines (w ^ ": in no file") (if w = "" then [] else Edit.grep caps.read w)
 @
 
 The searches themselves are in [[Edit]], on texts and on the disk, so that a phrase can call them too. [[find]] goes around the end of the text, as acme's Look
@@ -14408,26 +14413,18 @@ let find (t : Texts.t) (word : string) (from : int) : int option =
 @
 
 <<function [[Edit.grep]]>>=
-(* [grep r word]: each line of each file of the disk where word is, its
- * place first, as grep -n says it: micro/ui/Panes.ml:42  let ... *)
+(* [grep r word]: each line of each file of the disk where word is, as
+ * places (Ide.places). *)
 let grep (r : Cap.read) (word : string) : string list =
-  let has (l : string) : bool =
+  let has _ (l : string) : bool =
     let rec go (i : int) : bool =
       i + String.length word <= String.length l && (at l word i || go (i + 1))
     in
     go 0
   in
-  let rec lines (f : string) (ls : string list) (k : int) : string list =
-    match ls with
-    | l :: rest ->
-        if has l then (f ^ ":" ^ string_of_int k ^ "  " ^ String.trim l)
-                      :: lines f rest (k + 1)
-        else lines f rest (k + 1)
-    | [] -> []
-  in
-  List.fold_right (fun (f : string) acc ->
-      lines f (String.split_on_char '\n' (Files.read r f)) 1 @ acc)
-    (Files.list r) []
+  List.concat
+    (List.map (fun (f : string) -> Ide.places f (Files.read r f) has)
+       (Files.list r))
 @
 
 \section{Starting}
@@ -17263,6 +17260,14 @@ let name_at (v : TextView.t) (i : int)
 For a global, the toplevel already knows its type: it is what it prints for the completion of the shell ([<Command.names()>]). For a parameter or a local, it
 does not, since the type checker forgets the types of the locals once a function is checked. So the IDE says where the name is bound:
 
+<<function [[Ide.defines]]>>=
+(* Whether the note of text defines x, as a name of the role r bound to
+ * itself. *)
+let defines (text : string) (r : char) (x : string)
+    ((b, k, q, at) : int * int * char * int) : bool =
+  q = r && at = b && String.sub text b k = x
+@
+
 <<function [[Ide.split]]>>=
 (* [split w name]: the module and the value of a global name: List.map;
  * a name of w's own module when the module defines it, else Stdlib's,
@@ -17270,10 +17275,8 @@ does not, since the type checker forgets the types of the locals once a function
 let split (w : watched) (name : string) : string * string =
   match String.split_on_char '.' name with
   | [ x ] ->
-      let defines ((b, k, r, at) : int * int * char * int) : bool =
-        r = 'd' && at = b && String.sub w.seen b k = x in
-      ((if List.exists defines w.notes then module_of w.file else "Stdlib"),
-       x)
+      ((if List.exists (defines w.seen 'd' x) w.notes then module_of w.file
+        else "Stdlib"), x)
   | parts ->
       let x = List.nth (List.rev parts) 0 in
       (String.sub name 0 (String.length name - String.length x - 1), x)
@@ -17289,10 +17292,8 @@ let type_of (v : TextView.t) (i : int) : string =
       let name = String.sub w.seen a n in
       match r with
       | 'p' | 'l' ->
-          let line = List.length (String.split_on_char '\n'
-                                    (String.sub w.seen 0 at)) in
           name ^ ": " ^ (if r = 'p' then "a parameter" else "a local")
-          ^ ", bound line " ^ string_of_int line
+          ^ ", bound line " ^ string_of_int (line_of w.seen at)
       | 't' -> name ^ ": a type"
       | _ -> (
           let m, x = split w name in
@@ -17333,9 +17334,7 @@ let definition (r : Cap.read) (v : TextView.t) (i : int)
         let text = if own then w.seen else Files.read r file in
         let notes = if own then w.notes else fst (Command.notes file text) in
         let role = if kind = 't' || kind = 'f' then kind else 'd' in
-        let defines ((b, k, r, at) : int * int * char * int) : bool =
-          r = role && at = b && String.sub text b k = x in
-        match List.filter defines notes with
+        match List.filter (defines text role x) notes with
         | (b, _, _, _) :: _ -> Some ((if own then "" else file), b)
         | [] -> None
 @
@@ -17395,48 +17394,42 @@ is written in the Log as [[grep -n]] writes it, its place first, so that the mid
 needs no window of its own either.
 
 <<function [[Ide.uses]]>>=
-(* [uses v i]: the lines of v's module where the name at i is used,
- * each a place followed by its text, as grep -n says it: the names
- * bound to the same place, or a global by its module and name (its
- * uses are bound to no place). *)
+(* [uses v i]: the lines of v's module where the name at i is used, as
+ * places: the names bound to the same place, or a global by its module
+ * and name (its uses are bound to no place). *)
 let uses (v : TextView.t) (i : int) : string list =
   match name_at v i with
   | None -> []
   | Some (w, (a, n, r, at)) ->
       let global (b : int) (k : int) : string * string =
         split w (String.sub w.seen b k) in
-      let key = global a n in
       let same ((b, k, q, bt) : int * int * char * int) : bool =
         if at >= 0 && r <> 'd' then bt = at
-        else (bt < 0 || q = 'd') && global b k = key in
-      let rec line (b : int) (k : int) (j : int) : int =
-        match (try Some (String.index_from w.seen j '\n')
-               with Not_found -> None) with
-        | Some e when e < b -> line b (k + 1) (e + 1)
-        | _ -> k
-      in
-      (* (a line once, though the name is there twice) *)
-      let rec places (ls : int list) : string list =
-        match ls with
-        | l :: rest when rest <> [] && List.hd rest = l -> places rest
-        | l :: rest ->
-            let a = line_start w.seen l 0 in
-            let z = line_start w.seen 2 a in
-            (w.file ^ ":" ^ string_of_int l ^ "  "
-             ^ String.trim (String.sub w.seen a (z - a)))
-            :: places rest
-        | [] -> []
-      in
-      places (List.map (fun ((b, _, _, _) : int * int * char * int) ->
-                  line b 1 0) (List.filter same w.notes))
+        else (bt < 0 || q = 'd') && global b k = global a n in
+      let lines =
+        List.map (fun ((b, _, _, _) : int * int * char * int) ->
+            line_of w.seen b) (List.filter same w.notes) in
+      places w.file w.seen (fun (k : int) _ -> List.mem k lines)
 @
-<<function [[Desktop.uses]]>>=
-(* [uses v at]: the lines where the name at at in v is used, in the
- * Log, each a place that the middle button opens (Ide.uses). *)
-let uses (v : TextView.t) (at : int) : unit =
-  match Ide.uses v at with
-  | [] -> say "no name there"
-  | l -> say (String.concat "\n" l)
+
+The places are written by one function, from the lines that a test keeps; the menu's Grep, further on, uses it too:
+
+<<function [[Ide.line_of]]>>=
+(* The line (from 1) of s where the offset i is. *)
+let line_of (s : string) (i : int) : int =
+  List.length (String.split_on_char '\n' (String.sub s 0 i))
+@
+<<function [[Ide.places]]>>=
+(* [places file text keep]: the lines of text that keep takes, by their
+ * number and their text, each a place followed by its text, as grep -n
+ * says it: micro/ui/Panes.ml:42  let ... The middle button opens it. *)
+let places (file : string) (text : string) (keep : int -> string -> bool)
+    : string list =
+  String.split_on_char '\n' text
+  |> List.mapi (fun (k : int) (l : string) -> (k + 1, l))
+  |> List.filter (fun ((k, l) : int * string) -> keep k l)
+  |> List.map (fun ((k, l) : int * string) ->
+         file ^ ":" ^ string_of_int k ^ "  " ^ String.trim l)
 @
 
 \section{Places and values}
@@ -17466,8 +17459,7 @@ let run (p : Panes.pane) (v : TextView.t) (at : int) : unit =
 (* The place, a file and a line, of the word at in v, if it is one
  * (Ide.place): micro/ui/Panes.ml:42 in an error of the Log. *)
 let place_at (v : TextView.t) (at : int) : (string * int) option =
-  let a, z = v.sel in
-  if a < z && at >= a && at < z then None
+  if in_selection v at then None
   else
     let stop (i : int) : bool =
       String.contains " \n\t|()\"," (Texts.get v.text i) in
@@ -23549,14 +23541,9 @@ let off (name : string) : unit =
 (* [toggle name]: on when name is not traced, else off; whether it is
  * now (the IDE's menu, Desktop.trace). *)
 let toggle (name : string) : bool =
-  if List.exists (fun (t : traced) -> t.name = name) !traced_ then begin
-    off name;
-    false
-  end
-  else begin
-    on name;
-    true
-  end
+  let now = not (List.exists (fun (t : traced) -> t.name = name) !traced_) in
+  if now then on name else off name;
+  now
 @
 
 <<function [[Trace.broken]]>>=

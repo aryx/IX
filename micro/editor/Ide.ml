@@ -124,6 +124,25 @@ let rec line_start (s : string) (n : int) (i : int) : int =
     | None -> String.length s
 (*e: function [[Ide.line_start]] *)
 
+(*s: function [[Ide.line_of]] *)
+(* The line (from 1) of s where the offset i is. *)
+let line_of (s : string) (i : int) : int =
+  List.length (String.split_on_char '\n' (String.sub s 0 i))
+(*e: function [[Ide.line_of]] *)
+
+(*s: function [[Ide.places]] *)
+(* [places file text keep]: the lines of text that keep takes, by their
+ * number and their text, each a place followed by its text, as grep -n
+ * says it: micro/ui/Panes.ml:42  let ... The middle button opens it. *)
+let places (file : string) (text : string) (keep : int -> string -> bool)
+    : string list =
+  String.split_on_char '\n' text
+  |> List.mapi (fun (k : int) (l : string) -> (k + 1, l))
+  |> List.filter (fun ((k, l) : int * string) -> keep k l)
+  |> List.map (fun ((k, l) : int * string) ->
+         file ^ ":" ^ string_of_int k ^ "  " ^ String.trim l)
+(*e: function [[Ide.places]] *)
+
 (*s: function [[Ide.flag]] *)
 (* [flag w out]: the line of w's error in the Error style, in out, and
  * the error at the end of its pane's toolbar after a bar, the one
@@ -229,6 +248,14 @@ let name_at (v : TextView.t) (i : int)
       | [] -> None)
 (*e: function [[Ide.name_at]] *)
 
+(*s: function [[Ide.defines]] *)
+(* Whether the note of text defines x, as a name of the role r bound to
+ * itself. *)
+let defines (text : string) (r : char) (x : string)
+    ((b, k, q, at) : int * int * char * int) : bool =
+  q = r && at = b && String.sub text b k = x
+(*e: function [[Ide.defines]] *)
+
 (*s: function [[Ide.split]] *)
 (* [split w name]: the module and the value of a global name: List.map;
  * a name of w's own module when the module defines it, else Stdlib's,
@@ -236,10 +263,8 @@ let name_at (v : TextView.t) (i : int)
 let split (w : watched) (name : string) : string * string =
   match String.split_on_char '.' name with
   | [ x ] ->
-      let defines ((b, k, r, at) : int * int * char * int) : bool =
-        r = 'd' && at = b && String.sub w.seen b k = x in
-      ((if List.exists defines w.notes then module_of w.file else "Stdlib"),
-       x)
+      ((if List.exists (defines w.seen 'd' x) w.notes then module_of w.file
+        else "Stdlib"), x)
   | parts ->
       let x = List.nth (List.rev parts) 0 in
       (String.sub name 0 (String.length name - String.length x - 1), x)
@@ -267,10 +292,8 @@ let type_of (v : TextView.t) (i : int) : string =
       let name = String.sub w.seen a n in
       match r with
       | 'p' | 'l' ->
-          let line = List.length (String.split_on_char '\n'
-                                    (String.sub w.seen 0 at)) in
           name ^ ": " ^ (if r = 'p' then "a parameter" else "a local")
-          ^ ", bound line " ^ string_of_int line
+          ^ ", bound line " ^ string_of_int (line_of w.seen at)
       | 't' -> name ^ ": a type"
       | _ -> (
           let m, x = split w name in
@@ -330,47 +353,27 @@ let definition (r : Cap.read) (v : TextView.t) (i : int)
         let text = if own then w.seen else Files.read r file in
         let notes = if own then w.notes else fst (Command.notes file text) in
         let role = if kind = 't' || kind = 'f' then kind else 'd' in
-        let defines ((b, k, r, at) : int * int * char * int) : bool =
-          r = role && at = b && String.sub text b k = x in
-        match List.filter defines notes with
+        match List.filter (defines text role x) notes with
         | (b, _, _, _) :: _ -> Some ((if own then "" else file), b)
         | [] -> None
 (*e: function [[Ide.definition]] *)
 
 (*s: function [[Ide.uses]] *)
-(* [uses v i]: the lines of v's module where the name at i is used,
- * each a place followed by its text, as grep -n says it: the names
- * bound to the same place, or a global by its module and name (its
- * uses are bound to no place). *)
+(* [uses v i]: the lines of v's module where the name at i is used, as
+ * places: the names bound to the same place, or a global by its module
+ * and name (its uses are bound to no place). *)
 let uses (v : TextView.t) (i : int) : string list =
   match name_at v i with
   | None -> []
   | Some (w, (a, n, r, at)) ->
       let global (b : int) (k : int) : string * string =
         split w (String.sub w.seen b k) in
-      let key = global a n in
       let same ((b, k, q, bt) : int * int * char * int) : bool =
         if at >= 0 && r <> 'd' then bt = at
-        else (bt < 0 || q = 'd') && global b k = key in
-      let rec line (b : int) (k : int) (j : int) : int =
-        match (try Some (String.index_from w.seen j '\n')
-               with Not_found -> None) with
-        | Some e when e < b -> line b (k + 1) (e + 1)
-        | _ -> k
-      in
-      (* (a line once, though the name is there twice) *)
-      let rec places (ls : int list) : string list =
-        match ls with
-        | l :: rest when rest <> [] && List.hd rest = l -> places rest
-        | l :: rest ->
-            let a = line_start w.seen l 0 in
-            let z = line_start w.seen 2 a in
-            (w.file ^ ":" ^ string_of_int l ^ "  "
-             ^ String.trim (String.sub w.seen a (z - a)))
-            :: places rest
-        | [] -> []
-      in
-      places (List.map (fun ((b, _, _, _) : int * int * char * int) ->
-                  line b 1 0) (List.filter same w.notes))
+        else (bt < 0 || q = 'd') && global b k = global a n in
+      let lines =
+        List.map (fun ((b, _, _, _) : int * int * char * int) ->
+            line_of w.seen b) (List.filter same w.notes) in
+      places w.file w.seen (fun (k : int) _ -> List.mem k lines)
 (*e: function [[Ide.uses]] *)
 (*e: micro/editor/Ide.ml *)

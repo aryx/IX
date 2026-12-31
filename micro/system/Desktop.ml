@@ -116,14 +116,20 @@ let reference (t : Texts.t) (at : int) : string option =
     find 0
 (*e: function [[Desktop.reference]] *)
 
+(*s: function [[Desktop.in_selection]] *)
+(* Whether at is in v's selection, which a click there then acts on. *)
+let in_selection (v : TextView.t) (at : int) : bool =
+  let a, z = v.sel in
+  a < z && at >= a && at < z
+(*e: function [[Desktop.in_selection]] *)
+
 (*s: function [[Desktop.phrase]] *)
 (* The phrase at: the selection around it; the phrase of a reference,
  * [3]; the code around it, when it is code in a document, so that a
  * line of prose runs only its code; else what is between the
  * separators. *)
 let phrase (v : TextView.t) (at : int) : string =
-  let a, z = v.sel in
-  if a < z && at >= a && at < z then Texts.sub v.text a z
+  if in_selection v at then Texts.sub v.text (fst v.sel) (snd v.sel)
   else
     match reference v.text at with
     | Some p -> p
@@ -295,6 +301,10 @@ let say (s : string) : unit =
   heard ();
   print_endline s;
   logged s
+
+(* [say_lines none l]: the lines l said, none when there are none. *)
+let say_lines (none : string) (l : string list) : unit =
+  say (if l = [] then none else String.concat "\n" l)
 (*e: function [[Desktop.say]] *)
 
 (*s: function [[Desktop.show]] *)
@@ -324,8 +334,7 @@ let show (file : string option) (v : TextView.t) (i : int) : unit =
 (* The place, a file and a line, of the word at in v, if it is one
  * (Ide.place): micro/ui/Panes.ml:42 in an error of the Log. *)
 let place_at (v : TextView.t) (at : int) : (string * int) option =
-  let a, z = v.sel in
-  if a < z && at >= a && at < z then None
+  if in_selection v at then None
   else
     let stop (i : int) : bool =
       String.contains " \n\t|()\"," (Texts.get v.text i) in
@@ -345,7 +354,7 @@ let run_phrase (p : Panes.pane) (v : TextView.t) (at : int) : unit =
     let n = match sel with Some g -> count g | None -> 0 in
     (* the phrase, then what it says as it runs (Trace), then its value *)
     heard ();
-    Texts.insert log (Texts.length log) (s ^ "\n");
+    logged s;
     let result = Command.run s in
     (* what the phrase opened or put in a page takes the keys: a
      * pane, an element *)
@@ -358,10 +367,7 @@ let run_phrase (p : Panes.pane) (v : TextView.t) (at : int) : unit =
        | _ -> ());
     heard ();
     print_endline result;
-    Texts.insert log (Texts.length log) ("  " ^ result ^ "\n");
-    match !log_pane_ with
-    | Some l -> TextView.reveal l.body (Texts.length log)
-    | None -> ()
+    logged ("  " ^ result)
   end
 (*e: function [[Desktop.run_phrase]] *)
 
@@ -522,21 +528,12 @@ let trace (v : TextView.t) (at : int) : unit =
       | None -> say (x ^ ": not a function"))
 (*e: function [[Desktop.trace]] *)
 
-(*s: function [[Desktop.uses]] *)
-(* [uses v at]: the lines where the name at at in v is used, in the
- * Log, each a place that the middle button opens (Ide.uses). *)
-let uses (v : TextView.t) (at : int) : unit =
-  match Ide.uses v at with
-  | [] -> say "no name there"
-  | l -> say (String.concat "\n" l)
-(*e: function [[Desktop.uses]] *)
-
 (*s: function [[Desktop.word_at]] *)
 (* The word to look for at at in v, and where it ends: the selection
  * when at is in it, else the name there. *)
 let word_at (v : TextView.t) (at : int) : string * int =
   let a, z = v.sel in
-  if a < z && at >= a && at <= z then (Texts.sub v.text a z, z)
+  if in_selection v at then (Texts.sub v.text a z, z)
   else
     let name (i : int) : bool =
       let c = Texts.get v.text i in
@@ -562,9 +559,7 @@ let look (v : TextView.t) (at : int) : unit =
  * in the Log as places (Edit.grep), as acme's or Emacs's grep. *)
 let grep (v : TextView.t) (at : int) : unit =
   let w, _ = word_at v at in
-  match if w = "" then [] else Edit.grep caps.read w with
-  | [] -> say (w ^ ": in no file")
-  | l -> say (String.concat "\n" l)
+  say_lines (w ^ ": in no file") (if w = "" then [] else Edit.grep caps.read w)
 (*e: functions [[Desktop]] look and grep *)
 
 (*s: function [[Desktop.edit_menu]] *)
@@ -585,7 +580,7 @@ let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
          [ ("Type", (fun () -> say (Ide.type_of v at)));
            ("Value", (fun () -> inspect v at));
            ("Definition", (fun () -> go_to v at));
-           ("Uses", (fun () -> uses v at));
+           ("Uses", (fun () -> say_lines "no name there" (Ide.uses v at)));
            ("Trace", (fun () -> trace v at)) ]
      | None -> [])
   @ [ ("Look", (fun () -> look v at)); ("Grep", (fun () -> grep v at)) ]
@@ -651,8 +646,7 @@ let clicked (x : int) (y : int) (buttons : int) (before : int) : unit =
           (* the menu acts where the click is, unless it is in the
            * selection *)
           let i = TextView.locate v x y in
-          let a, z = v.sel in
-          if not (a < z && i >= a && i < z) then begin
+          if not (in_selection v i) then begin
             give_keys p v None;
             move_caret v i
           end;

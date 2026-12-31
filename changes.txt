@@ -1,27 +1,43 @@
 # -*- org -*-
 
-* 0.4 (Q4.3 2026) (in progress) (u-IX, a whole system in 10,000 lines, its office and games; u-IX in t-IX in m-IX, on a real Pi 2; capabilities inside the kernels; t-IX tidied, its desktop; the web pages on the network and JITed)
+* 0.5 (Q1.1 2027) (in progress) ()
+
+
+* ------------------------------------------------------------------------------
+
+* 0.4 (Q4.3 2026) (u-IX around 10,000 LOC; uIX.nw, u-IX in t-IX in m-IX, on a real Pi 2; capabilities inside the kernels; t-IX tidied, its desktop; the web pages on the network and JITed)
 
 ** u-ix (new)
-- micro/: u-IX, an Oberon-like whole system in about 10,100 lines,
+- micro/: u-IX, an Oberon-like whole system in about 10,000 lines,
   its applications counted:
-  u-ML and micro-ml (types, .mli checked, compiles itself, its fixpoint
+  u-ML and micro-ml (types, compiles itself, its fixpoint
   in make test), micro-machine (a stack machine, then a classic one:
   words, calls, allocation in micro-ml's code), a copying collector,
   a loader, a disk and files
-- the interface as Oberon's: viewers, the toplevel as the shell,
+- the interface as Oberon's: panes (viewers), the toplevel as the shell,
   phrases run by a middle click, a document model stored as Markdown,
   elements (a calculator in a page), the help's pages, OCaml in
   colours; a Unix-like shell translated to phrases
+- the editor: selection by the left button, the right button's menu
+  (Run, cut, copy, paste, undo, Look, Grep), places (file:line) opened
+  by a click; one set of styles for documents and programs, a dark
+  look; a toolbar that grows a line as its text wraps, as acme's tag
+- an IDE and a debugger in the editor: the compiler's names (Type,
+  Definition, Uses), a module's first error on its line; a sampling
+  profiler's heat; Watch, a phrase's value live; Trace, a function's
+  calls by the machine's breakpoints; a notebook, its cells checked
+  again as doctests
 - applications: Calc, Utils, Vcs (snapshots of the disk), Web, Time,
   Memory (the heap as it fills and is collected);
   Music by a speaker (device 7, Cap.audio, Web Audio in the page)
 - office/: Sheet (formulas, its cells in a file), Paint (pencil,
-  lines by Bresenham, polygons, box, arrow, text), Word, Slides,
-  Chart (a sheet's cells as bars); games/: Snake, Breakout,
+  lines by Bresenham, polygons, frame, arrow, text), Word, Slides,
+  Chart (a sheet's cells as bars); 
+- games/: Snake, Breakout,
   Platformer, Wolfenstein (a ray caster in fixed point), Cave (a text
-  adventure whose commands are phrases); demos/: Life, Mandelbrot;
-  examples/: Hello, Counter, Ball, Echo, a few lines each
+  adventure whose commands are phrases);
+- demos/: Life, Mandelbrot;
+- examples/: Hello, Counter, Ball, Echo, a few lines each
 - the fundamentals (plan_micro_fundamentals.md): Edit.load, a module
   written in a viewer compiled and run; the value restriction; a
   string or an array too long refused; Cap.boot() once, checked at
@@ -35,7 +51,12 @@
 - micro-ml faster: known functions called directly, names in hash
   tables, CMP, small functions inlined (the boot 12.7 s to 4.5 s,
   then 47% fewer instructions); an inlined call's local arguments
-  not copied; the collector's pause halved, a collection 28% cheaper
+  not copied; the collector's pause halved, a collection 28% cheaper;
+  a box filled by the machine in one message (device 10)
+- uIX.nw, u-IX's literate book: all its code explained, a Contents in
+  Brief, exercises and "What is missing" in its chapters; the author's
+  first review answered, the Introduction and the Overview made easier
+  to follow (Oberon as the ancestor, the Alto, the examples' Elm)
 - micro-machine's JIT for arm (make run-window-jit); u-ix.html's JIT,
   u-IX's code translated to JavaScript; the page's screen drawn from
   the machine's memory
@@ -123,7 +144,7 @@
 - mini_vs_tiny_vs_micro.md, what each size adds; u-IX in the READMEs,
   the site, the logo and the diagrams; plan.md, what is next
 - make loc counts the apps and games, apart in all three systems;
-  budgets 250,000, 50,000 and 10,000
+  budgets 200,000, 40,000 and 10,000
 
 * 0.3 (Q4.2 2026) (a desktop, C and Datalog on .NET, mini-analyze's bug analyses, t-IX by its own build files and in 6 minutes, ix analyzed from its builds' manifests)
 

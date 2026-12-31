@@ -276,13 +276,25 @@ let opened (before : Panes.pane option) : bool =
 (*e: function [[Desktop.opened]] *)
 
 (*s: function [[Desktop.say]] *)
-(* [say s]: s at the end of the Log, and on the console. *)
-let say (s : string) : unit =
-  print_endline s;
+(* [logged s]: s at the end of the Log. *)
+let logged (s : string) : unit =
   Texts.insert log (Texts.length log) (s ^ "\n");
   match !log_pane_ with
   | Some l -> TextView.reveal l.body (Texts.length log); touch l
   | None -> ()
+
+(* [heard ()]: the lines the modules said (Command.say), in the Log. *)
+let heard () : unit =
+  let lines = List.rev !Command.said in
+  Command.said := [];
+  List.iter logged lines
+
+(* [say s]: s at the end of the Log, after what was said before it, and
+ * on the console. *)
+let say (s : string) : unit =
+  heard ();
+  print_endline s;
+  logged s
 (*e: function [[Desktop.say]] *)
 
 (*s: function [[Desktop.show]] *)
@@ -331,6 +343,9 @@ let run_phrase (p : Panes.pane) (v : TextView.t) (at : int) : unit =
     let sel = !TextView.selection in
     let count (g : TextView.t) : int = List.length (Texts.elements g.text) in
     let n = match sel with Some g -> count g | None -> 0 in
+    (* the phrase, then what it says as it runs (Trace), then its value *)
+    heard ();
+    Texts.insert log (Texts.length log) (s ^ "\n");
     let result = Command.run s in
     (* what the phrase opened or put in a page takes the keys: a
      * pane, an element *)
@@ -341,8 +356,9 @@ let run_phrase (p : Panes.pane) (v : TextView.t) (at : int) : unit =
            | Some w, Some e -> give_keys w g (Some e)
            | _ -> ())
        | _ -> ());
+    heard ();
     print_endline result;
-    Texts.insert log (Texts.length log) (s ^ "\n  " ^ result ^ "\n");
+    Texts.insert log (Texts.length log) ("  " ^ result ^ "\n");
     match !log_pane_ with
     | Some l -> TextView.reveal l.body (Texts.length log)
     | None -> ()
@@ -689,6 +705,7 @@ and next (before : int) (due : int) : unit =
   let now = Clock.millis caps.clock in
   let late = now >= due in
   if late then ticked ();
+  heard ();
   redraw ();
   let rested = Clock.millis caps.clock + rest in
   loop before (if late then max rested (due + period) else due)

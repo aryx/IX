@@ -1,0 +1,16 @@
+- : unit = ()
+Fact.fact 3
+  Fact.fact 2
+    Fact.fact 1
+      Fact.fact 0
+      Fact.fact = 1
+    Fact.fact = 1
+  Fact.fact = 2
+Fact.fact = 6
+- : int = 6
+- : unit = ()
+- : unit = ()
+Calc.apply 0 None 7
+Calc.apply = 7
+Calc.apply 7 Some '+' 5
+Calc.apply = 12

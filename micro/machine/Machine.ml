@@ -121,6 +121,10 @@ type t = {
   mutable refuge : int;  (* the word that holds a fault's sp *)
   mutable timer : int;  (* the instructions before its trap, 0: off *)
   mutable trapped : int;  (* the pc that the last trap left, a sample *)
+  mutable trapped_sp : int;  (* and its sp *)
+  mutable breaks : int list;  (* the breakpoints, the debugger's (Trace) *)
+  mutable passed : int;  (* a breakpoint to pass once, -1 if none *)
+  mutable came : int;  (* the instruction before the last breakpoint's *)
   (*e: [[Machine.t]] traps *)
 }
 (*e: type [[Machine.t]] *)
@@ -139,7 +143,7 @@ exception Pause
 
 (*s: type [[Machine.cause]] *)
 (* The traps' causes, as the handler is given them. *)
-type cause = Timer | Address | Overflow | Division | Other
+type cause = Timer | Address | Overflow | Division | Other | Break
 
 let number (c : cause) : int =
   match c with
@@ -148,6 +152,7 @@ let number (c : cause) : int =
   | Overflow -> 3
   | Division -> 4
   | Other -> 5
+  | Break -> 6
 (*e: type [[Machine.cause]] *)
 
 (*s: exception [[Machine.Fault]] *)
@@ -275,6 +280,17 @@ let io (m : t) (dev : int) (op : int) (a : int) (b : int) : int =
       m.names <- a;
       0
   | 1, 10 -> m.trapped
+  | 1, 11 ->
+      if not (List.mem a m.breaks) then m.breaks <- a :: m.breaks;
+      0
+  | 1, 12 ->
+      m.breaks <- List.filter (fun b -> b <> a) m.breaks;
+      0
+  | 1, 13 ->
+      m.passed <- a;
+      0
+  | 1, 14 -> m.trapped_sp
+  | 1, 15 -> m.came
   (*e: [[Machine.io()]] cases, table of names *)
   (*s: [[Machine.io()]] cases, disk *)
   | 2, 0 -> sector m a b false
@@ -546,6 +562,7 @@ let execute (m : t) : unit =
  * the closure's place and pc are pushed, then pc is the handler's. *)
 let trap (m : t) (c : cause) (pc : int) : unit =
   m.trapped <- pc;
+  m.trapped_sp <- m.sp;
   push m (number c);
   push m 0;
   push m pc;
@@ -570,7 +587,9 @@ let fault (m : t) (pc : int) (c : cause) (msg : string) : unit =
 (*s: function [[Machine.step]] *)
 (* [step m]: an instruction, then the timer's trap when it was the last
  * before it: the handler may return, and the next instruction then runs
- * as if there had been no trap. With no handler, none comes. *)
+ * as if there had been no trap. With no handler, none comes. Then a
+ * breakpoint's trap, when the next instruction is at one, but the one
+ * the handler said to pass (io 1 13), which it returns to. *)
 let step (m : t) : unit =
   let pc = m.pc in
   (try execute m with
@@ -581,15 +600,24 @@ let step (m : t) : unit =
     m.timer <- m.timer - 1;
     if m.timer = 0 && m.vector <> 0 then
       try trap m Timer m.pc with Fault (c, msg) -> fault m m.pc c msg
+  end;
+  if m.breaks <> [] then begin
+    if pc = m.passed then m.passed <- -1;
+    if m.pc <> m.passed && m.vector <> 0 && List.mem m.pc m.breaks then begin
+      m.came <- pc;
+      try trap m Break m.pc with Fault (c, msg) -> fault m m.pc c msg
+    end
   end
 (*e: function [[Machine.step]] *)
 
 (*s: functions [[Machine]] most and ran *)
 (* For who runs instructions in step's place (a JIT, micro-cpu):
- * [most m k], how many of k it may run, the timer's last left to step;
+ * [most m k], how many of k it may run, the timer's last left to step,
+ * and none while there is a breakpoint, which step alone sees;
  * [ran m n], n were run. *)
 let most (m : t) (k : int) : int =
-  if m.timer > 0 then min k (m.timer - 1) else k
+  if m.breaks <> [] then 0
+  else if m.timer > 0 then min k (m.timer - 1) else k
 let ran (m : t) (n : int) : unit =
   if m.timer > 0 then m.timer <- m.timer - n
 (*e: functions [[Machine]] most and ran *)
@@ -616,7 +644,8 @@ let create (megs : int) (image : string) (trace : bool) : t =
     hear = (fun _ -> ()); millis = (fun () -> 0); due = 0;
     date = (0, 0); event = End; entry = 0; names = 0; width = 1024;
     height = 768; screen = 0; post = mail;
-    floor = limit; vector = 0; refuge = 0; timer = 0; trapped = 0 }
+    floor = limit; vector = 0; refuge = 0; timer = 0; trapped = 0;
+    trapped_sp = 0; breaks = []; passed = -1; came = 0 }
 (*e: function [[Machine.create]] *)
 
 (*s: functions [[Machine]] state and resume *)

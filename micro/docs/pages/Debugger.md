@@ -22,3 +22,10 @@ gets its curve:
 `Watch.view "Usage.used ()"`
 `Watch.view "List.length Files.list"`
 `Edit.view "micro/debugger/Watch.ml"`
+
+# Trace
+Each call of a function, with its arguments, then what it returns, in
+the Log: turn it on, then click `Fact.fact 3` in this line.
+`Trace.on "Fact.fact"`
+`Trace.off "Fact.fact"`
+`Edit.view "micro/debugger/Trace.ml"`

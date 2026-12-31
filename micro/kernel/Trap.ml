@@ -173,6 +173,12 @@ let samples : int array ref = ref (Array.make 0 0)
 let sampled : int ref = ref 0
 (*e: variables [[Trap]] samples *)
 
+(*s: variable [[Trap.broken]] *)
+(* What a breakpoint's trap calls, given its pc and sp (Trace): in a
+ * critical section, so that a breakpoint reached meanwhile is passed. *)
+let broken : (int -> int -> unit) ref = ref (fun (_ : int) (_ : int) -> ())
+(*e: variable [[Trap.broken]] *)
+
 (*s: function [[Trap.renew_]] *)
 let renew_ () : unit =
   give (if !slice = 0 then endless else !slice + 10_000)
@@ -180,14 +186,23 @@ let renew_ () : unit =
 
 (*s: function [[Trap.handler]] *)
 (* The machine's causes are 1 the timer, 2 a bad address, 3 the stack's
- * overflow, 4 a division by zero, 5 any other. Nothing is allocated
- * before the raise: the stack of the code interrupted may hold words that
- * the collector must not see. The timer's trap is the profile's sample,
- * but not in a critical section, where the collector may be moving the
- * array of the samples. *)
+ * overflow, 4 a division by zero, 5 any other, 6 a breakpoint. Nothing
+ * is allocated before the raise: the stack of the code interrupted may
+ * hold words that the collector must not see. The timer's trap is the
+ * profile's sample, but not in a critical section, where the collector
+ * may be moving the array of the samples. A breakpoint is at a
+ * function's entry or at a call's return, where the code stopped may
+ * allocate itself, so broken may. *)
 let handler (cause : 'a) : unit =
   let c = Mem.addr cause in
-  if Mem.held () > 0 then
+  if c = 6 then begin
+    let pc = Mem.trapped () and sp = Mem.trapped_sp () in
+    if Mem.held () = 0 then
+      (try critical (fun () -> !broken pc sp) with _ -> ());
+    Mem.pass pc;
+    Mem.resume ()
+  end
+  else if Mem.held () > 0 then
     if c = 1 then begin
       ignore (timer 10_000);
       Mem.resume ()

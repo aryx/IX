@@ -40,6 +40,33 @@ let create (l : Load.t) (env : Cap.t) : t = { load = l; env; n = 0 }
 (* Values shown *)
 (*****************************************************************************)
 
+(*s: function [[Toplevel.escaped]] *)
+(* [escaped s]: s as OCaml writes it between quotes: a newline, a tab,
+ * a backslash and a double quote each after a backslash, and \ddd for
+ * the other control characters. Not a printer's nicety: an
+ * element's character (Texts.element_char) printed as it is would be
+ * taken for an element by the text it is written in, the Log's. *)
+let escaped (s : string) : string =
+  let b = Buffer.create (String.length s) in
+  let digit (n : int) : unit = Buffer.add_char b (Char.chr (48 + n)) in
+  s |> String.iter (fun c ->
+      let n = Char.code c in
+      if c = '\n' then Buffer.add_string b "\\n"
+      else if c = '\t' then Buffer.add_string b "\\t"
+      else if c = '\\' || c = '"' then begin
+        Buffer.add_char b '\\';
+        Buffer.add_char b c
+      end
+      else if n < 32 || n = 127 then begin
+        Buffer.add_char b '\\';
+        digit (n / 100);
+        digit (n / 10 mod 10);
+        digit (n mod 10)
+      end
+      else Buffer.add_char b c);
+  Buffer.contents b
+(*e: function [[Toplevel.escaped]] *)
+
 (*s: function [[Toplevel.show]] *)
 (* [show l ty v]: the value v of type ty, as OCaml's toplevel prints it,
  * with the types and the records' fields of the modules l loaded. *)
@@ -48,8 +75,8 @@ let rec show (l : Load.t) (ty : Types.ty) (v : 'a) : string =
   match Types.head ts ty with
   | Types.Tcon ("int", []) -> string_of_int (magic_ v)
   | Types.Tcon ("bool", []) -> if magic_ v then "true" else "false"
-  | Types.Tcon ("char", []) -> "'" ^ String.make 1 (magic_ v) ^ "'"
-  | Types.Tcon ("string", []) -> "\"" ^ magic_ v ^ "\""
+  | Types.Tcon ("char", []) -> "'" ^ escaped (String.make 1 (magic_ v)) ^ "'"
+  | Types.Tcon ("string", []) -> "\"" ^ escaped (magic_ v) ^ "\""
   | Types.Tcon ("unit", []) -> "()"
   | Types.Tcon ("->", _) -> "<fun>"
   | Types.Tcon ("list", [ a ]) ->
@@ -205,6 +232,31 @@ let value (t : t) (phrase : string) (ty : string) : 'a =
   if Types.show_type r = ty then v else failwith (phrase ^ ": not a " ^ ty)
 (*e: function [[Toplevel.value]] *)
 
+(*s: function [[Toplevel.trace]] *)
+(* [trace t name]: for the debugger (Trace), the toplevel function
+ * name's code, where a known call goes (Expr.known), the arguments it
+ * takes there, and a printer of argument i's value, or of the result's
+ * when i is their number, by their types. Not_found if name is not such
+ * a function. *)
+let trace (t : t) (name : string) : int * int * (int -> 'a -> string) =
+  let st = t.load.code and ts = t.load.types in
+  match Hashtbl.find st.values name with
+  | Emit.Gslot (_, Some (code, n)) ->
+      let rec after (ty : Types.ty) (i : int) : Types.ty =
+        match Types.head ts ty with
+        | Types.Tcon ("->", [ _; r ]) when i > 0 -> after r (i - 1)
+        | u -> u
+      in
+      let ty = List.assoc name (Types.values ts) in
+      let typed (i : int) : Types.ty =
+        match after ty i with
+        | Types.Tcon ("->", [ a; _ ]) when i < n -> a
+        | u -> u
+      in
+      (Compile.address st code, n, (fun i v -> show t.load (typed i) v))
+  | _ -> raise Not_found
+(*e: function [[Toplevel.trace]] *)
+
 (*s: function [[Toplevel.load]] *)
 (* [load t file text]: the module of file loaded from its text, in place of
  * the one of that name if there is one (Load.again). Its name, and "" or
@@ -261,16 +313,17 @@ let notes (t : t) (file : string) (text : string)
 (*****************************************************************************)
 
 (*s: function [[Toplevel.serve]] *)
-(* [serve t]: eval t, value t, answer t, names t, load t and notes t at
- * the kernel's entry, for Command. *)
+(* [serve t]: eval t, value t, answer t, names t, load t, notes t and
+ * trace t at the kernel's entry, for Command. *)
 let serve (t : t) : unit =
   let a = Heap.code 4 in
   let f
       : (string -> string) * (string -> string -> 'a) * (string -> string)
         * (string -> (string * string) list)
         * (string -> string -> string * string)
-        * (string -> string -> (int * int * char * int) list * string) =
-    (eval t, value t, answer t, names t, load t, notes t)
+        * (string -> string -> (int * int * char * int) list * string)
+        * (string -> int * int * (int -> 'a -> string)) =
+    (eval t, value t, answer t, names t, load t, notes t, trace t)
   in
   Mem.poke a (Mem.addr f);
   Heap.add_roots a (a + 4);

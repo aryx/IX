@@ -1606,6 +1606,8 @@ module Word = MachineWord
 
 <<variables [[Trap]] samples>>
 
+<<variable [[Trap.broken]]>>
+
 <<function [[Trap.renew_]]>>
 
 <<function [[Trap.handler]]>>
@@ -1807,6 +1809,8 @@ module Word = MachineWord
 (* Values shown *)
 (*****************************************************************************)
 
+<<function [[Toplevel.escaped]]>>
+
 <<function [[Toplevel.show]]>>
 
 (*****************************************************************************)
@@ -1834,6 +1838,8 @@ module Word = MachineWord
 <<function [[Toplevel.names]]>>
 
 <<function [[Toplevel.value]]>>
+
+<<function [[Toplevel.trace]]>>
 
 <<function [[Toplevel.load]]>>
 
@@ -1865,6 +1871,8 @@ module Word = MachineWord
 (* The kernel's entry *)
 (*****************************************************************************)
 
+<<functions [[Command]] said>>
+
 <<function [[Command.toplevel]]>>
 
 (*****************************************************************************)
@@ -1884,6 +1892,8 @@ module Word = MachineWord
 <<function [[Command.load]]>>
 
 <<function [[Command.notes]]>>
+
+<<function [[Command.trace]]>>
 @
 
 \subsection*{[[micro/compiler/Sources.ml]]}
@@ -3876,6 +3886,65 @@ module Word = MachineWord
 <<functions [[Watch]] element and view>>
 @
 
+\subsection*{[[micro/debugger/Trace.ml]]}
+
+<<micro/debugger/Trace.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The calls of a function, as they happen: Trace.on "M.f" says in the
+ * Log each call of f with its arguments, and what it returns, by their
+ * types, an inner call indented; Trace.off "M.f" stops. Lisp's and
+ * Smalltalk's trace, of any function of the modules loaded.
+ *
+ *     Trace.on "Calc.press"
+ *     Calc.view                   (keys pressed in the calculator)
+ *     Calc.press <abstr> '7'
+ *     Calc.press = ()
+ *
+ * A call of a known function goes to its code, not through its global,
+ * so the function cannot be wrapped: the machine stops at a breakpoint
+ * there (machine.md), and Trap calls broken. At the function's entry,
+ * the arguments are on the stack, above the return address; a second
+ * breakpoint, at that address, sees the result on top of the stack
+ * when the call returns.
+ *
+ *     sp + 8 + 4 i   argument i          at the entry
+ *     sp + 4         the closure
+ *     sp             the return address: a breakpoint, until it returns
+ *
+ * A tail call takes its caller's place, and returns for it, so a tail
+ * recursion is said flat, its result once. A call left by an exception
+ * never comes back: it is said as raised when another call is made at
+ * its place on the stack or above it, or returns above it, and is taken
+ * out without a word when a tail call takes its place.
+ *
+ * dropped:
+ * t-IX has no such program, its programs being processes that a
+ * debugger would reach through the kernel.
+ *)
+
+<<types [[Trace]]>>
+
+<<function [[Trace.after]]>>
+
+<<variables [[Trace]]>>
+
+<<function [[Trace.say]]>>
+
+<<function [[Trace.release]]>>
+
+<<function [[Trace.forget]]>>
+
+<<function [[Trace.entered]]>>
+
+<<function [[Trace.returned]]>>
+
+<<function [[Trace.broken]]>>
+
+<<functions [[Trace]] on and off>>
+@
+
 \section{[[micro/apps/]]}
 %******************************************************************************
 
@@ -5425,6 +5494,23 @@ module Word = MachineWord
 @
 
 %******************************************************************************
+\subsection*{[[micro/examples/Fact.ml]]}
+
+<<micro/examples/Fact.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The factorial, a recursion to follow with the debugger's trace: each
+ * call is said in the Log with its argument, inside its caller's, then
+ * what it returns.
+ *
+ *     Trace.on "Fact.fact"
+ *     Fact.fact 3
+ *)
+
+<<function [[Fact.fact]]>>
+@
+
 \section{[[micro/compiler/hosts/unix/]]}
 %******************************************************************************
 

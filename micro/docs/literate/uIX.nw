@@ -1140,9 +1140,9 @@ office & \ref{chap:office} & [[office/]] [[Sheet]] [[Chart]] [[Paint]] [[Word]] 
 games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wolfenstein]] [[WolfensteinArt]] [[Cave]] & 1737 \\
 a demo & \ref{chap:games} & [[demos/]] [[Mandelbrot]] & 123 \\
 \midrule
-debugging, profiling & \ref{chap:profiling} & [[debugger/]] [[Usage]] [[Profile]] [[Memory]] [[Watch]] & 282 \\
+debugging, profiling & \ref{chap:profiling} & [[debugger/]] [[Usage]] [[Profile]] [[Memory]] [[Watch]] [[Trace]] & 355 \\
 \otoprule
-Total & & & 12482 \\
+Total & & & 12555 \\
 \bottomrule
 \end{tabular}
 }
@@ -2181,6 +2181,7 @@ It needs five numbers and a message has only three, so two of them contain two n
 @
 
 \section{The traps}
+\label{sec:machine-traps}
 
 What happens when an instruction cannot be done, for example because its address is outside
 the memory? And how can a program that loops forever be stopped, if
@@ -2193,7 +2194,7 @@ timer, and the others from an instruction that failed, a {fault}:
 
 <<type [[Machine.cause]]>>=
 (* The traps' causes, as the handler is given them. *)
-type cause = Timer | Address | Overflow | Division | Other
+type cause = Timer | Address | Overflow | Division | Other | Break
 
 let number (c : cause) : int =
   match c with
@@ -2202,6 +2203,7 @@ let number (c : cause) : int =
   | Overflow -> 3
   | Division -> 4
   | Other -> 5
+  | Break -> 6
 @
 
 <<exception [[Machine.Fault]]>>=
@@ -2219,6 +2221,10 @@ mutable vector : int;  (* the handler's code, 0 if none *)
 mutable refuge : int;  (* the word that holds a fault's sp *)
 mutable timer : int;  (* the instructions before its trap, 0: off *)
 mutable trapped : int;  (* the pc that the last trap left, a sample *)
+mutable trapped_sp : int;  (* and its sp *)
+mutable breaks : int list;  (* the breakpoints, the debugger's (Trace) *)
+mutable passed : int;  (* a breakpoint to pass once, -1 if none *)
+mutable came : int;  (* the instruction before the last breakpoint's *)
 @
 
 The kernel sets these fields with the device 1, and the timer with the device 6:
@@ -2251,6 +2257,7 @@ and jumps to the handler. So the handler can be an ordinary function of u-ML:
  * the closure's place and pc are pushed, then pc is the handler's. *)
 let trap (m : t) (c : cause) (pc : int) : unit =
   m.trapped <- pc;
+  m.trapped_sp <- m.sp;
   push m (number c);
   push m 0;
   push m pc;
@@ -2285,7 +2292,9 @@ instructions, and the program does not see anything if the handler returns:
 <<function [[Machine.step]]>>=
 (* [step m]: an instruction, then the timer's trap when it was the last
  * before it: the handler may return, and the next instruction then runs
- * as if there had been no trap. With no handler, none comes. *)
+ * as if there had been no trap. With no handler, none comes. Then a
+ * breakpoint's trap, when the next instruction is at one, but the one
+ * the handler said to pass (io 1 13), which it returns to. *)
 let step (m : t) : unit =
   let pc = m.pc in
   (try execute m with
@@ -2296,8 +2305,20 @@ let step (m : t) : unit =
     m.timer <- m.timer - 1;
     if m.timer = 0 && m.vector <> 0 then
       try trap m Timer m.pc with Fault (c, msg) -> fault m m.pc c msg
+  end;
+  if m.breaks <> [] then begin
+    if pc = m.passed then m.passed <- -1;
+    if m.pc <> m.passed && m.vector <> 0 && List.mem m.pc m.breaks then begin
+      m.came <- pc;
+      try trap m Break m.pc with Fault (c, msg) -> fault m m.pc c msg
+    end
   end
 @
+
+After the timer comes the breakpoint, the debugger's (Section~\ref{sec:trace}). The kernel gives the machine a list of addresses, and the trap comes when the next
+instruction is at one of them. The handler returns to this instruction, so it must say first to pass it once, or the same trap would come again. The machine also
+keeps the instruction that brought it there, which says whether a function was called, or reached by a tail call's jump. While there is a breakpoint, a JIT runs nothing
+([<Machine.most()>]): it would run past the addresses without looking at them.
 
 A real timer counts time. Counting instructions has a great
 advantage for an emulator: with the same input, a program always does exactly the same thing,
@@ -2342,7 +2363,8 @@ let create (megs : int) (image : string) (trace : bool) : t =
     hear = (fun _ -> ()); millis = (fun () -> 0); due = 0;
     date = (0, 0); event = End; entry = 0; names = 0; width = 1024;
     height = 768; screen = 0; post = mail;
-    floor = limit; vector = 0; refuge = 0; timer = 0; trapped = 0 }
+    floor = limit; vector = 0; refuge = 0; timer = 0; trapped = 0;
+    trapped_sp = 0; breaks = []; passed = -1; came = 0 }
 @
 
 The functions of the host do nothing at first. Each host replaces those it can
@@ -8413,8 +8435,8 @@ in the list of the drivers. There are seven rules of this kind. One of them veri
 that asks for a capability and does not use it. A type that asks for too much is a type
 that says nothing.
 
-The rule about [[Mem]] lists the modules that may use it: the kernel's, and two of the debugger's, which read the heap and the names of the functions
-(Appendix~\ref{chap:profiling}). They give sizes, kinds and names, never an address or a value, so they ask for no capability.
+The rule about [[Mem]] lists the modules that may use it: the kernel's, and three of the debugger's, which read the heap, the names of the functions, and the stack of a function traced
+(Appendix~\ref{chap:profiling}). They give sizes, kinds, names and values printed, never an address, so they ask for no capability.
 
 \section{What is missing}
 
@@ -9634,14 +9656,23 @@ And here is the function called by the machine:
 
 <<function [[Trap.handler]]>>=
 (* The machine's causes are 1 the timer, 2 a bad address, 3 the stack's
- * overflow, 4 a division by zero, 5 any other. Nothing is allocated
- * before the raise: the stack of the code interrupted may hold words that
- * the collector must not see. The timer's trap is the profile's sample,
- * but not in a critical section, where the collector may be moving the
- * array of the samples. *)
+ * overflow, 4 a division by zero, 5 any other, 6 a breakpoint. Nothing
+ * is allocated before the raise: the stack of the code interrupted may
+ * hold words that the collector must not see. The timer's trap is the
+ * profile's sample, but not in a critical section, where the collector
+ * may be moving the array of the samples. A breakpoint is at a
+ * function's entry or at a call's return, where the code stopped may
+ * allocate itself, so broken may. *)
 let handler (cause : 'a) : unit =
   let c = Mem.addr cause in
-  if Mem.held () > 0 then
+  if c = 6 then begin
+    let pc = Mem.trapped () and sp = Mem.trapped_sp () in
+    if Mem.held () = 0 then
+      (try critical (fun () -> !broken pc sp) with _ -> ());
+    Mem.pass pc;
+    Mem.resume ()
+  end
+  else if Mem.held () > 0 then
     if c = 1 then begin
       ignore (timer 10_000);
       Mem.resume ()
@@ -10703,8 +10734,8 @@ let rec show (l : Load.t) (ty : Types.ty) (v : 'a) : string =
   match Types.head ts ty with
   | Types.Tcon ("int", []) -> string_of_int (magic_ v)
   | Types.Tcon ("bool", []) -> if magic_ v then "true" else "false"
-  | Types.Tcon ("char", []) -> "'" ^ String.make 1 (magic_ v) ^ "'"
-  | Types.Tcon ("string", []) -> "\"" ^ magic_ v ^ "\""
+  | Types.Tcon ("char", []) -> "'" ^ escaped (String.make 1 (magic_ v)) ^ "'"
+  | Types.Tcon ("string", []) -> "\"" ^ escaped (magic_ v) ^ "\""
   | Types.Tcon ("unit", []) -> "()"
   | Types.Tcon ("->", _) -> "<fun>"
   | Types.Tcon ("list", [ a ]) ->
@@ -10750,6 +10781,37 @@ The function follows the type and the value at the same time. The word [[magic_]
 reads a field of any block. They are safe here only because the typechecker computed [[ty]] for this value.
 
 A record is printed with its fields, which the type checker knows by name and the code generator by index ([[Emit.finfo]]): the IDE shows the values of globals this way (Section~\ref{sec:places}). A record inside a record is printed as [[{ ... }]], so that a pane does not print the whole text it shows. A function is printed as [[<fun>]], and the values of the variants as [[<abstr>]]. It would be possible to print the constructors, since the compiler knows their names, but there was no need for it.
+
+A string and a character are printed between quotes, with the escapes of \ocaml. This is not only for the looks. The printed value goes in the Log, which is a text, and a text
+marks its elements with a character of its own (Section~\ref{sec:elements}): a string that contains this character, printed as it is, would put in the Log an element
+that does not exist. The trace of Section~\ref{sec:trace} found the bug, by printing the strings that the desktop searches for this character:
+
+<<function [[Toplevel.escaped]]>>=
+(* [escaped s]: s as OCaml writes it between quotes: a newline, a tab,
+ * a backslash and a double quote each after a backslash, and \ddd for
+ * the other control characters. Not a printer's nicety: an
+ * element's character (Texts.element_char) printed as it is would be
+ * taken for an element by the text it is written in, the Log's. *)
+let escaped (s : string) : string =
+  let b = Buffer.create (String.length s) in
+  let digit (n : int) : unit = Buffer.add_char b (Char.chr (48 + n)) in
+  s |> String.iter (fun c ->
+      let n = Char.code c in
+      if c = '\n' then Buffer.add_string b "\\n"
+      else if c = '\t' then Buffer.add_string b "\\t"
+      else if c = '\\' || c = '"' then begin
+        Buffer.add_char b '\\';
+        Buffer.add_char b c
+      end
+      else if n < 32 || n = 127 then begin
+        Buffer.add_char b '\\';
+        digit (n / 100);
+        digit (n / 10 mod 10);
+        digit (n mod 10)
+      end
+      else Buffer.add_char b c);
+  Buffer.contents b
+@
 
 \section{Errors}
 
@@ -10884,16 +10946,17 @@ in a place known by both sides is enough:
 \end{vdiagram}
 
 <<function [[Toplevel.serve]]>>=
-(* [serve t]: eval t, value t, answer t, names t, load t and notes t at
- * the kernel's entry, for Command. *)
+(* [serve t]: eval t, value t, answer t, names t, load t, notes t and
+ * trace t at the kernel's entry, for Command. *)
 let serve (t : t) : unit =
   let a = Heap.code 4 in
   let f
       : (string -> string) * (string -> string -> 'a) * (string -> string)
         * (string -> (string * string) list)
         * (string -> string -> string * string)
-        * (string -> string -> (int * int * char * int) list * string) =
-    (eval t, value t, answer t, names t, load t, notes t)
+        * (string -> string -> (int * int * char * int) list * string)
+        * (string -> int * int * (int -> 'a -> string)) =
+    (eval t, value t, answer t, names t, load t, notes t, trace t)
   in
   Mem.poke a (Mem.addr f);
   Heap.add_roots a (a + 4);
@@ -10912,13 +10975,14 @@ Why is there a word between the machine and the tuple? The tuple is in the heap,
 the collector corrects it at each collection. The address of the word itself never changes.
 
 <<function [[Command.toplevel]]>>=
-(* The toplevel's six functions: run, value, answer, names, load and
- * notes, in that order (Toplevel.serve). *)
+(* The toplevel's seven functions: run, value, answer, names, load,
+ * notes and trace, in that order (Toplevel.serve). *)
 let toplevel ()
     : (string -> string) * (string -> string -> 'a) * (string -> string)
       * (string -> (string * string) list)
       * (string -> string -> string * string)
-      * (string -> string -> (int * int * char * int) list * string) =
+      * (string -> string -> (int * int * char * int) list * string)
+      * (string -> int * int * (int -> 'a -> string)) =
   let a = Mem.entry () in
   if a = 0 then failwith "Command: no toplevel";
   Mem.obj (Mem.peek a)
@@ -10936,7 +11000,7 @@ The other functions of [[Command]] use this tuple, and add the limit of time of 
  * does: "- : int = 3"; or what went wrong. Failure when there is no
  * toplevel. *)
 let run (phrase : string) : string =
-  let f, _, _, _, _, _ = toplevel () in
+  let f, _, _, _, _, _, _ = toplevel () in
   Trap.limited (fun () -> f phrase)
 @
 
@@ -10946,14 +11010,14 @@ let run (phrase : string) : string =
  * the phrase is wrong. As Mem.obj, the caller says the type it wants:
  * ty is checked, the result's type is the caller's word. *)
 let value (phrase : string) (ty : string) : 'a =
-  let _, f, _, _, _, _ = toplevel () in
+  let _, f, _, _, _, _, _ = toplevel () in
   Trap.limited (fun () -> f phrase ty)
 @
 
 <<function [[Command.answer]]>>=
 (* [answer phrase]: run, the value as a shell prints it (Toplevel.answer). *)
 let answer (phrase : string) : string =
-  let _, _, f, _, _, _ = toplevel () in
+  let _, _, f, _, _, _, _ = toplevel () in
   Trap.limited (fun () -> f phrase)
 @
 
@@ -10961,7 +11025,7 @@ let answer (phrase : string) : string =
 (* [names prefix]: the values loaded whose name starts with prefix, with
  * their types (Toplevel.names). *)
 let names (prefix : string) : (string * string) list =
-  let _, _, _, f, _, _ = toplevel () in
+  let _, _, _, f, _, _, _ = toplevel () in
   f prefix
 @
 
@@ -10979,7 +11043,7 @@ let typed (l : (string * string) list) : string list =
 let load (file : string) (text : string) : string list =
   if not (String.ends_with ".ml" file) then
     failwith (file ^ ": its name does not end in .ml");
-  let _, _, _, _, f, _ = toplevel () in
+  let _, _, _, _, f, _, _ = toplevel () in
   let m, error = Trap.limited (fun () -> f file text) in
   if error <> "" then failwith error;
   typed (names (m ^ "."))
@@ -11719,6 +11783,7 @@ In Figure~\ref{fig:element}, a snake was inserted in the page of the help, at th
 \pane{doc}{0 0 682 384}{A page of the help, with a game in the place of a character. The styles are a heading, plain text, and code.}{fig:element}
 
 \section{The document model: [[Texts]]}
+\label{sec:elements}
 
 <<type [[Texts.style]]>>=
 (* Oberon's looks (Texts.ChangeLooks): there a font, a colour and an
@@ -13637,6 +13702,7 @@ and next (before : int) (due : int) : unit =
   let now = Clock.millis caps.clock in
   let late = now >= due in
   if late then ticked ();
+  heard ();
   redraw ();
   let rested = Clock.millis caps.clock + rest in
   loop before (if late then max rested (due + period) else due)
@@ -14002,6 +14068,9 @@ let run_phrase (p : Panes.pane) (v : TextView.t) (at : int) : unit =
     let sel = !TextView.selection in
     let count (g : TextView.t) : int = List.length (Texts.elements g.text) in
     let n = match sel with Some g -> count g | None -> 0 in
+    (* the phrase, then what it says as it runs (Trace), then its value *)
+    heard ();
+    Texts.insert log (Texts.length log) (s ^ "\n");
     let result = Command.run s in
     (* what the phrase opened or put in a page takes the keys: a
      * pane, an element *)
@@ -14012,8 +14081,9 @@ let run_phrase (p : Panes.pane) (v : TextView.t) (at : int) : unit =
            | Some w, Some e -> give_keys w g (Some e)
            | _ -> ())
        | _ -> ());
+    heard ();
     print_endline result;
-    Texts.insert log (Texts.length log) (s ^ "\n  " ^ result ^ "\n");
+    Texts.insert log (Texts.length log) ("  " ^ result ^ "\n");
     match !log_pane_ with
     | Some l -> TextView.reveal l.body (Texts.length log)
     | None -> ()
@@ -14209,13 +14279,25 @@ let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
 The items Type, Value and Definition are those of the IDE (Chapter~\ref{chap:ide}). The type and the value are written at the end of the Log, as the value of a phrase is:
 
 <<function [[Desktop.say]]>>=
-(* [say s]: s at the end of the Log, and on the console. *)
-let say (s : string) : unit =
-  print_endline s;
+(* [logged s]: s at the end of the Log. *)
+let logged (s : string) : unit =
   Texts.insert log (Texts.length log) (s ^ "\n");
   match !log_pane_ with
   | Some l -> TextView.reveal l.body (Texts.length log); touch l
   | None -> ()
+
+(* [heard ()]: the lines the modules said (Command.say), in the Log. *)
+let heard () : unit =
+  let lines = List.rev !Command.said in
+  Command.said := [];
+  List.iter logged lines
+
+(* [say s]: s at the end of the Log, after what was said before it, and
+ * on the console. *)
+let say (s : string) : unit =
+  heard ();
+  print_endline s;
+  logged s
 @
 
 Nothing is drawn by these actions: when the button is let go, [[menu_moved]] draws all the panes again ([<Panes.repaint()>]), since the menu was over them.
@@ -16854,7 +16936,7 @@ let notes (t : t) (file : string) (text : string)
  * error (Toplevel.notes). *)
 let notes (file : string) (text : string)
     : (int * int * char * int) list * string =
-  let _, _, _, _, _, f = toplevel () in
+  let _, _, _, _, _, f, _ = toplevel () in
   Trap.limited (fun () -> f file text)
 @
 
@@ -21941,10 +22023,12 @@ let run_by (m : t) (native : t -> unit) : int =
 
 <<functions [[Machine]] most and ran>>=
 (* For who runs instructions in step's place (a JIT, micro-cpu):
- * [most m k], how many of k it may run, the timer's last left to step;
+ * [most m k], how many of k it may run, the timer's last left to step,
+ * and none while there is a breakpoint, which step alone sees;
  * [ran m n], n were run. *)
 let most (m : t) (k : int) : int =
-  if m.timer > 0 then min k (m.timer - 1) else k
+  if m.breaks <> [] then 0
+  else if m.timer > 0 then min k (m.timer - 1) else k
 let ran (m : t) (n : int) : unit =
   if m.timer > 0 then m.timer <- m.timer - n
 @
@@ -22111,14 +22195,14 @@ Here is the beginning of a session for the screen, which presses the keys of the
 %******************************************************************************
 \label{chap:profiling}
 \label{chap:debugging}
-%files: debugger/Usage.ml Profile.ml Memory.ml Watch.ml
+%files: debugger/Usage.ml Profile.ml Memory.ml Watch.ml Trace.ml
 
 To find what a program does wrong, or to make it faster, one must look at it while it runs. This appendix starts with what one uses instead of a debugger's
 breakpoints: the toplevel, and the options of the machine. Then, to make a program faster, one must know where the time goes, and it is almost never where one thinks. The rest of the appendix answers two questions: which functions execute the instructions, and what is in the
 memory. The first answer comes from the machine, which looks at the system from the outside. The second one comes from an application, which looks from the inside.
 
 The tools that look from the inside are in [[micro/debugger/]], as \mix has its debuggers and its profilers in directories of their own: the profiler, the view of the
-heap, and a gauge of any value. Two of them read the machine's memory, which only the kernel may do otherwise (Section~\ref{sec:analyze-rules}). A debugger is the
+heap, a gauge of any value, and a trace of a function's calls. Three of them read the machine's memory, which only the kernel may do otherwise (Section~\ref{sec:analyze-rules}). A debugger is the
 exception in every system: in \unix, only it may read another process's memory, through [[ptrace]] or [[/proc]]. So the rules of \uix name its modules beside the
 kernel's.
 
@@ -22331,6 +22415,19 @@ let set_names (a : int) : unit = ignore (io_ 1 9 a 0)
 
 (* The pc that the last trap left, where the code it stopped was. *)
 let trapped () : int = io_ 1 10 0 0
+(* And its sp, the top of the stack the code it stopped had. *)
+let trapped_sp () : int = io_ 1 14 0 0
+
+(* The machine's breakpoints (machine.md): [break a] adds one at a,
+ * [unbreak a] removes it, [pass a] has the next trap's return pass the
+ * one at a once. *)
+let break (a : int) : unit = ignore (io_ 1 11 a 0)
+let unbreak (a : int) : unit = ignore (io_ 1 12 a 0)
+let pass (a : int) : unit = ignore (io_ 1 13 a 0)
+
+(* The instruction run just before the last breakpoint's trap: the CALL
+ * before its return address, or a tail call's jump. *)
+let came () : int = io_ 1 15 0 0
 @
 
 <<[[Machine.t]] profiling field>>=
@@ -22343,6 +22440,17 @@ mutable names : int;  (* the loader's table of names, for a profile *)
     m.names <- a;
     0
 | 1, 10 -> m.trapped
+| 1, 11 ->
+    if not (List.mem a m.breaks) then m.breaks <- a :: m.breaks;
+    0
+| 1, 12 ->
+    m.breaks <- List.filter (fun b -> b <> a) m.breaks;
+    0
+| 1, 13 ->
+    m.passed <- a;
+    0
+| 1, 14 -> m.trapped_sp
+| 1, 15 -> m.came
 @
 
 This is all that the machine and the kernel do for the profiler. If you remove these chunks, \uix still works.
@@ -23039,15 +23147,240 @@ let update (t : t) (e : UI.event) : bool =
 
 The gauge is an element, so it can also be put in a page, as a calculator is, with [[Edit.insert "Watch.element \"Usage.used ()\""]], next to the text that explains the value.
 
+\section{Tracing the calls}
+\label{sec:trace}
+
+The trace of Lisp and Smalltalk says each call of a function, with its arguments, and what it returns. [[Trace.on "Fact.fact"]] does the same for any function of the
+modules loaded, and [[Fact.fact 3]] then writes in the Log (Figure~\ref{fig:trace}):
+\begin{vdiagram}
+  Fact.fact 3
+    Fact.fact 2
+      Fact.fact 1
+        Fact.fact 0
+        Fact.fact = 1
+      Fact.fact = 1
+    Fact.fact = 2
+  Fact.fact = 6
+\end{vdiagram}
+
+The function is a small example, written for this:
+
+<<function [[Fact.fact]]>>=
+let rec fact (n : int) : int = if n = 0 then 1 else n * fact (n - 1)
+@
+
+\pane{trace}{682 0 1024 384}{The Log, after a trace of Fact.fact 3, then of Calc.apply while the keys 7, +, 5 and = are pressed.}{fig:trace}
+
+The obvious way to trace a function is to replace it, in its global, by a function that prints its arguments, calls it, and prints its result. This does not work
+in \uix: when the compiler knows the function called, which is the usual case, the call goes directly to its code (Section~\ref{sec:known-calls}), and nobody reads
+the global. So the trace stops the machine at the code itself, with a breakpoint (Section~\ref{sec:machine-traps}). At this moment the function has not started: its
+arguments are on the stack, above the return address, as its caller pushed them (Section~\ref{sec:machine-calls}).
+\begin{vdiagram}
+    sp + 8 + 4 i   argument i
+    sp + 4         the closure
+    sp             the return address: a second breakpoint, until the call returns
+\end{vdiagram}
+
+A second breakpoint, at the return address, sees the result on the top of the stack when the call returns. The handler of a breakpoint is not the timer's, which must
+allocate nothing (Section~\ref{sec:sampling}): at a function's entry, or just after it returns, the code stopped is between two calls, where the collector may run anyway.
+So the handler can print, by the types of the toplevel:
+
+<<variable [[Trap.broken]]>>=
+(* What a breakpoint's trap calls, given its pc and sp (Trace): in a
+ * critical section, so that a breakpoint reached meanwhile is passed. *)
+let broken : (int -> int -> unit) ref = ref (fun (_ : int) (_ : int) -> ())
+@
+
+The toplevel gives the code of a function, where the calls go, how many arguments the code takes, and a printer of each of them:
+
+<<function [[Toplevel.trace]]>>=
+(* [trace t name]: for the debugger (Trace), the toplevel function
+ * name's code, where a known call goes (Expr.known), the arguments it
+ * takes there, and a printer of argument i's value, or of the result's
+ * when i is their number, by their types. Not_found if name is not such
+ * a function. *)
+let trace (t : t) (name : string) : int * int * (int -> 'a -> string) =
+  let st = t.load.code and ts = t.load.types in
+  match Hashtbl.find st.values name with
+  | Emit.Gslot (_, Some (code, n)) ->
+      let rec after (ty : Types.ty) (i : int) : Types.ty =
+        match Types.head ts ty with
+        | Types.Tcon ("->", [ _; r ]) when i > 0 -> after r (i - 1)
+        | u -> u
+      in
+      let ty = List.assoc name (Types.values ts) in
+      let typed (i : int) : Types.ty =
+        match after ty i with
+        | Types.Tcon ("->", [ a; _ ]) when i < n -> a
+        | u -> u
+      in
+      (Compile.address st code, n, (fun i v -> show t.load (typed i) v))
+  | _ -> raise Not_found
+@
+<<function [[Command.trace]]>>=
+(* [trace name]: the function name's code, its arguments' number, and
+ * their printer (Toplevel.trace), for the debugger (Trace). *)
+let trace (name : string) : int * int * (int -> 'a -> string) =
+  let _, _, _, _, _, _, f = toplevel () in
+  f name
+@
+
+The debugger keeps the functions traced, and the calls that have not returned yet, the innermost first:
+
+<<types [[Trace]]>>=
+type traced = {
+  name : string;
+  code : int;  (* where its calls go, the breakpoint *)
+  arity : int;
+  print : int -> int -> string;  (* argument i's word, i = arity the result *)
+}
+
+(* A call that has not returned yet. *)
+type call = {
+  who : traced;
+  at : int;  (* the sp at its entry, its return address there *)
+  back : int;  (* its return address, a breakpoint meanwhile *)
+}
+@
+
+<<function [[Trace.after]]>>=
+(* The sp once c has returned, its result on top, its arguments and
+ * closure dropped but the deepest argument's word (Emit.return). *)
+let after (c : call) : int = c.at + 4 + (4 * c.who.arity)
+@
+
+<<variables [[Trace]]>>=
+let traced_ : traced list ref = ref []
+let calls_ : call list ref = ref []  (* the innermost first *)
+@
+
+<<functions [[Trace]] on and off>>=
+(* [on name]: the calls of the function name said, from now on. *)
+let on (name : string) : unit =
+  let code, arity, print = Command.trace name in
+  let print i w = print i (Mem.obj w) in
+  traced_ :=
+    { name = name; code = code; arity = arity; print = print } :: !traced_;
+  Trap.broken := broken;
+  Mem.break code
+
+(* [off name]: no longer. *)
+let off (name : string) : unit =
+  let gone = List.filter (fun (t : traced) -> t.name = name) !traced_ in
+  traced_ := List.filter (fun (t : traced) -> t.name <> name) !traced_;
+  List.iter (fun (t : traced) -> Mem.unbreak t.code) gone
+@
+
+<<function [[Trace.broken]]>>=
+(* A breakpoint at pc, the stack at sp: a traced function's entry, or
+ * the return of one of its calls. Mem.came is read first, before a
+ * breakpoint passed in this critical section changes it. *)
+let broken (pc : int) (sp : int) : unit =
+  let came = Mem.came () and before = !calls_ in
+  (match List.filter (fun (t : traced) -> t.code = pc) !traced_ with
+   | t :: _ -> entered t sp came
+   | [] -> returned pc sp);
+  release before
+@
+
+A call is either a real call or a tail call, which jumps to the code in the place of its caller, and returns for it. The machine says which by the instruction that
+came before the breakpoint: a [[CALL]] is just before the return address. A tail recursion is said flat, its result once. The calls that an exception left never
+return, and their return addresses would remain breakpoints. They are recognized when another call is made at their place on the stack, or above:
+
+<<function [[Trace.entered]]>>=
+(* A call of t, the stack at sp, made by the instruction at came: its
+ * arguments said, its return address a breakpoint. A CALL came just
+ * before the return address, and the calls at its place or deeper are
+ * gone. A tail call's jump took its caller's place, and returns where it
+ * does: the calls deeper are gone, and the one it replaces, said at the
+ * same depth, is taken out without a word. *)
+let entered (t : traced) (sp : int) (came : int) : unit =
+  let back = Mem.peek sp in
+  let last = sp + 4 + (4 * t.arity) in
+  if back = came + 4 then forget (fun (c : call) -> c.at <= sp)
+  else begin
+    forget (fun (c : call) -> after c < last);
+    match !calls_ with
+    | c :: rest when after c = last -> calls_ := rest
+    | _ -> ()
+  end;
+  let rec args (i : int) : string list =
+    if i = t.arity then []
+    else t.print i (Mem.peek (sp + 8 + (4 * i))) :: args (i + 1)
+  in
+  say (String.concat " " (t.name :: args 0));
+  calls_ := { who = t; at = sp; back = back } :: !calls_;
+  Mem.break back
+@
+
+<<function [[Trace.returned]]>>=
+(* A return to pc, the stack at sp: the calls deeper than it are gone,
+ * and the one it returns for says the result, on top. *)
+let returned (pc : int) (sp : int) : unit =
+  let returns (c : call) : bool = c.back = pc && after c = sp in
+  forget (fun (c : call) -> c.at < sp && not (returns c));
+  let rec pop () : unit =
+    match !calls_ with
+    | c :: rest when returns c ->
+        calls_ := rest;
+        say (c.who.name ^ " = " ^ c.who.print c.who.arity (Mem.peek sp));
+        pop ()
+    | _ -> ()
+  in
+  pop ()
+@
+
+<<function [[Trace.forget]]>>=
+(* The innermost calls that are gone, left by an exception, said so. *)
+let rec forget (gone : call -> bool) : unit =
+  match !calls_ with
+  | c :: rest when gone c ->
+      calls_ := rest;
+      say (c.who.name ^ " raised");
+      forget gone
+  | _ -> ()
+@
+
+<<function [[Trace.release]]>>=
+(* The return addresses of the calls before that no call waits for now
+ * are no longer breakpoints. *)
+let release (before : call list) : unit =
+  before |> List.iter (fun (c : call) ->
+      if not (List.exists (fun (d : call) -> d.back = c.back) !calls_) then
+        Mem.unbreak c.back)
+@
+
+<<function [[Trace.say]]>>=
+(* A line in the Log, indented by the calls still open. *)
+let say (s : string) : unit =
+  Command.say (String.make (2 * List.length !calls_) ' ' ^ s)
+@
+
+The lines are not written directly in the Log. A traced function may be called by the desktop itself, while it changes the text of the Log, and a line inserted
+in the middle of this change would break it. So [[Command.say]] keeps the lines, and the desktop writes them when it can, before the next line of its own:
+
+<<functions [[Command]] said>>=
+(* [say s]: a line said to the user, on the console, and kept for the
+ * Log, which the desktop writes when it can (Desktop.heard): a module
+ * may say it from anywhere, even from inside a change of the Log's
+ * text (Trace). The latest first. *)
+let said : string list ref = ref []
+let say (s : string) : unit =
+  print_endline s;
+  said := s :: !said
+@
+
+To trace a function that the system uses all the time, such as [[String.index_from]], is possible, but the Log then fills with the desktop's own calls.
+
 \section{What is missing}
 
 The profile says which functions are expensive, but not who calls them. To know why [<Stdlib.fill_bytes_()>] is called so often, one must read the code. The usual profilers, such as [[gprof]], also count the calls between two functions. The machine could do it, since it sees each [[CALL]].
 
 In the same way, the view of the memory shows that there are many closures, but not which function made them. It would be enough to put the address of the code in each block, at the price of one more word.
 
-And there is no debugger in the usual sense: no breakpoint, and no tracing of a function's calls. Replacing the function in its global's slot is not enough, since a call of a known
-function goes directly to its code (Section~\ref{sec:known-calls}). It needs the machine to trap at an address, as it traps for the timer. At a function's entry the trap's handler
-may allocate, since the caller has just made a call, so it could print the arguments by their types, which the toplevel knows.
+The trace prints, but it does not stop. A debugger such as [[gdb]] stops the program at a breakpoint, and lets the user look at its variables and go on step by step.
+The machine has what this needs, but the program stopped would have to wait for the user without stopping the desktop, as a thread waits (Chapter~\ref{chap:threads}).
+The trace also follows one thread: a call made by another thread meanwhile would be counted among the first one's.
 
 %******************************************************************************
 \chapter{Error Management}

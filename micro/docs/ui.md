@@ -37,7 +37,7 @@ comment beside the types:
 | `editor/Edit` | the editor's commands: view, style, insert, save, load |
 | `apps/` | the applications, each a pane or an element (Web, Calc, Music, Time) |
 | `tools/` | the programmer's tools, called at the toplevel: the utilities, a shell of Unix's form, version control (Utils, Shell, Vcs) |
-| `debugger/` | the system seen from inside: the heap read (Usage) and its picture (Memory), the profiler (Profile), a phrase's value live (Watch); the only modules but the kernel's that may read the machine's memory |
+| `debugger/` | the system seen from inside: the heap read (Usage) and its picture (Memory), the profiler (Profile), a phrase's value live (Watch), a function's calls (Trace); the only modules but the kernel's that may read the machine's memory |
 | `office/` | the office: a document beside its commands for styles and lists, a sheet, a picture, a deck of slides (Word, Sheet, Paint, Slides) |
 | `games/` | the games, apart from the applications so that `make loc` leaves them out (Snake, Breakout, Platformer, Wolfenstein, Cave) |
 | `demos/` | two pictures that move, to look at, and a notebook (Life, Mandelbrot, Notebook) |

@@ -10,8 +10,8 @@ few LOC because they could leverage what u-IX already provide", and
 maybe come up with, organized like you did where you group them in
 what can be combined (e.g., doc + office + browser)".
 
-**Status: under way (2026-12-30).** Six are done (below), Watch (1)
-among them; Trace (2) needs a breakpoint first. The numbers of lines are guesses.
+**Status: under way (2026-12-31).** Seven are done (below), Watch (1)
+and Trace (2) among them. The numbers of lines are guesses.
 
 ## The idea
 
@@ -45,7 +45,8 @@ whether `make loc` counts it: `tools/` and `apps/` count, `demos/` and
 | Value, a global's value now | the toplevel's printer, the IDE's names | `system/Desktop.ml`, a044a3e97 |
 | a sampling profiler, and its heat in the IDE | the timer's traps, the loader's names, the IDE's colours, places | `debugger/Profile.ml`, 807e4d420 |
 | a notebook | the toplevel, documents and their elements, the help's convention | `demos/Notebook.ml`, e4ff5459e |
-| Watch, a phrase's value live, and its curve | the toplevel, the ticks, panes or a page's elements | `debugger/Watch.ml` |
+| Watch, a phrase's value live, and its curve | the toplevel, the ticks, panes or a page's elements | `debugger/Watch.ml`, a007b77d5 |
+| Trace, a function's calls and results | the machine's breakpoints, the toplevel's types and printer, the Log | `debugger/Trace.ml` |
 
 The IDE's own next steps (show the error, uses, search, diff and
 blame, tests in the background, the type of a local, completion) are
@@ -60,8 +61,8 @@ the `todo:` of `editor/Ide.ml`'s header, not repeated here.
    time (Chart). Any expression is a gauge: the heap, a game's score,
    a counter of the module being written. The toplevel, the ticks,
    Chart.
-2. **Trace a function** (60 lines, `debugger/Trace.ml`, and the
-   machine). `Trace.on "Calc.press"` prints each call's arguments and
+2. **Trace a function** (done, `debugger/Trace.ml`, 110 lines with its
+   comments, and 25 in the machine and the kernel). `Trace.on "Calc.press"` prints each call's arguments and
    result in the Log, with their types; `Trace.off` stops. Lisp's and
    Smalltalk's trace. The slot is not enough: a call of a known
    toplevel function is a Call to its code (Expr.ml, Emit.Gslot's
@@ -72,9 +73,10 @@ the `todo:` of `editor/Ide.ml`'s header, not repeated here.
    since its caller has just called, so the trap's handler may
    allocate there, unlike the timer's: it prints the arguments, which
    are on the stack, by their types (the toplevel's), and puts a
-   second breakpoint at the return address for the result. The same
-   breakpoint gives a debugger its stop, and the IDE a click to set it
-   on a line (Ide's notes give the function).
+   second breakpoint at the return address for the result. Next: the
+   same breakpoint gives a debugger its stop, if the stopped code waits
+   as a thread does, and the IDE a click to trace the function under
+   the mouse (Ide's notes give its name).
 3. **Browse values** (15 lines). Value prints a record inside a record
    as `{ ... }`; it would print a phrase instead,
    `(Panes.current ()).toolbar`, which a click shows one level deeper:

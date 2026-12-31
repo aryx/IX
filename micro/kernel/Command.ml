@@ -15,14 +15,26 @@
 (* The kernel's entry *)
 (*****************************************************************************)
 
+(*s: functions [[Command]] said *)
+(* [say s]: a line said to the user, on the console, and kept for the
+ * Log, which the desktop writes when it can (Desktop.heard): a module
+ * may say it from anywhere, even from inside a change of the Log's
+ * text (Trace). The latest first. *)
+let said : string list ref = ref []
+let say (s : string) : unit =
+  print_endline s;
+  said := s :: !said
+(*e: functions [[Command]] said *)
+
 (*s: function [[Command.toplevel]] *)
-(* The toplevel's six functions: run, value, answer, names, load and
- * notes, in that order (Toplevel.serve). *)
+(* The toplevel's seven functions: run, value, answer, names, load,
+ * notes and trace, in that order (Toplevel.serve). *)
 let toplevel ()
     : (string -> string) * (string -> string -> 'a) * (string -> string)
       * (string -> (string * string) list)
       * (string -> string -> string * string)
-      * (string -> string -> (int * int * char * int) list * string) =
+      * (string -> string -> (int * int * char * int) list * string)
+      * (string -> int * int * (int -> 'a -> string)) =
   let a = Mem.entry () in
   if a = 0 then failwith "Command: no toplevel";
   Mem.obj (Mem.peek a)
@@ -38,7 +50,7 @@ let toplevel ()
  * does: "- : int = 3"; or what went wrong. Failure when there is no
  * toplevel. *)
 let run (phrase : string) : string =
-  let f, _, _, _, _, _ = toplevel () in
+  let f, _, _, _, _, _, _ = toplevel () in
   Trap.limited (fun () -> f phrase)
 (*e: function [[Command.run]] *)
 
@@ -48,14 +60,14 @@ let run (phrase : string) : string =
  * the phrase is wrong. As Mem.obj, the caller says the type it wants:
  * ty is checked, the result's type is the caller's word. *)
 let value (phrase : string) (ty : string) : 'a =
-  let _, f, _, _, _, _ = toplevel () in
+  let _, f, _, _, _, _, _ = toplevel () in
   Trap.limited (fun () -> f phrase ty)
 (*e: function [[Command.value]] *)
 
 (*s: function [[Command.answer]] *)
 (* [answer phrase]: run, the value as a shell prints it (Toplevel.answer). *)
 let answer (phrase : string) : string =
-  let _, _, f, _, _, _ = toplevel () in
+  let _, _, f, _, _, _, _ = toplevel () in
   Trap.limited (fun () -> f phrase)
 (*e: function [[Command.answer]] *)
 
@@ -63,7 +75,7 @@ let answer (phrase : string) : string =
 (* [names prefix]: the values loaded whose name starts with prefix, with
  * their types (Toplevel.names). *)
 let names (prefix : string) : (string * string) list =
-  let _, _, _, f, _, _ = toplevel () in
+  let _, _, _, f, _, _, _ = toplevel () in
   f prefix
 (*e: function [[Command.names]] *)
 
@@ -81,7 +93,7 @@ let typed (l : (string * string) list) : string list =
 let load (file : string) (text : string) : string list =
   if not (String.ends_with ".ml" file) then
     failwith (file ^ ": its name does not end in .ml");
-  let _, _, _, _, f, _ = toplevel () in
+  let _, _, _, _, f, _, _ = toplevel () in
   let m, error = Trap.limited (fun () -> f file text) in
   if error <> "" then failwith error;
   typed (names (m ^ "."))
@@ -92,7 +104,15 @@ let load (file : string) (text : string) : string list =
  * error (Toplevel.notes). *)
 let notes (file : string) (text : string)
     : (int * int * char * int) list * string =
-  let _, _, _, _, _, f = toplevel () in
+  let _, _, _, _, _, f, _ = toplevel () in
   Trap.limited (fun () -> f file text)
 (*e: function [[Command.notes]] *)
+
+(*s: function [[Command.trace]] *)
+(* [trace name]: the function name's code, its arguments' number, and
+ * their printer (Toplevel.trace), for the debugger (Trace). *)
+let trace (name : string) : int * int * (int -> 'a -> string) =
+  let _, _, _, _, _, _, f = toplevel () in
+  f name
+(*e: function [[Command.trace]] *)
 (*e: micro/kernel/Command.ml *)

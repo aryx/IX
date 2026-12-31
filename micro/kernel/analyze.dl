@@ -35,9 +35,9 @@ kernel_unit('Toplevel'). kernel_unit('Boot'). kernel_unit('Net').
 kernel_unit('Speaker').
 
 % The debugger's units, which read the machine as the kernel does: the
-% heap's words (Usage), the loader's names (Profile). As m-IX's acid
-% reads a process's memory through /proc.
-debugger_unit('Usage'). debugger_unit('Profile').
+% heap's words (Usage), the loader's names (Profile), a traced call's
+% stack (Trace). As m-IX's acid reads a process's memory through /proc.
+debugger_unit('Usage'). debugger_unit('Profile'). debugger_unit('Trace').
 
 % The devices' drivers, which may use the instruction io (Stdlib's io_):
 % Stdlib for the console, Mem for the heap's registers, Trap for the

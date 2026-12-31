@@ -2,7 +2,4 @@
 - : int = 17
 - : int = 3
 - : int = 25
-- : string = " 2 three
-four
-three
-1 + 2"
+- : string = " 2 three\nfour\nthree\n1 + 2"

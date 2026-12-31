@@ -3,9 +3,7 @@ Vcs.log   - : string list = ["1 a boot"; "2 a boot"]
 Vcs.changed 1   - : string list = ["changed notes"; "new x"]
 Files.write "x" "1"   - : unit = ()
 Vcs.changed 1   - : string list = ["changed notes"; "new x"]
-Vcs.get 1 "notes"   - : string = "a line
-"
+Vcs.get 1 "notes"   - : string = "a line\n"
 Vcs.get 1 "none"   exception Not_found
 Vcs.restore 1 "notes"   - : unit = ()
-Utils.cat "notes"   - : string = "a line
-"
+Utils.cat "notes"   - : string = "a line\n"

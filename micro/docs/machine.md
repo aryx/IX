@@ -183,14 +183,14 @@ the exception's identity, and exits with status 2.
 
 ## The traps
 
-In two cases the machine leaves its instructions by itself and calls
+In three cases the machine leaves its instructions by itself and calls
 the kernel, as a real processor does. The kernel gives the address of
 its handler's code, the vector (device 1), and a trap is then a call
 that no instruction made: the machine pushes the trap's cause, a 0
 where a closure would be, and pc, then jumps to the handler. The
 causes are 1 the timer, 2 a bad address, 3 the stack past its floor, 4
-a division by zero, and 5 any other (a bad opcode, a device that does
-not exist).
+a division by zero, 5 any other (a bad opcode, a device that does
+not exist), and 6 a breakpoint.
 
 The **timer** (device 6) is a number of instructions, one less after
 each. At 0 the trap comes between two instructions, and the handler may
@@ -200,6 +200,15 @@ timer is then off until it is set again. With no vector, no trap comes. It count
 not milliseconds so that a program runs the same way each time, and a
 JIT must stop where the interpreter does: it runs its blocks while the
 timer is far, and leaves the last instructions to the interpreter.
+
+A **breakpoint** is an address that the kernel gives (device 1, below):
+when the next instruction is at one, the trap comes before it, as the
+timer's does, and the handler may return. It returns to the
+instruction at the breakpoint, so it first says to pass it once, or the
+trap would come again. While there is a breakpoint, a JIT runs nothing
+(`Machine.most`), so that the interpreter sees each instruction. The
+debugger's trace uses them (`Trace`): at a function's entry, and at the
+return address of a call.
 
 A **fault** is an instruction that cannot be done. The handler does not
 return to it. The stack may be full, or sp wrong, so the machine first
@@ -262,7 +271,10 @@ for the kernel, and 7 sets it to a (`Command`); 8 gives the loader's
 table of names, another such word, and 9 sets it (`Load`: the
 functions of the modules loaded, by address, which micro-machine
 `-profile` reads); 10 gives the pc that the last trap left, where the
-profiler's sample was (`Profile`). 4 sets the floor to a, or to limit if a is lower,
+profiler's sample was (`Profile`), and 14 its sp; 11 adds a
+breakpoint at a, 12 removes the one at a, and 13 says to pass the one
+at a once, and 15 gives the address of the instruction run before the
+last breakpoint's trap (`Trace`). 4 sets the floor to a, or to limit if a is lower,
 and gives the one before; 5 sets the vector to a and refuge to b.
 0 and 1 are none. Both words are in a state
 that `-save` writes.

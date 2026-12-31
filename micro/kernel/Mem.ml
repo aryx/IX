@@ -116,6 +116,19 @@ let set_names (a : int) : unit = ignore (io_ 1 9 a 0)
 
 (* The pc that the last trap left, where the code it stopped was. *)
 let trapped () : int = io_ 1 10 0 0
+(* And its sp, the top of the stack the code it stopped had. *)
+let trapped_sp () : int = io_ 1 14 0 0
+
+(* The machine's breakpoints (machine.md): [break a] adds one at a,
+ * [unbreak a] removes it, [pass a] has the next trap's return pass the
+ * one at a once. *)
+let break (a : int) : unit = ignore (io_ 1 11 a 0)
+let unbreak (a : int) : unit = ignore (io_ 1 12 a 0)
+let pass (a : int) : unit = ignore (io_ 1 13 a 0)
+
+(* The instruction run just before the last breakpoint's trap: the CALL
+ * before its return address, or a tail call's jump. *)
+let came () : int = io_ 1 15 0 0
 (*e: functions [[Mem]] table of names *)
 
 (*****************************************************************************)

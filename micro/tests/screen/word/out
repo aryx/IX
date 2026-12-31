@@ -6,11 +6,4 @@
 - : unit = ()
 - : int = 17
 - : int = 90
-- : string = "# letter
-
-*Dear Ada,*
-Thank you for the **engine** and its notes.
-- apples
-- pears
-- figs
-"
+- : string = "# letter\n\n*Dear Ada,*\nThank you for the **engine** and its notes.\n- apples\n- pears\n- figs\n"

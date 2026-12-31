@@ -4696,7 +4696,7 @@ module Word = MachineWord
  *              a click on the first corner again (or Return) fills it.
  *              It may cross itself, where the even-odd rule leaves
  *              holes: a star of five points has its centre empty.
- *     box      two clicks, opposite corners: its four sides, lines
+ *     frame    two clicks, opposite corners: its four sides, lines
  *     arrow    two clicks, its tail and its head: a line, and a
  *              triangle at the head
  *     text     a click, then the keys typed, until Return or a click
@@ -4745,7 +4745,7 @@ module Word = MachineWord
 
 <<function [[Paint.near]]>>
 
-<<function [[Paint.box]]>>
+<<function [[Paint.frame]]>>
 
 <<function [[Paint.isqrt]]>>
 

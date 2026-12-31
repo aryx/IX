@@ -18,7 +18,7 @@
  *              a click on the first corner again (or Return) fills it.
  *              It may cross itself, where the even-odd rule leaves
  *              holes: a star of five points has its centre empty.
- *     box      two clicks, opposite corners: its four sides, lines
+ *     frame    two clicks, opposite corners: its four sides, lines
  *     arrow    two clicks, its tail and its head: a line, and a
  *              triangle at the head
  *     text     a click, then the keys typed, until Return or a click
@@ -46,11 +46,11 @@
 (*****************************************************************************)
 
 (*s: type [[Paint.mode]] *)
-type mode = Brush | Pencil | Ends | Corners | Boxes | Arrows | Label
+type mode = Brush | Pencil | Ends | Corners | Frames | Arrows | Label
 (*e: type [[Paint.mode]] *)
 
 (*s: type [[Paint.shape]] *)
-(* A stroke, a line, a polygon, a box or an arrow: a stroke's hexagons
+(* A stroke, a line, a polygon, a frame or an arrow: a stroke's hexagons
  * or lines, the last first. A part of two points is a line, of more a
  * polygon. A text is its one point, its top left. *)
 type shape = {
@@ -115,7 +115,7 @@ let start (t : t) (ps : (int * int) list) : unit =
 let part (t : t) (a : int * int) (b : int * int) : (int * int) list =
   match t.mode with
   | Pencil -> [ a; b ]
-  | Brush | Ends | Corners | Boxes | Arrows | Label -> sweep a b
+  | Brush | Ends | Corners | Frames | Arrows | Label -> sweep a b
 (*e: function [[Paint.part]] *)
 
 (*s: function [[Paint.stroke]] *)
@@ -132,7 +132,7 @@ let stroke (t : t) (p : int * int) : unit =
 let brushing (t : t) : bool =
   match t.mode with
   | Brush | Pencil -> true
-  | Ends | Corners | Boxes | Arrows | Label -> false
+  | Ends | Corners | Frames | Arrows | Label -> false
 (*e: function [[Paint.brushing]] *)
 
 (*s: function [[Paint.fill]] *)
@@ -148,16 +148,16 @@ let near (a : int * int) (b : int * int) : bool =
   abs (fst a - fst b) <= 5 && abs (snd a - snd b) <= 5
 (*e: function [[Paint.near]] *)
 
-(*s: function [[Paint.box]] *)
-(* The box of the corners a and b: its four sides. *)
-let box (t : t) (a : int * int) (b : int * int) : unit =
+(*s: function [[Paint.frame]] *)
+(* The frame of the corners a and b: its four sides. *)
+let frame (t : t) (a : int * int) (b : int * int) : unit =
   let c = (fst b, snd a) and d = (fst a, snd b) in
   start t [ a; c ];
   let s = List.hd t.shapes in
   add t s [ c; b ];
   add t s [ b; d ];
   add t s [ d; a ]
-(*e: function [[Paint.box]] *)
+(*e: function [[Paint.frame]] *)
 
 (*s: function [[Paint.isqrt]] *)
 let rec isqrt (n : int) (x : int) : int =
@@ -200,9 +200,9 @@ let press (t : t) (p : int * int) : unit =
   match t.mode, t.corners with
   | Brush, _ | Pencil, _ -> t.last <- None; stroke t p
   | Ends, [ a ] -> start t [ a; p ]; t.corners <- []
-  | Boxes, [ a ] -> box t a p; t.corners <- []
+  | Frames, [ a ] -> frame t a p; t.corners <- []
   | Arrows, [ a ] -> arrow t a p; t.corners <- []
-  | Ends, _ | Boxes, _ | Arrows, _ -> t.corners <- [ p ]
+  | Ends, _ | Frames, _ | Arrows, _ -> t.corners <- [ p ]
   | Label, _ ->
       let s = { ink = t.color; parts = [ [ p ] ]; text = "" } in
       t.shapes <- s :: t.shapes;
@@ -223,7 +223,7 @@ type tool = Mode of mode | Undo | Clear
 (*s: constant [[Paint.tools]] *)
 let tools : (string * tool) list =
   [ ("brush", Mode Brush); ("pencil", Mode Pencil); ("line", Mode Ends);
-    ("polygon", Mode Corners); ("box", Mode Boxes); ("arrow", Mode Arrows);
+    ("polygon", Mode Corners); ("frame", Mode Frames); ("arrow", Mode Arrows);
     ("text", Mode Label); ("undo", Undo); ("clear", Clear) ]
 (*e: constant [[Paint.tools]] *)
 
@@ -235,7 +235,7 @@ let hint (m : mode) : string =
   | Pencil -> "drag to draw"
   | Ends -> "click both ends"
   | Corners -> "click corners, then the first"
-  | Boxes -> "click two corners"
+  | Frames -> "click two corners"
   | Arrows -> "click its tail, then its head"
   | Label -> "click, then type"
 (*e: function [[Paint.hint]] *)

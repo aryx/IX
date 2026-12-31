@@ -18767,7 +18767,7 @@ Figure~\ref{fig:paint} shows one drawing with all the tools: the colors and the 
 The last application is of another kind. The user produces {shapes}, which are kept in a list. It is then possible to undo any of them, which a grid of pixels does not permit:
 
 <<type [[Paint.shape]]>>=
-(* A stroke, a line, a polygon, a box or an arrow: a stroke's hexagons
+(* A stroke, a line, a polygon, a frame or an arrow: a stroke's hexagons
  * or lines, the last first. A part of two points is a line, of more a
  * polygon. A text is its one point, its top left. *)
 type shape = {
@@ -18793,7 +18793,7 @@ type t = {
 @
 
 <<type [[Paint.mode]]>>=
-type mode = Brush | Pencil | Ends | Corners | Boxes | Arrows | Label
+type mode = Brush | Pencil | Ends | Corners | Frames | Arrows | Label
 @
 
 \subsection{The shapes}
@@ -18848,7 +18848,7 @@ let sweep (a : int * int) (b : int * int) : (int * int) list =
 let part (t : t) (a : int * int) (b : int * int) : (int * int) list =
   match t.mode with
   | Pencil -> [ a; b ]
-  | Brush | Ends | Corners | Boxes | Arrows | Label -> sweep a b
+  | Brush | Ends | Corners | Frames | Arrows | Label -> sweep a b
 @
 
 <<function [[Paint.stroke]]>>=
@@ -18865,7 +18865,7 @@ let stroke (t : t) (p : int * int) : unit =
 let brushing (t : t) : bool =
   match t.mode with
   | Brush | Pencil -> true
-  | Ends | Corners | Boxes | Arrows | Label -> false
+  | Ends | Corners | Frames | Arrows | Label -> false
 @
 
 The other shapes are made of lines and polygons:
@@ -18883,9 +18883,9 @@ let near (a : int * int) (b : int * int) : bool =
   abs (fst a - fst b) <= 5 && abs (snd a - snd b) <= 5
 @
 
-<<function [[Paint.box]]>>=
-(* The box of the corners a and b: its four sides. *)
-let box (t : t) (a : int * int) (b : int * int) : unit =
+<<function [[Paint.frame]]>>=
+(* The frame of the corners a and b: its four sides. *)
+let frame (t : t) (a : int * int) (b : int * int) : unit =
   let c = (fst b, snd a) and d = (fst a, snd b) in
   start t [ a; c ];
   let s = List.hd t.shapes in
@@ -18935,9 +18935,9 @@ let press (t : t) (p : int * int) : unit =
   match t.mode, t.corners with
   | Brush, _ | Pencil, _ -> t.last <- None; stroke t p
   | Ends, [ a ] -> start t [ a; p ]; t.corners <- []
-  | Boxes, [ a ] -> box t a p; t.corners <- []
+  | Frames, [ a ] -> frame t a p; t.corners <- []
   | Arrows, [ a ] -> arrow t a p; t.corners <- []
-  | Ends, _ | Boxes, _ | Arrows, _ -> t.corners <- [ p ]
+  | Ends, _ | Frames, _ | Arrows, _ -> t.corners <- [ p ]
   | Label, _ ->
       let s = { ink = t.color; parts = [ [ p ] ]; text = "" } in
       t.shapes <- s :: t.shapes;
@@ -18956,7 +18956,7 @@ type tool = Mode of mode | Undo | Clear
 <<constant [[Paint.tools]]>>=
 let tools : (string * tool) list =
   [ ("brush", Mode Brush); ("pencil", Mode Pencil); ("line", Mode Ends);
-    ("polygon", Mode Corners); ("box", Mode Boxes); ("arrow", Mode Arrows);
+    ("polygon", Mode Corners); ("frame", Mode Frames); ("arrow", Mode Arrows);
     ("text", Mode Label); ("undo", Undo); ("clear", Clear) ]
 @
 
@@ -18968,7 +18968,7 @@ let hint (m : mode) : string =
   | Pencil -> "drag to draw"
   | Ends -> "click both ends"
   | Corners -> "click corners, then the first"
-  | Boxes -> "click two corners"
+  | Frames -> "click two corners"
   | Arrows -> "click its tail, then its head"
   | Label -> "click, then type"
 @

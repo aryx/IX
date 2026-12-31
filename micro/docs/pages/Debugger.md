@@ -25,7 +25,9 @@ gets its curve:
 
 # Trace
 Each call of a function, with its arguments, then what it returns, in
-the Log: turn it on, then click `Fact.fact 3` in this line.
+the Log: turn it on, then click `Fact.fact 3` in this line. In a
+module's pane, the right button's Trace on a function does the same,
+and stops it the second time.
 `Trace.on "Fact.fact"`
 `Trace.off "Fact.fact"`
 `Edit.view "micro/debugger/Trace.ml"`

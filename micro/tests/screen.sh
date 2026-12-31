@@ -48,8 +48,10 @@
 # first's, and a calculator, alive, under Calc.element ().
 # watch opens two gauges (Watch.view): the heap's use, its curve rising
 # for 20 seconds, and a bool, which is only written.
-# trace follows Fact.fact 3 (Trace.on), its calls inside each other,
-# then Calc.apply as the calculator's keys 7 + 5 = are pressed.
+# trace opens examples/Fact.ml, traces fact by the right button's
+# Trace, then Fact.fact 3, its calls inside each other; Trace again,
+# and Fact.fact 3 is only its value; then Calc.apply (Trace.on) as the
+# calculator's keys 7 + 5 = are pressed.
 # dark switches the desktop to the dark look by the command Panes.dark,
 # over the same module and Help.md, the book's figure of it.
 # shapes and views are two programs without the desktop, figures of the

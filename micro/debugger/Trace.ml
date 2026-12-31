@@ -7,10 +7,13 @@
  * types, an inner call indented; Trace.off "M.f" stops. Lisp's and
  * Smalltalk's trace, of any function of the modules loaded.
  *
- *     Trace.on "Calc.press"
+ *     Trace.on "Calc.apply"
  *     Calc.view                   (keys pressed in the calculator)
- *     Calc.press <abstr> '7'
- *     Calc.press = ()
+ *     Calc.apply 7 Some '+' 5
+ *     Calc.apply = 12
+ *
+ * In a module's pane, the right button's Trace does the same for the
+ * function under the mouse, and stops it the second time.
  *
  * A call of a known function goes to its code, not through its global,
  * so the function cannot be wrapped: the machine stops at a breakpoint
@@ -157,5 +160,17 @@ let off (name : string) : unit =
   let gone = List.filter (fun (t : traced) -> t.name = name) !traced_ in
   traced_ := List.filter (fun (t : traced) -> t.name <> name) !traced_;
   List.iter (fun (t : traced) -> Mem.unbreak t.code) gone
+
+(* [toggle name]: on when name is not traced, else off; whether it is
+ * now (the IDE's menu, Desktop.trace). *)
+let toggle (name : string) : bool =
+  if List.exists (fun (t : traced) -> t.name = name) !traced_ then begin
+    off name;
+    false
+  end
+  else begin
+    on name;
+    true
+  end
 (*e: functions [[Trace]] on and off *)
 (*e: micro/debugger/Trace.ml *)

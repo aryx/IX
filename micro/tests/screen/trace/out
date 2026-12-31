@@ -1,4 +1,5 @@
 - : unit = ()
+Fact.fact traced: its calls in the Log
 Fact.fact 3
   Fact.fact 2
     Fact.fact 1
@@ -7,6 +8,8 @@ Fact.fact 3
     Fact.fact = 1
   Fact.fact = 2
 Fact.fact = 6
+- : int = 6
+Fact.fact no longer traced
 - : int = 6
 - : unit = ()
 - : unit = ()

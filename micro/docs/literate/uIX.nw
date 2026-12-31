@@ -14260,8 +14260,9 @@ were making:
 <<function [[Desktop.edit_menu]]>>=
 (* The right button's menu on the text of v, in p, at at. Run is first,
  * under the mouse, so that a right click runs the phrase as the middle
- * button does, for a mouse that has none. A module has three more items,
- * the type, the value and the definition of the name clicked (Ide). *)
+ * button does, for a mouse that has none. A module has four more items,
+ * the type, the value and the definition of the name clicked (Ide), and
+ * the trace of its calls (Trace). *)
 let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
     : (string * (unit -> unit)) list =
   let edit (f : TextView.t -> unit) () : unit = typing_ := None; f v in
@@ -14272,11 +14273,12 @@ let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
      | Some _ ->
          [ ("Type", (fun () -> say (Ide.type_of v at)));
            ("Value", (fun () -> inspect v at));
-           ("Definition", (fun () -> go_to v at)) ]
+           ("Definition", (fun () -> go_to v at));
+           ("Trace", (fun () -> trace v at)) ]
      | None -> [])
 @
 
-The items Type, Value and Definition are those of the IDE (Chapter~\ref{chap:ide}). The type and the value are written at the end of the Log, as the value of a phrase is:
+The items Type, Value, Definition and Trace are those of the IDE (Chapter~\ref{chap:ide}). The type and the value are written at the end of the Log, as the value of a phrase is:
 
 <<function [[Desktop.say]]>>=
 (* [logged s]: s at the end of the Log. *)
@@ -16762,7 +16764,7 @@ compiled interfaces of the other modules from the disk, and keeps all this up to
 
 In \uix, all this is already there. The compiler is in the same address space as the editor, and the toplevel has the types of every module loaded
 (Chapter~\ref{chap:toplevel}). In this chapter I will present an IDE of less than 400 lines that uses them: the names of a module coloured by what they are,
-three items in the menu of the right button, Type, Value and Definition, and places, such as an error's file and line, that the middle button opens.
+four items in the menu of the right button, Type, Value, Definition and Trace, and places, such as an error's file and line, that the middle button opens.
 
 \section{Overview}
 
@@ -17301,6 +17303,22 @@ let module_of (file : string) : string =
 
 With [[Edit.load]], this makes a quick loop: change a function, load the module again, click the function's phrase, and look at the value of the global it changed,
 without starting anything again.
+
+The last item, Trace, follows the calls of the function under the mouse: each one is said in the Log, with its arguments, then what it returns, and the same item
+stops it. The trace is the debugger's (Section~\ref{sec:trace}); the menu only gives it the name, as Value does:
+
+<<function [[Desktop.trace]]>>=
+(* [trace v at]: the calls of the function at at in v said in the Log,
+ * or no longer (Trace.toggle). *)
+let trace (v : TextView.t) (at : int) : unit =
+  match Ide.global v at with
+  | None -> say "no global there"
+  | Some x -> (
+      match (try Some (Trace.toggle x) with Not_found -> None) with
+      | Some true -> say (x ^ " traced: its calls in the Log")
+      | Some false -> say (x ^ " no longer traced")
+      | None -> say (x ^ ": not a function"))
+@
 
 \section{A notebook}
 \label{sec:notebook}
@@ -23169,7 +23187,7 @@ The function is a small example, written for this:
 let rec fact (n : int) : int = if n = 0 then 1 else n * fact (n - 1)
 @
 
-\pane{trace}{682 0 1024 384}{The Log, after a trace of Fact.fact 3, then of Calc.apply while the keys 7, +, 5 and = are pressed.}{fig:trace}
+\pane{trace}{682 0 1024 384}{The Log: Fact.fact 3 traced by the right button's Trace, then not, then Calc.apply while the keys 7, +, 5 and = are pressed.}{fig:trace}
 
 The obvious way to trace a function is to replace it, in its global, by a function that prints its arguments, calls it, and prints its result. This does not work
 in \uix: when the compiler knows the function called, which is the usual case, the call goes directly to its code (Section~\ref{sec:known-calls}), and nobody reads
@@ -23269,6 +23287,18 @@ let off (name : string) : unit =
   let gone = List.filter (fun (t : traced) -> t.name = name) !traced_ in
   traced_ := List.filter (fun (t : traced) -> t.name <> name) !traced_;
   List.iter (fun (t : traced) -> Mem.unbreak t.code) gone
+
+(* [toggle name]: on when name is not traced, else off; whether it is
+ * now (the IDE's menu, Desktop.trace). *)
+let toggle (name : string) : bool =
+  if List.exists (fun (t : traced) -> t.name = name) !traced_ then begin
+    off name;
+    false
+  end
+  else begin
+    on name;
+    true
+  end
 @
 
 <<function [[Trace.broken]]>>=

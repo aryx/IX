@@ -509,11 +509,25 @@ let inspect (v : TextView.t) (at : int) : unit =
   | None -> say "no global there"
 (*e: function [[Desktop.inspect]] *)
 
+(*s: function [[Desktop.trace]] *)
+(* [trace v at]: the calls of the function at at in v said in the Log,
+ * or no longer (Trace.toggle). *)
+let trace (v : TextView.t) (at : int) : unit =
+  match Ide.global v at with
+  | None -> say "no global there"
+  | Some x -> (
+      match (try Some (Trace.toggle x) with Not_found -> None) with
+      | Some true -> say (x ^ " traced: its calls in the Log")
+      | Some false -> say (x ^ " no longer traced")
+      | None -> say (x ^ ": not a function"))
+(*e: function [[Desktop.trace]] *)
+
 (*s: function [[Desktop.edit_menu]] *)
 (* The right button's menu on the text of v, in p, at at. Run is first,
  * under the mouse, so that a right click runs the phrase as the middle
- * button does, for a mouse that has none. A module has three more items,
- * the type, the value and the definition of the name clicked (Ide). *)
+ * button does, for a mouse that has none. A module has four more items,
+ * the type, the value and the definition of the name clicked (Ide), and
+ * the trace of its calls (Trace). *)
 let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
     : (string * (unit -> unit)) list =
   let edit (f : TextView.t -> unit) () : unit = typing_ := None; f v in
@@ -524,7 +538,8 @@ let edit_menu (p : Panes.pane) (v : TextView.t) (at : int)
      | Some _ ->
          [ ("Type", (fun () -> say (Ide.type_of v at)));
            ("Value", (fun () -> inspect v at));
-           ("Definition", (fun () -> go_to v at)) ]
+           ("Definition", (fun () -> go_to v at));
+           ("Trace", (fun () -> trace v at)) ]
      | None -> [])
 (*e: function [[Desktop.edit_menu]] *)
 

@@ -1,8 +1,18 @@
 m 700 330 1
 m 700 330 0
-k \nTrace.on "Fact.fact"\nFact.fact 3\nTrace.on "Calc.apply"\nCalc.view
+k \nEdit.view "micro/examples/Fact.ml"\nFact.fact 3\nTrace.on "Calc.apply"\nCalc.view
 m 700 288 2
 m 700 288 0
+t 10
+m 84 244 4
+m 88 372 4
+m 88 372 0
+m 700 304 2
+m 700 304 0
+t 5
+m 84 244 4
+m 88 372 4
+m 88 372 0
 m 700 304 2
 m 700 304 0
 m 700 320 2
@@ -10,12 +20,12 @@ m 700 320 0
 m 700 336 2
 m 700 336 0
 t 5
-m 30 84 1
-m 30 84 0
-m 174 228 1
-m 174 228 0
-m 78 132 1
-m 78 132 0
-m 126 228 1
-m 126 228 0
+m 30 468 1
+m 30 468 0
+m 174 612 1
+m 174 612 0
+m 78 516 1
+m 78 516 0
+m 126 612 1
+m 126 612 0
 t 5

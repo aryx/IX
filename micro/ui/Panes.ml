@@ -108,10 +108,17 @@ let sides (k : column) : int * int =
 (*e: function [[Panes.sides]] *)
 
 (*s: function [[Panes.place]] *)
-(* The pane's views' rectangles, from its top and bottom. *)
+(* The pane's views' rectangles, from its top and bottom. The toolbar
+ * has a line more for each that its text wraps to, as acme's tag, so
+ * that a command typed in it is not hidden, up to half the pane. *)
 let place (p : pane) : unit =
   let l, r = sides p.column in
-  let mid = p.top + toolbar_height in
+  p.toolbar.rect <- { left = l; top = p.top; right = r; bottom = p.bottom };
+  let last = ref (p.top + TextView.margin) in
+  TextView.layout p.toolbar (fun _ _ (y : int) -> last := max !last y);
+  let mid =
+    min (p.top + toolbar_height + !last - (p.top + TextView.margin))
+      (max (p.top + toolbar_height) ((p.top + p.bottom) / 2)) in
   p.toolbar.rect <- { left = l; top = p.top; right = r; bottom = mid };
   p.body.rect <- { left = l; top = mid; right = r; bottom = p.bottom }
 (*e: function [[Panes.place]] *)
@@ -232,7 +239,15 @@ let live () : pane list =
 (*****************************************************************************)
 
 (*s: function [[Panes.draw_pane]] *)
+(* The pane placed again first: its toolbar's text may now wrap to more
+ * lines, or to fewer, and then both views are drawn whole. *)
 let draw_pane (b : Graphics.bitmap) (font : Font.t) (p : pane) : unit =
+  let before = p.toolbar.rect.bottom in
+  place p;
+  if p.toolbar.rect.bottom <> before then begin
+    TextView.forget p.toolbar;
+    TextView.forget p.body
+  end;
   TextView.draw b font p.toolbar;
   (match p.app with
    | Some app -> app.paint b font p.body.rect

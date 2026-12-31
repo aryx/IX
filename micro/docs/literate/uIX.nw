@@ -13309,11 +13309,22 @@ let sides (k : column) : int * int =
   match k with Left -> (0, split) | Right -> (split, !width_)
 @
 
+A toolbar is a text like the body, so the user can type in it too, as in acme's tag: a command used often is written there once, then clicked with
+the middle button whenever it is needed, and deleted like any word when it is not. A toolbar has as many lines as its text needs, up to half the
+pane, so that nothing typed in it is hidden. They are counted by laying the text out as it will be drawn:
+
 <<function [[Panes.place]]>>=
-(* The pane's views' rectangles, from its top and bottom. *)
+(* The pane's views' rectangles, from its top and bottom. The toolbar
+ * has a line more for each that its text wraps to, as acme's tag, so
+ * that a command typed in it is not hidden, up to half the pane. *)
 let place (p : pane) : unit =
   let l, r = sides p.column in
-  let mid = p.top + toolbar_height in
+  p.toolbar.rect <- { left = l; top = p.top; right = r; bottom = p.bottom };
+  let last = ref (p.top + TextView.margin) in
+  TextView.layout p.toolbar (fun _ _ (y : int) -> last := max !last y);
+  let mid =
+    min (p.top + toolbar_height + !last - (p.top + TextView.margin))
+      (max (p.top + toolbar_height) ((p.top + p.bottom) / 2)) in
   p.toolbar.rect <- { left = l; top = p.top; right = r; bottom = mid };
   p.body.rect <- { left = l; top = mid; right = r; bottom = p.bottom }
 @
@@ -13423,7 +13434,15 @@ let draw (b : Graphics.bitmap) (font : Font.t) (touched : pane list) : unit =
 @
 
 <<function [[Panes.draw_pane]]>>=
+(* The pane placed again first: its toolbar's text may now wrap to more
+ * lines, or to fewer, and then both views are drawn whole. *)
 let draw_pane (b : Graphics.bitmap) (font : Font.t) (p : pane) : unit =
+  let before = p.toolbar.rect.bottom in
+  place p;
+  if p.toolbar.rect.bottom <> before then begin
+    TextView.forget p.toolbar;
+    TextView.forget p.body
+  end;
   TextView.draw b font p.toolbar;
   (match p.app with
    | Some app -> app.paint b font p.body.rect

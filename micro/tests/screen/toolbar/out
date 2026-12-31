@@ -1,0 +1,11 @@
+- : unit = ()
+- : unit = ()
+Fact.fact 3
+  Fact.fact 2
+    Fact.fact 1
+      Fact.fact 0
+      Fact.fact = 1
+    Fact.fact = 1
+  Fact.fact = 2
+Fact.fact = 6
+- : int = 6

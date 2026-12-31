@@ -22886,7 +22886,7 @@ let share (f : string) : string =
   | None -> ""
 @
 
-\pane{profile}{0 0 682 384}{The demo's module after a profile: [[escape]], where 69\% of the time went, is hot.}{fig:heat}
+\pane{profile}{0 0 682 384}{The demo's module after a profile: [[escape]], where most of the time went, is hot.}{fig:heat}
 
 Each piece was already there: the timer for the commands, the names for the machine's profile, the colours for the IDE, and the places, with which the figure's pane was
 opened at the right line. The profiler itself is less than a hundred lines.
@@ -23184,7 +23184,7 @@ The view of the heap is one gauge, made for one value. But in \uix any value can
 game's score, the number of files, or a global of the module being written, which [[Edit.load]] changes while the gauge looks at it. This is what Bret Victor asks of a
 programming environment, in his essay {\em Learnable Programming}: to show the values of a program while it runs, instead of making the programmer imagine them.
 
-\pane{watch}{0 0 682 768}{Two gauges: the heap's use, rising until a collection, and a phrase whose value is a bool.}{fig:watch}
+\pane{watch}{0 0 682 768}{Two gauges: the clock's milliseconds modulo 4,000, a saw as the heap's use draws, and a phrase whose value is a bool.}{fig:watch}
 
 An integer phrase is compiled once, as a function, and each reading calls it. Another phrase is given to the toplevel again at each reading, which compiles it each time:
 

@@ -40,15 +40,17 @@
 # that module, shown in the same pane, scrolled up; then a place,
 # Counter.ml:25, typed in the Launcher and clicked, and the Value of
 # UI.look there, a record.
-# profile clicks Profile.start (), Mandelbrot.view, Profile.stop () and
-# Profile.report (), then opens the demo's module at a place,
-# Mandelbrot.ml:54: escape, where most of the time went, is Hot.
+# profile clicks Profile.start (), Mandelbrot.view, Profile.stop () (it
+# sampled) and the hottest function's name, then opens the demo's module
+# at a place, Mandelbrot.ml:54: escape, where most of the time went, is
+# Hot. (No count nor share is printed: they change with the code's size.)
 # notebook opens docs/pages/Notebook.md and clicks Notebook.run () in it
 # twice: each cell's answer under it, the second run's replacing the
 # first's, and a calculator, alive, under Calc.element (); then the cell
 # 1 + 2 made 1 + 20, and Notebook.check () says it with its place.
-# watch opens two gauges (Watch.view): the heap's use, its curve rising
-# for 20 seconds, and a bool, which is only written.
+# watch opens two gauges (Watch.view): the clock's milliseconds modulo
+# 4,000, a saw for 20 seconds, and a bool, which is only written. (Not
+# the heap's use, which changes with the code's size.)
 # trace opens examples/Fact.ml, traces fact by the right button's
 # Trace, then Fact.fact 3, its calls inside each other; Trace again,
 # and Fact.fact 3 is only its value; then Calc.apply (Trace.on) as the

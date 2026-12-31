@@ -1,6 +1,6 @@
 m 700 330 1
 m 700 330 0
-k \nProfile.start ()\nMandelbrot.view\nProfile.stop ()\nProfile.report ()\nEdit.view "micro/demos/Mandelbrot.ml"\nmicro/demos/Mandelbrot.ml:54
+k \nProfile.start ()\nMandelbrot.view\nProfile.stop () > 1000\nfst (List.hd (Profile.shares ()))\nEdit.view "micro/demos/Mandelbrot.ml"\nmicro/demos/Mandelbrot.ml:54
 m 700 288 2
 m 700 288 0
 m 700 304 2

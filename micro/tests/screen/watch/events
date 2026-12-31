@@ -1,8 +1,8 @@
 m 700 330 1
 m 700 330 0
-k \nWatch.view "Usage.used ()"\nWatch.view "Files.exists \\"notes\\""
+k \nWatch.view "Clock.millis env.clock mod 4000"\nWatch.view "Files.exists \\"notes\\""
 m 700 288 2
 m 700 288 0
-m 700 304 2
-m 700 304 0
+m 700 320 2
+m 700 320 0
 t 400

@@ -93302,3 +93302,18 @@ Claude dropped the IDE scenario's two extra files from the list, since they were
 Claude added separate check and category rows in `lite.sh`, so each u-IX family and the shared boot job show their own line.
 Claude confirmed planted failures are still caught and named, that `screen.sh` runs standalone, and that the coloured view shows u-IX categories.
 Claude was about to review the comments and docs before committing.
+
+------------------------------------------------------------------------
+
+## 2026-12-31 12:57
+
+**Yoann:**
+
+> let's commit!
+
+**Claude (summary):**
+
+Claude traced the failure to its own bug in `job()`, where `$1` was left unquoted in `[ $1 = -first ]`.
+Claude explained that most job names contain spaces, so the comparison failed and wrongly meant "not `-first`".
+The jobs still ran correctly, which is why the earlier checks missed the noise.
+Claude's checks only filtered the log for `FAIL` and the totals, so the warnings went unnoticed.

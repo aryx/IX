@@ -130,7 +130,7 @@ KD=
 family() { F=$1; KD=$2; }
 job() {
   wanted || return 0
-  local after= first=; [ $1 = -first ] && { first=1; slots=$((slots - 1)); shift; }
+  local after= first=; [ "$1" = -first ] && { first=1; slots=$((slots - 1)); shift; }
   case $1 in -after-ix|-after-tix|-after-uix) after=${1#-after-}; shift;; esac
   local name=$1; shift
   # its build not in this run (lite.sh uix has no t-IX build): a skip,

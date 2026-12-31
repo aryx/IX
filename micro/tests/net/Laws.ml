@@ -1,7 +1,7 @@
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The laws of micro/net/ (Ip, Tcp, Udp, Dns), with no machine and no
+ * The laws of micro/kernel/net/ (Ip, Tcp, Udp, Dns), with no machine and no
  * host: two stacks over a wire in memory, which loses packets as a
  * seeded generator says; a DNS query, and an answer written as a
  * resolver writes it. A u-ML program, run by OCaml and by

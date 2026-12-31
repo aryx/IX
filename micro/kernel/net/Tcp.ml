@@ -1,4 +1,4 @@
-(*s: micro/net/Tcp.ml *)
+(*s: micro/kernel/net/Tcp.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -502,4 +502,4 @@ let at_end (c : conn) : bool = c.inbox = "" && (c.got_fin || c.failed)
 let ping (st : stack) (dst : string) (id : int) (seq : int) : unit =
   st.send (Ip.make st.addr dst Ip.icmp (Ip.echo 8 id seq "u-IX"))
 (*e: function [[Tcp.ping]] *)
-(*e: micro/net/Tcp.ml *)
+(*e: micro/kernel/net/Tcp.ml *)

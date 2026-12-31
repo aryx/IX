@@ -4,7 +4,7 @@
 # from the sources they share with the Unix host, which dune builds
 # (machine/hosts/unix/dune, compiler/hosts/unix/dune):
 # - micro-machine.texe: the machine (machine/Opcode.ml, Machine.ml), the
-#   network's other end (net/: Ip.ml, Tcp.ml, Udp.ml, Dns.ml;
+#   network's other end (kernel/net/: Ip.ml, Tcp.ml, Udp.ml, Dns.ml;
 #   machine/peer/Peer.ml) and t-IX's own pieces (machine/hosts/tix/:
 #   MachineWord.ml, MicroMachineTix.ml);
 # - micro-ml.texe: the compiler (compiler/: Lexer.ml ... Compile.ml, and
@@ -42,7 +42,7 @@ all: micro-machine.texe micro-ml.texe
 	$ML -O3 -o $target $prereq
 
 # micro-machine, with t-IX's drawing messages, built beside its sources
-MACHINE_INCLUDES = -I machine -I machine/hosts/tix -I net -I machine/peer \
+MACHINE_INCLUDES = -I machine -I machine/hosts/tix -I kernel/net -I machine/peer \
     -I $T/TinyLibSystem/tinykernel -I $T
 DRAW = $T/TinyLibDraw.o
 machine/&.o: machine/&.ml $STDLIB
@@ -51,20 +51,20 @@ machine/hosts/tix/&.o: machine/hosts/tix/&.ml $STDLIB $SYS
 	$MLC $MACHINE_INCLUDES -o $target machine/hosts/tix/$stem.ml
 machine/peer/&.o: machine/peer/&.ml $STDLIB
 	$MLC $MACHINE_INCLUDES -o $target machine/peer/$stem.ml
-net/&.o: net/&.ml $STDLIB
-	$MLC $MACHINE_INCLUDES -o $target net/$stem.ml
+kernel/net/&.o: kernel/net/&.ml $STDLIB
+	$MLC $MACHINE_INCLUDES -o $target kernel/net/$stem.ml
 
 # The units in their order: a unit after those it names
 MACHINE_UNITS = $SYS $DRAW machine/Opcode.o machine/hosts/tix/MachineWord.o \
-    machine/Machine.o net/Ip.o net/Tcp.o net/Udp.o net/Dns.o \
+    machine/Machine.o kernel/net/Ip.o kernel/net/Tcp.o kernel/net/Udp.o kernel/net/Dns.o \
     machine/peer/Peer.o machine/hosts/tix/MicroMachineTix.o
 machine/Machine.o: machine/Opcode.o machine/hosts/tix/MachineWord.o
-net/Tcp.o: net/Ip.o
-net/Udp.o: net/Tcp.o
-net/Dns.o: net/Ip.o
-machine/peer/Peer.o: net/Udp.o
+kernel/net/Tcp.o: kernel/net/Ip.o
+kernel/net/Udp.o: kernel/net/Tcp.o
+kernel/net/Dns.o: kernel/net/Ip.o
+machine/peer/Peer.o: kernel/net/Udp.o
 machine/hosts/tix/MicroMachineTix.o: machine/Machine.o machine/peer/Peer.o \
-    net/Dns.o
+    kernel/net/Dns.o
 
 micro-machine.start.o: $STDLIB $MACHINE_UNITS
 # -a 48: the program's heap holds u-IX's memory (-m 7), its disk (2 MB)
@@ -99,7 +99,7 @@ micro-ml.texe: $CRT $MLRT micro-ml.start.o $STDLIB $COMPILER_UNITS $MLEND
 
 clean:
 	rm -f machine/*.o machine/*.tmi machine/peer/*.o machine/peer/*.tmi \
-	    machine/hosts/tix/*.o machine/hosts/tix/*.tmi net/*.o net/*.tmi \
+	    machine/hosts/tix/*.o machine/hosts/tix/*.tmi kernel/net/*.o kernel/net/*.tmi \
 	    compiler/*.o compiler/*.tmi \
 	    compiler/hosts/tix/*.o compiler/hosts/tix/*.tmi \
 	    *.o *.map *.manifest *.texe

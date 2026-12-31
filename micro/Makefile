@@ -147,7 +147,7 @@ ifeq ($(T),../tiny)
 	$(MAKE) -C ../tiny
 endif
 	@if [ $(O) != . ]; then mkdir -p $(O) && \
-	  find Buildfile machine net compiler \( -name Buildfile -o -name '*.ml' \) | \
+	  find Buildfile machine kernel/net compiler \( -name Buildfile -o -name '*.ml' \) | \
 	  tar -cf - -T - | tar -C $(O) -xf -; fi
 	cd $(O) && $(TIX)
 

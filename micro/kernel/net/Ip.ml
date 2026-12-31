@@ -1,4 +1,4 @@
-(*s: micro/net/Ip.ml *)
+(*s: micro/kernel/net/Ip.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -211,4 +211,4 @@ let reply (p : packet) : (int * int) option =
   then None
   else Some (get16 m 4, get16 m 6)
 (*e: function [[Ip.reply]] *)
-(*e: micro/net/Ip.ml *)
+(*e: micro/kernel/net/Ip.ml *)

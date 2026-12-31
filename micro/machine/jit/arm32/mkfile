@@ -11,7 +11,7 @@ U=$B/micro
 LIBDIRS=lib_code/jit
 <$TOP/mkfiles/mklibs
 MA=$TOP/micro/machine
-NET=$TOP/micro/net
+NET=$TOP/micro/kernel/net
 INCLUDES=-I $U -I . -I $MA -I $MA/peer -I $NET -I $MA/hosts/unix $LIBI $STDI
 LINK=$LD $LDH -nofollow
 

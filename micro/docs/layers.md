@@ -26,7 +26,7 @@ part's `.ml` files alone, and the row says so. t-IX in all:
 | debugging from outside a process | 1,159 | values inspected from the toplevel |
 | a machine like a real one | 3,302 | a stack machine made for u-ML |
 | a program for each use of text | 1,487 and more | one document model |
-| the network | about 550 | IP, TCP, UDP and DNS in u-ML (`net/`), a device of packets |
+| the network | about 550 | IP, TCP, UDP and DNS in u-ML (`kernel/net/`), a device of packets |
 | a browser, a database | 3,171 | a page read as a document (`browser/`); no database |
 
 These rows overlap a little, and some of what t-IX spends here u-IX
@@ -193,7 +193,7 @@ echo, UDP, names asked by DNS), the kernel runs the stack from its
 timer while a process waits, and the protocol lives in one place for
 the C and the ML programs.
 
-**u-IX instead:** the whole stack in u-ML, in `net/` and `browser/` (932 lines by
+**u-IX instead:** the whole stack in u-ML, in `kernel/net/` and `browser/` (932 lines by
 `make loc`): IP, TCP with its retransmissions, UDP, DNS, HTTP and a
 reader of HTML into the document model; one device of the machine
 that sends and receives IP packets, with no Ethernet under them; and

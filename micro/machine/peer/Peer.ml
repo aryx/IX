@@ -5,7 +5,7 @@
  * The other end of u-IX's wire, 10.0.0.1, in the host: what the
  * machine's device 5 sends comes here, and what this sends back is
  * what the device receives (micro/docs/machine.md). It is u-IX's own
- * stack (micro/net/Tcp.ml), listening on every address and port, as
+ * stack (micro/kernel/net/Tcp.ml), listening on every address and port, as
  * QEMU's user mode (slirp) is the other end of its guest's TCP:
  *
  *     u-IX's Tcp  ==packets==>  Peer's Tcp: a connection accepted,

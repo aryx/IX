@@ -1,4 +1,4 @@
-(*s: micro/net/Dns.ml *)
+(*s: micro/kernel/net/Dns.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -86,4 +86,4 @@ let answer (id : int) (s : string) : string option =
      with Invalid_argument _ -> ());
     Some !r
 (*e: function [[Dns.answer]] *)
-(*e: micro/net/Dns.ml *)
+(*e: micro/kernel/net/Dns.ml *)

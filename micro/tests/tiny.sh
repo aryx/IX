@@ -29,7 +29,7 @@ for p in $PROGS; do
   $ML -L micro/lib -L micro/kernel -o $W/root/micro/$p.img \
     micro/tests/corpus/$p.ml || exit 1
 done
-$ML -L micro/lib -L micro/kernel -L micro/net -o $W/root/micro/get.img \
+$ML -L micro/lib -L micro/kernel -L micro/kernel/net -o $W/root/micro/get.img \
   micro/browser/Http.ml micro/browser/Html.ml micro/tests/net/Get.ml || exit 1
 tix_disk $W/root $W/disk.img || exit 1
 { echo rc

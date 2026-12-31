@@ -72,9 +72,9 @@ case $system in
     what="u-IX's modules"
     loaded="$(for m in $(cat micro/kernel/order); do
         [ $m = image/Heap ] || echo micro/kernel/$m; done)
-      $(for d in net graphics ui debugger editor browser apps tools office games system; do
+      $(for d in kernel/net graphics ui debugger editor browser apps tools office games system; do
         for m in $(cat micro/$d/order); do echo micro/$d/$m; done; done)"
-    own="kernel kernel/devices kernel/image net graphics ui debugger editor browser apps tools office games system
+    own="kernel kernel/devices kernel/image kernel/net graphics ui debugger editor browser apps tools office games system
       compiler compiler/hosts/uix machine"
     programs="-no-models -L micro/lib $(for d in $own; do
         echo -own micro/$d; done)

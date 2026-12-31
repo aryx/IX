@@ -1,12 +1,12 @@
-(*s: micro/net/Net.ml *)
+(*s: micro/kernel/net/Net.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * The network's driver: u-IX's stack (Tcp), at the address 10.0.0.2,
  * over the machine's device 5 (micro/docs/machine.md), to the host's
- * end of the wire, 10.0.0.1. A kernel's module, as Disk, though it
- * lives beside the layers it drives: analyze.dl's rules let it reach
- * the device and the memory.
+ * end of the wire, 10.0.0.1. It is a driver, as Disk, beside the
+ * layers it drives: analyze.dl's rules let it reach the device and the
+ * memory.
  *
  * u-IX has no interrupts, so a thread that waits for the network runs
  * it meanwhile: poll() waits a tenth of a second at most for a packet
@@ -137,4 +137,4 @@ let ping (n : Cap.net) (addr : string) : bool =
   Tcp.ping stack_ addr 1 seq;
   until_ n 10 (fun () -> List.mem (1, seq) stack_.echoes)
 (*e: function [[Net.ping]] *)
-(*e: micro/net/Net.ml *)
+(*e: micro/kernel/net/Net.ml *)

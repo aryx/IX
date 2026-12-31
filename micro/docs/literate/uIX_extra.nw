@@ -3118,12 +3118,12 @@ module Word = MachineWord
 @
 
 %******************************************************************************
-\section{[[micro/net/]]}
+\section{[[micro/kernel/net/]]}
 %******************************************************************************
 
-\subsection*{[[micro/net/Ip.ml]]}
+\subsection*{[[micro/kernel/net/Ip.ml]]}
 
-<<micro/net/Ip.ml>>=
+<<micro/kernel/net/Ip.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -3221,9 +3221,9 @@ module Word = MachineWord
 <<function [[Ip.reply]]>>
 @
 
-\subsection*{[[micro/net/Udp.ml]]}
+\subsection*{[[micro/kernel/net/Udp.ml]]}
 
-<<micro/net/Udp.ml>>=
+<<micro/kernel/net/Udp.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -3272,9 +3272,9 @@ module Word = MachineWord
 <<function [[Udp.take]]>>
 @
 
-\subsection*{[[micro/net/Dns.ml]]}
+\subsection*{[[micro/kernel/net/Dns.ml]]}
 
-<<micro/net/Dns.ml>>=
+<<micro/kernel/net/Dns.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -3328,9 +3328,9 @@ module Word = MachineWord
 <<function [[Dns.answer]]>>
 @
 
-\subsection*{[[micro/net/Tcp.ml]]}
+\subsection*{[[micro/kernel/net/Tcp.ml]]}
 
-<<micro/net/Tcp.ml>>=
+<<micro/kernel/net/Tcp.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -3482,17 +3482,17 @@ module Word = MachineWord
 <<function [[Tcp.ping]]>>
 @
 
-\subsection*{[[micro/net/Net.ml]]}
+\subsection*{[[micro/kernel/net/Net.ml]]}
 
-<<micro/net/Net.ml>>=
+<<micro/kernel/net/Net.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * The network's driver: u-IX's stack (Tcp), at the address 10.0.0.2,
  * over the machine's device 5 (micro/docs/machine.md), to the host's
- * end of the wire, 10.0.0.1. A kernel's module, as Disk, though it
- * lives beside the layers it drives: analyze.dl's rules let it reach
- * the device and the memory.
+ * end of the wire, 10.0.0.1. It is a driver, as Disk, beside the
+ * layers it drives: analyze.dl's rules let it reach the device and the
+ * memory.
  *
  * u-IX has no interrupts, so a thread that waits for the network runs
  * it meanwhile: poll() waits a tenth of a second at most for a packet
@@ -5627,7 +5627,7 @@ module Word = MachineWord
  * The other end of u-IX's wire, 10.0.0.1, in the host: what the
  * machine's device 5 sends comes here, and what this sends back is
  * what the device receives (micro/docs/machine.md). It is u-IX's own
- * stack (micro/net/Tcp.ml), listening on every address and port, as
+ * stack (micro/kernel/net/Tcp.ml), listening on every address and port, as
  * QEMU's user mode (slirp) is the other end of its guest's TCP:
  *
  *     u-IX's Tcp  ==packets==>  Peer's Tcp: a connection accepted,

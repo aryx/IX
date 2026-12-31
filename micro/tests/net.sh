@@ -2,7 +2,7 @@
 # Claude Code
 # Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
 #
-# The tests of micro/net/ (plan_micro_ix.md, "The network", step 1),
+# The tests of micro/kernel/net/ (plan_micro_ix.md, "The network", step 1),
 # with no machine of u-IX's and no host's end: tests/net/Laws.ml, two
 # stacks over a wire in memory,
 # 1. run by OCaml: its laws, a line each, against net/laws.expected
@@ -28,7 +28,7 @@ T=$ROOT/micro/tests/net
 E=$T/laws.expected
 fails=0
 fail() { echo "FAIL  $1"; fails=$((fails + 1)); }
-FILES="$ROOT/micro/net/Ip.ml $ROOT/micro/net/Tcp.ml $ROOT/micro/net/Udp.ml $ROOT/micro/net/Dns.ml $T/Laws.ml"
+FILES="$ROOT/micro/kernel/net/Ip.ml $ROOT/micro/kernel/net/Tcp.ml $ROOT/micro/kernel/net/Udp.ml $ROOT/micro/kernel/net/Dns.ml $T/Laws.ml"
 
 cp $FILES $T/Pcap.ml $W/
 (cd $W && ocamlfind ocamlopt -o laws Ip.ml Tcp.ml Udp.ml Dns.ml Laws.ml &&
@@ -72,7 +72,7 @@ if cmp -s $W/session $T/session.expected; then
   echo "ok    u-IX's shell with -net: $(wc -l < $T/lines | tr -d ' ') lines typed, the answers recorded"
 else fail "u-IX's shell with -net"; diff $T/session.expected $W/session | head -20; fi
 # a program alone, which tiny.sh runs on t-IX too, its output the same
-$ML -L micro/lib -L micro/kernel -L micro/net -o $W/get.img \
+$ML -L micro/lib -L micro/kernel -L micro/kernel/net -o $W/get.img \
     micro/browser/Http.ml micro/browser/Html.ml $T/Get.ml &&
   $MM -net $T/www $W/get.img > $W/get.out 2>&1
 if cmp -s $W/get.out $T/get.expected; then

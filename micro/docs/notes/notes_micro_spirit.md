@@ -61,7 +61,7 @@ they are functions called at the toplevel.
 
 Some parts of u-IX answer "no" to a question, each for a reason.
 
-- **The network speaks other people's protocols.** `net/` has IP, TCP
+- **The network speaks other people's protocols.** `kernel/net/` has IP, TCP
   and DNS, `browser/Http` HTTP, and `browser/Html` reads HTML. None of these formats was
   defined by u-IX (question 4). What it buys is today's Internet:
   `Web.wp` shows a Wikipedia page. `browser/Html` keeps the cost small by

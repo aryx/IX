@@ -1,4 +1,4 @@
-(*s: micro/net/Udp.ml *)
+(*s: micro/kernel/net/Udp.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -81,4 +81,4 @@ let take (st : Tcp.stack) (port : int) : datagram list =
   st.datagrams <- List.rev !rest;
   List.rev !mine
 (*e: function [[Udp.take]] *)
-(*e: micro/net/Udp.ml *)
+(*e: micro/kernel/net/Udp.ml *)

@@ -15,11 +15,11 @@ A=${A:-$ROOT/_build/default/analyzers/Main.exe}
 # (from micro/, the paths the recorded reports have; Heap is the boot
 # image's, as host.sh's kernel says)
 cd micro
-files=$(for d in kernel net graphics ui debugger editor browser apps tools games demos examples; do
+files=$(for d in kernel kernel/net graphics ui debugger editor browser apps tools games demos examples; do
     ordered $d; done |
   grep -v /Heap.ml)
 run() {
-  $A -bugs -L lib -own kernel -own net -own graphics -own ui -own debugger -own editor \
+  $A -bugs -L lib -own kernel -own kernel/net -own graphics -own ui -own debugger -own editor \
     -own browser -own apps -own tools -own games -own demos -own examples "$@" 2>&1
 }
 run $files > $W/system

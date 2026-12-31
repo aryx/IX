@@ -24,9 +24,9 @@ micro/machine/Opcode.ml:59: dead: Opcode.of_code, nothing names it
 micro/machine/Opcode.ml:61: dead: Opcode.name, nothing names it
 micro/machine/Opcode.ml:65: dead: Opcode.find, in init but no call goes through the pointer
 micro/machine/Opcode.ml:73: dead: Opcode.of_name, nothing names it
-micro/net/Tcp.ml:251: never matched: Tcp.state.Closed, built in Tcp.fail, no pattern tells it apart
-micro/net/Tcp.ml:341: never set: Tcp.stack.ports, mutable, built in Tcp.create, nothing live sets it
-micro/net/Tcp.ml:447: dead: Tcp.listen, nothing names it
-micro/net/Tcp.ml:451: dead: Tcp.accept, nothing names it
-micro/net/Udp.ml:54: dead field: Udp.datagram.dst stored in Udp.read, nothing live reads it
+micro/kernel/net/Tcp.ml:251: never matched: Tcp.state.Closed, built in Tcp.fail, no pattern tells it apart
+micro/kernel/net/Tcp.ml:341: never set: Tcp.stack.ports, mutable, built in Tcp.create, nothing live sets it
+micro/kernel/net/Tcp.ml:447: dead: Tcp.listen, nothing names it
+micro/kernel/net/Tcp.ml:451: dead: Tcp.accept, nothing names it
+micro/kernel/net/Udp.ml:54: dead field: Udp.datagram.dst stored in Udp.read, nothing live reads it
 micro/office/Sheet.ml:199: dead: Sheet:fun at line 199, nothing names it

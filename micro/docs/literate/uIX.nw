@@ -698,7 +698,7 @@ modules from the disk:
 \begin{vdiagram}
     on the host                   |            on micro-machine
                                   |
-  lib/ kernel/ compiler/          |   lib/ kernel/ net/ graphics/ ui/ apps/ ...
+  lib/ kernel/ compiler/          |   lib/ kernel/ graphics/ ui/ apps/ ...
       |                           |       |              (sources, on the disk)
       v                           |       v
   micro-ml  ----->  boot.img -----|-->  the loader  ----->  the loaded modules
@@ -1126,9 +1126,9 @@ a text on the screen & \ref{chap:textview} & [[ui/]] [[TextView]] & 350 \\
 panes, editing & \ref{chap:panes} & [[ui/]] [[UI]] [[Panes]] [[editor/]] [[Edit]] & 297 \\
 main loop & \ref{chap:desktop} & [[system/]] [[Desktop]] & 412 \\
 \midrule
-IP, UDP, names & \ref{chap:ip} & [[net/]] [[Ip]] [[Udp]] [[Dns]] & 212 \\
-TCP & \ref{chap:tcp} & [[net/]] [[Tcp]] & 331 \\
-packets, connections & \ref{chap:net} & [[net/]] [[Net]] & 82 \\
+IP, UDP, names & \ref{chap:ip} & [[kernel/net/]] [[Ip]] [[Udp]] [[Dns]] & 212 \\
+TCP & \ref{chap:tcp} & [[kernel/net/]] [[Tcp]] & 331 \\
+packets, connections & \ref{chap:net} & [[kernel/net/]] [[Net]] & 82 \\
 web pages & \ref{chap:web} & [[browser/]] [[Http]] [[Html]] [[Web]] & 481 \\
 \midrule
 shell, commands & \ref{chap:shell} & [[tools/]] [[Shell]] [[Utils]] [[NetUtils]] [[system/]] [[Console]] & 267 \\
@@ -11096,7 +11096,7 @@ others. In \uix there are two steps:
      +-------------------------------+     +----------------------------+
      | lib/       Stdlib, List, ...  |     | lib/      Stdlib, List ... |
      | kernel/    Mem, Cap, Files ...|     | kernel/   Mem, Cap ...     |
-     | compiler/  Lexer ... Compile  |     | net/ graphics/ ui/ editor/ |
+     | compiler/  Lexer ... Compile  |     | graphics/ ui/ editor/      |
      | kernel/image/  Heap           |     | apps/ tools/ office/ ...   |
      |            Load Toplevel Boot |     | system/   Desktop          |
      +-------------------------------+     +----------------------------+
@@ -14476,7 +14476,7 @@ device that sends and receives the packets.
 \chapter{IP, UDP and DNS}
 %******************************************************************************
 \label{chap:ip}
-%files: net/Ip.ml Udp.ml Dns.ml
+%files: kernel/net/Ip.ml Udp.ml Dns.ml
 
 \uix can read a page of Wikipedia. Between the word that you click and the page, there are five protocols, invented between 1974 and 1996, and
 documented in public texts, the {RFC}s. This part follows them from the bottom to the top. This chapter is about the small messages,
@@ -14490,11 +14490,11 @@ as files.
 The protocols are in layers. Each one adds a {header} in front of what the layer above gives it, as an envelope put in another one:
 \begin{vdiagram}
      browser/Web        shows the page
-     browser/Http       asks for the page                net/Dns
-     net/Tcp            a reliable stream of bytes       net/Udp
+     browser/Http       asks for the page                kernel/net/Dns
+     kernel/net/Tcp     a reliable stream of bytes       kernel/net/Udp
                  \                                      /
-                  net/Ip     a packet from one machine to another
-                  net/Net    the device
+                  kernel/net/Ip     a packet from one machine to another
+                  kernel/net/Net    the device
 
    on the wire:
 
@@ -14829,7 +14829,7 @@ protocols needed to find who is on the local network. The version 6 of IP, with 
 \chapter{TCP}
 %******************************************************************************
 \label{chap:tcp}
-%files: net/Tcp.ml
+%files: kernel/net/Tcp.ml
 
 IP loses packets. A page of the Web needs hundreds of them, and all the bytes must arrive, in the right order, exactly once. How to build something reliable on something that is not? This is the role of TCP, designed
 by Cerf and Kahn in 1974. It is the most complex protocol of this part, and one of the most beautiful.
@@ -15470,7 +15470,7 @@ reference if you want to see them at work.
 \chapter{The Network Driver}
 %******************************************************************************
 \label{chap:net}
-%files: net/Net.ml
+%files: kernel/net/Net.ml
 
 The protocols of the last two chapters compute on strings. They do not know how to send a packet, nor when to call [<Tcp.tick()>]. The module [[Net]] connects them to the device, and gives
 to the programs functions that wait for an answer.

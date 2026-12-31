@@ -154,7 +154,7 @@ applications, on the host and under t-IX:
   any text is run by the toplevel (`tests/screen.sh`). The help has a
   page for each layer, with its commands to click (`docs/pages/`);
 - the applications: the utilities, a calculator, the versions of the
-  files (`apps/`, `tools/`), a web browser (`browser/`, over `net/`), an office suite whose
+  files (`apps/`, `tools/`), a web browser (`browser/`, over `kernel/net/`), an office suite whose
   documents hold each other (`office/`), and games (`games/`).
 
 What is left is in

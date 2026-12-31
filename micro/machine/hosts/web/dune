@@ -17,7 +17,7 @@
 
 ; the network's other end: u-IX's own stack, and the peer the hosts
 ; share
-(copy_files# ../../../net/{Ip,Tcp,Udp}.ml)
+(copy_files# ../../../kernel/net/{Ip,Tcp,Udp}.ml)
 (copy_files# ../../peer/Peer.ml)
 
 (executable

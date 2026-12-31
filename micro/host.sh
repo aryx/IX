@@ -91,7 +91,7 @@ kernel() {
 base() {
   ordered micro/lib
   kernel
-  ordered micro/net
+  ordered micro/kernel/net
   ordered micro/graphics
 }
 

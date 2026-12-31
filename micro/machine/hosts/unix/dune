@@ -18,7 +18,7 @@
 
 ; the network's other end: u-IX's own stack, and the peer both hosts
 ; share
-(copy_files# ../../../net/{Ip,Tcp,Udp}.ml)
+(copy_files# ../../../kernel/net/{Ip,Tcp,Udp}.ml)
 (copy_files# ../../peer/Peer.ml)
 
 ; -inline: get, set, push and pop inlined into step, the machine runs

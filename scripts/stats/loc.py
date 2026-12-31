@@ -413,7 +413,7 @@ ORDER = {
              "TinyLibExecutable", "TinyLibMachine", "TinyLibDraw",
              "TinyLibGUI", "TinyLibPlayground"],
     "micro": ["kernel", "compiler", "ui", "editor", "tools", "apps", "office",
-              "browser", "net", "machine",
+              "browser", "machine",
               "lib", "graphics"],
 }
 

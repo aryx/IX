@@ -1,4 +1,4 @@
-(*s: micro/apps/Web.ml *)
+(*s: micro/browser/Web.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -175,4 +175,4 @@ let back (n : Cap.net) : unit =
 let wp (n : Cap.net) (word : string) : unit =
   www n ("https://en.wikipedia.org/api/rest_v1/page/html/" ^ word)
 (*e: function [[Web.wp]] *)
-(*e: micro/apps/Web.ml *)
+(*e: micro/browser/Web.ml *)

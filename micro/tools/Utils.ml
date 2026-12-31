@@ -24,8 +24,7 @@
  * du, walk and the others, nor ls -l (a file has only its name and its
  * bytes), nor utils' fold over a tree of directories, which Files does
  * not have. grep's patterns are substrings, not regular expressions.
- * head, load and uptime are u-IX's own; get and ping are t-IX's programs of
- * those names in C (user/get.c, user/ping.c), here a function each.
+ * head, load and uptime are u-IX's own. The network's are NetUtils'.
  *)
 
 (*****************************************************************************)
@@ -105,21 +104,6 @@ let head (n : int) (text : string) : string list =
 (* [sort text] is the lines of text, sorted. *)
 let sort (text : string) : string list = List.sort compare (lines text)
 (*e: functions [[Utils]] head and sort *)
-
-(*****************************************************************************)
-(* The network *)
-(*****************************************************************************)
-
-(*s: functions [[Utils]] network *)
-(* The page at a URL, as t-IX's get: "example.com/a.txt",
- * "http://10.0.0.1/" or "https://...". *)
-let get (n : Cap.net) (url : string) : string = Http.get n url
-
-(* [ping n host] says whether host, by name or address, answers an echo. *)
-let ping (n : Cap.net) (host : string) : string =
-  if Net.ping n (Net.address n host) then host ^ " is alive"
-  else host ^ ": no answer"
-(*e: functions [[Utils]] network *)
 
 (*****************************************************************************)
 (* The clock *)

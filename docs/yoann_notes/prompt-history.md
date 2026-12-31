@@ -93317,3 +93317,37 @@ Claude traced the failure to its own bug in `job()`, where `$1` was left unquote
 Claude explained that most job names contain spaces, so the comparison failed and wrongly meant "not `-first`".
 The jobs still ran correctly, which is why the earlier checks missed the noise.
 Claude's checks only filtered the log for `FAIL` and the totals, so the warnings went unnoticed.
+
+------------------------------------------------------------------------
+
+## 2026-12-31 13:12
+
+**Yoann:**
+
+> let's commit
+
+**Claude (summary):**
+
+Claude said it would put both fixes into the tree, run the gate once over them, and make two commits if it passed.
+Yoann's follow-up goes past the commit and asks about restructuring the micro tree instead.
+Claude's answer itself covered only the commit plan, with no details on what the two fixes were.
+
+------------------------------------------------------------------------
+
+## 2026-12-31 13:19
+
+**Yoann:**
+
+> what about having a micro/browser/ and move Web.ml and Html.ml and Http.ml there? And by then move micro/net/ to micro/kernel/net/ ? What do you think?
+
+**Claude (summary):**
+
+Claude said it would check which modules use Web.ml, Html.ml, and Http.ml before deciding on the proposed moves.
+
+------------------------------------------------------------------------
+
+## 2026-12-31 13:22
+
+**Yoann:**
+
+> ok. regarding the dependency, maybe we could have a WebUtils.ml that split from Utils.ml, or NetUtils.ml, I dunno

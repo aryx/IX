@@ -3552,9 +3552,13 @@ module Word = MachineWord
 <<function [[Net.ping]]>>
 @
 
-\subsection*{[[micro/net/Http.ml]]}
+%******************************************************************************
+\section{[[micro/browser/]]}
+%******************************************************************************
 
-<<micro/net/Http.ml>>=
+\subsection*{[[micro/browser/Http.ml]]}
+
+<<micro/browser/Http.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -3613,9 +3617,9 @@ module Word = MachineWord
 <<function [[Http.get]]>>
 @
 
-\subsection*{[[micro/net/Html.ml]]}
+\subsection*{[[micro/browser/Html.ml]]}
 
-<<micro/net/Html.ml>>=
+<<micro/browser/Html.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -3697,6 +3701,64 @@ module Word = MachineWord
 (*****************************************************************************)
 
 <<function [[Html.markdown]]>>
+@
+
+\subsection*{[[micro/browser/Web.ml]]}
+
+<<micro/browser/Web.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The web's commands, which read a page in a pane, as a document. The
+ * shell takes them as it takes Utils' (Shell). They are apart from
+ * Utils because they need a screen, and Utils' commands do not, so that
+ * the console's system has those. The shell lists every value of Web
+ * as a command, so the helpers' names end in _ (docs/language.md, rule
+ * 8), and the shell does not see them.
+ *
+ *     www example.com        Web.www "example.com"
+ *     wp OCaml               Wikipedia's page on OCaml
+ *
+ * A link is followed by a middle click on its number in the text, [3],
+ * or on its phrase, Web.www "...", in the list at the page's end
+ * (Html; Desktop's phrase finds the one from the other). It is read in
+ * the same pane, whose toolbar's Web.back goes back to the page before.
+ * Its Web.copy opens a second pane of the page, to follow a link in
+ * one and keep the page in the other.
+ *
+ * dropped:
+ * Against t-IX's browser (TinyBrowser): the address bar, forward, a
+ * history beyond each pane's pages, a search engine's words, the
+ * pictures.
+ *)
+
+(*****************************************************************************)
+(* A pane of pages *)
+(*****************************************************************************)
+
+<<type [[Web.page]]>>
+
+<<constant [[Web.pages_]]>>
+
+<<function [[Web.current_]]>>
+
+<<function [[Web.name_]]>>
+
+<<function [[Web.load_]]>>
+
+<<function [[Web.open_]]>>
+
+(*****************************************************************************)
+(* The commands *)
+(*****************************************************************************)
+
+<<function [[Web.www]]>>
+
+<<function [[Web.copy]]>>
+
+<<function [[Web.back]]>>
+
+<<function [[Web.wp]]>>
 @
 
 %******************************************************************************
@@ -3964,64 +4026,6 @@ module Word = MachineWord
 \section{[[micro/apps/]]}
 %******************************************************************************
 
-\subsection*{[[micro/apps/Web.ml]]}
-
-<<micro/apps/Web.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The web's commands, which read a page in a pane, as a document. The
- * shell takes them as it takes Utils' (Shell). They are apart from
- * Utils because they need a screen, and Utils' commands do not, so that
- * the console's system has those. The shell lists every value of Web
- * as a command, so the helpers' names end in _ (docs/language.md, rule
- * 8), and the shell does not see them.
- *
- *     www example.com        Web.www "example.com"
- *     wp OCaml               Wikipedia's page on OCaml
- *
- * A link is followed by a middle click on its number in the text, [3],
- * or on its phrase, Web.www "...", in the list at the page's end
- * (Html; Desktop's phrase finds the one from the other). It is read in
- * the same pane, whose toolbar's Web.back goes back to the page before.
- * Its Web.copy opens a second pane of the page, to follow a link in
- * one and keep the page in the other.
- *
- * dropped:
- * Against t-IX's browser (TinyBrowser): the address bar, forward, a
- * history beyond each pane's pages, a search engine's words, the
- * pictures.
- *)
-
-(*****************************************************************************)
-(* A pane of pages *)
-(*****************************************************************************)
-
-<<type [[Web.page]]>>
-
-<<constant [[Web.pages_]]>>
-
-<<function [[Web.current_]]>>
-
-<<function [[Web.name_]]>>
-
-<<function [[Web.load_]]>>
-
-<<function [[Web.open_]]>>
-
-(*****************************************************************************)
-(* The commands *)
-(*****************************************************************************)
-
-<<function [[Web.www]]>>
-
-<<function [[Web.copy]]>>
-
-<<function [[Web.back]]>>
-
-<<function [[Web.wp]]>>
-@
-
 \subsection*{[[micro/tools/Utils.ml]]}
 
 <<micro/tools/Utils.ml>>=
@@ -4050,8 +4054,7 @@ module Word = MachineWord
  * du, walk and the others, nor ls -l (a file has only its name and its
  * bytes), nor utils' fold over a tree of directories, which Files does
  * not have. grep's patterns are substrings, not regular expressions.
- * head, load and uptime are u-IX's own; get and ping are t-IX's programs of
- * those names in C (user/get.c, user/ping.c), here a function each.
+ * head, load and uptime are u-IX's own. The network's are NetUtils'.
  *)
 
 (*****************************************************************************)
@@ -4079,16 +4082,30 @@ module Word = MachineWord
 <<functions [[Utils]] head and sort>>
 
 (*****************************************************************************)
-(* The network *)
-(*****************************************************************************)
-
-<<functions [[Utils]] network>>
-
-(*****************************************************************************)
 (* The clock *)
 (*****************************************************************************)
 
 <<functions [[Utils]] clock>>
+@
+
+\subsection*{[[micro/tools/NetUtils.ml]]}
+
+<<micro/tools/NetUtils.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The network's utilities, commands of the shell as Utils' (Shell).
+ * They are apart from Utils so that it stands on the kernel alone, and
+ * a system without the network has it.
+ *
+ *     get example.com/a.txt | wc
+ *     ping 10.0.0.1
+ *
+ * They are t-IX's programs of those names in C (user/get.c,
+ * user/ping.c), here a function each.
+ *)
+
+<<functions [[NetUtils]]>>
 @
 
 \subsection*{[[micro/tools/Shell.ml]]}
@@ -4098,8 +4115,8 @@ module Word = MachineWord
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * The shell: a line of commands, as Unix's, translated to a phrase and
- * run by the toplevel. A command is a value of Utils (or of Web), which
- * the toplevel knows with its type:
+ * run by the toplevel. A command is a value of Utils, NetUtils or Web,
+ * which the toplevel knows with its type:
  *
  *     cat notes                Utils.cat "notes"
  *     cat notes | head 5       Utils.head 5 (Utils.cat "notes")
@@ -4118,8 +4135,8 @@ module Word = MachineWord
  * with Cap.read or Cap.disk: cat, cp, rm) are files from it; a
  * filter's (grep, head) are not. Two directories are made of the
  * toplevel's values, as Plan 9's /proc is of its processes: /bin,
- * Utils' and Web's, the commands, and /mod/M, the module M's, each
- * with its type.
+ * the commands, and /mod/M, the values of the module M, each with its
+ * type.
  * micro/docs/plans/plan_micro_ix.md, "The shell", says why.
  *
  * dropped:

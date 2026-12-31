@@ -61,10 +61,10 @@ they are functions called at the toplevel.
 
 Some parts of u-IX answer "no" to a question, each for a reason.
 
-- **The network speaks other people's protocols.** `net/` has IP, TCP,
-  DNS and HTTP, and `net/Html` reads HTML. None of these formats was
+- **The network speaks other people's protocols.** `net/` has IP, TCP
+  and DNS, `browser/Http` HTTP, and `browser/Html` reads HTML. None of these formats was
   defined by u-IX (question 4). What it buys is today's Internet:
-  `Web.wp` shows a Wikipedia page. `net/Html` keeps the cost small by
+  `Web.wp` shows a Wikipedia page. `browser/Html` keeps the cost small by
   turning a page into the document model at once, so that past that
   point nothing knows about HTML (question 3).
 - **A document is kept as Markdown's marks.** Its file is still a text

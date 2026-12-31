@@ -6,7 +6,6 @@ micro/compiler/Lexer.ml:265: dead field: Lexer.t.tend stored in Lexer.all, nothi
 micro/compiler/Lexer.ml:265: dead field: Lexer.t.tline stored in Lexer.all, nothing live reads it
 micro/compiler/Lexer.ml:265: dead field: Lexer.t.tok stored in Lexer.all, nothing live reads it
 micro/debugger/Trace.ml:152: dead: print, in Trace.on but no call goes through the pointer
-micro/editor/Ide.ml:124: dead field: Ide.watched.error stored in Ide.analyse, nothing live reads it
 micro/games/Cave.ml: dead global: Cave.hall, nothing live names it
 micro/graphics/Graphics.ml: dead global: Graphics.dark_green, nothing live names it
 micro/kernel/Cap.ml:68: dead field: Cap.t.net stored in Cap.boot, nothing live reads it

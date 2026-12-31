@@ -543,7 +543,7 @@ directly:
   |  sh   | |  ls   | | editor |     | apps      Shell  Utils  Calc  Web    |
   +-------+ +-------+ +--------+     | system    Desktop                    |
   | libc  | | libc  | | libX11 |     | ui        Panes  TextView  Texts     |
-  +-------+ +-------+ +--------+     | net       Ip  Tcp  Http              |
+  +-------+ +-------+ +--------+     | net       Ip  Tcp  Dns               |
   ======== system calls ========     | graphics  Graphics                   |
   +----------------------------+     | kernel    Files  Thread  Mem  Disk   |
   | kernel                     |     | compiler  Parser  Types  Compile     |
@@ -1129,9 +1129,9 @@ main loop & \ref{chap:desktop} & [[system/]] [[Desktop]] & 412 \\
 IP, UDP, names & \ref{chap:ip} & [[net/]] [[Ip]] [[Udp]] [[Dns]] & 212 \\
 TCP & \ref{chap:tcp} & [[net/]] [[Tcp]] & 331 \\
 packets, connections & \ref{chap:net} & [[net/]] [[Net]] & 82 \\
-web pages & \ref{chap:web} & [[net/]] [[Http]] [[Html]] [[apps/]] [[Web]] & 481 \\
+web pages & \ref{chap:web} & [[browser/]] [[Http]] [[Html]] [[Web]] & 481 \\
 \midrule
-shell, commands & \ref{chap:shell} & [[tools/]] [[Shell]] [[Utils]] [[system/]] [[Console]] & 267 \\
+shell, commands & \ref{chap:shell} & [[tools/]] [[Shell]] [[Utils]] [[NetUtils]] [[system/]] [[Console]] & 267 \\
 version control & \ref{chap:vcs} & [[tools/]] [[Vcs]] & 108 \\
 an IDE & \ref{chap:ide} & [[editor/]] [[Ide]] & 190 \\
 a notebook & \ref{chap:ide} & [[demos/]] [[Notebook]] & 55 \\
@@ -14489,8 +14489,8 @@ as files.
 
 The protocols are in layers. Each one adds a {header} in front of what the layer above gives it, as an envelope put in another one:
 \begin{vdiagram}
-     apps/Web           shows the page
-     net/Http           asks for the page                net/Dns
+     browser/Web        shows the page
+     browser/Http       asks for the page                net/Dns
      net/Tcp            a reliable stream of bytes       net/Udp
                  \                                      /
                   net/Ip     a packet from one machine to another
@@ -15615,7 +15615,7 @@ let pings_ : int ref = ref 0
 \chapter{The Web}
 %******************************************************************************
 \label{chap:web}
-%files: net/Http.ml Html.ml apps/Web.ml
+%files: browser/Http.ml Html.ml Web.ml
 
 A browser is today one of the biggest programs of a computer, with tens of millions of LOC. The one of this chapter has less than 500, because it does not try to show a page as its author designed it. It extracts the text, the titles, and the links, and gives
 them to the document model of Chapter~\ref{chap:documents}. For an article of Wikipedia, this is what we want.
@@ -16424,7 +16424,9 @@ let head (n : int) (text : string) : string list =
 let sort (text : string) : string list = List.sort compare (lines text)
 @
 
-<<functions [[Utils]] network>>=
+The commands of the network are in a module of their own, [[NetUtils]], so that [[Utils]] stands on the kernel alone:
+
+<<functions [[NetUtils]]>>=
 (* The page at a URL, as t-IX's get: "example.com/a.txt",
  * "http://10.0.0.1/" or "https://...". *)
 let get (n : Cap.net) (url : string) : string = Http.get n url
@@ -16520,8 +16522,11 @@ Two directories do not exist on the disk. [[/bin]] contains the commands, and [[
 that [<Utils.ls()>] is also a way to explore the system.
 
 <<functions [[Shell]] commands and modules>>=
+(* The modules whose values are commands. *)
+let sources : string list = [ "Utils."; "NetUtils."; "Web." ]
+
 let commands () : (string * string) list =
-  Command.names "Utils." @ Command.names "Web."
+  List.concat (List.map Command.names sources)
 @
 
 <<function [[Shell.modules]]>>=
@@ -16559,7 +16564,8 @@ let stage (r : Cap.read) (before : string) (s : string) : string =
           if a <> "" && digits a 0 then " " ^ a
           else " " ^ quote (if disk then path a else a)
         in
-        (if List.mem_assoc c (Command.names "Web.") then "Web." else "Utils.")
+        let has (m : string) : bool = List.mem_assoc c (Command.names m) in
+        List.hd (List.filter has sources)
         ^ c ^ String.concat "" (List.map arg args)
     | _ -> s
   in

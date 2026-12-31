@@ -27,7 +27,7 @@ part's `.ml` files alone, and the row says so. t-IX in all:
 | a machine like a real one | 3,302 | a stack machine made for u-ML |
 | a program for each use of text | 1,487 and more | one document model |
 | the network | about 550 | IP, TCP, UDP and DNS in u-ML (`net/`), a device of packets |
-| a browser, a database | 3,171 | a page read as a document (`apps/Web`, `net/Html`); no database |
+| a browser, a database | 3,171 | a page read as a document (`browser/`); no database |
 
 These rows overlap a little, and some of what t-IX spends here u-IX
 spends differently (u-IX's collector is still a collector). So they
@@ -58,8 +58,8 @@ so given; few are ported.
 | paint, draw | shapes, not pixels: strokes, polygons, boxes, arrows and texts, Graphics' Polygon, Line and Text | `office/Paint`; the picture is not saved |
 | play | tunes written as text, synthesized, on a speaker of one stream | `apps/Music`; WAV files, the kernel's voices mixed |
 | orrery | nothing: no float | |
-| www | pages read as documents | `apps/Web`; a browser |
-| get, ping | functions applied at the toplevel | `tools/Utils`; the network |
+| www | pages read as documents | `browser/Web`; a browser |
+| get, ping | functions applied at the toplevel | `tools/NetUtils`; the network |
 | db, put, httpd | nothing | a database; the network |
 | bigmem, mltests, square, temp | t-IX's tests: `tests/` | |
 
@@ -193,7 +193,7 @@ echo, UDP, names asked by DNS), the kernel runs the stack from its
 timer while a process waits, and the protocol lives in one place for
 the C and the ML programs.
 
-**u-IX instead:** the whole stack in u-ML, in `net/` (932 lines by
+**u-IX instead:** the whole stack in u-ML, in `net/` and `browser/` (932 lines by
 `make loc`): IP, TCP with its retransmissions, UDP, DNS, HTTP and a
 reader of HTML into the document model; one device of the machine
 that sends and receives IP packets, with no Ethernet under them; and
@@ -215,8 +215,8 @@ peer's).
 tables in columns; and data kept in tables, with indexes and queries.
 
 **u-IX instead:** a page is turned into the document model's Markdown
-(`net/Html`, 221 lines) and shown in a pane as any text
-(`apps/Web`, 124). A link is a phrase to click, so following one needs
+(`browser/Html`, 221 lines) and shown in a pane as any text
+(`browser/Web`, 124). A link is a phrase to click, so following one needs
 nothing of the panes.
 
 **What it costs u-IX:** no pictures, no columns, no address bar, and

@@ -13,7 +13,7 @@ and `www example.com` do the same.
 # Not here
 No pictures, style sheets, scripts or forms: t-IX's www shows the
 pictures, m-IX's netscape all four.
-`Edit.view "micro/apps/Web.ml"`
-`Edit.view "micro/net/Html.ml"`
+`Edit.view "micro/browser/Web.ml"`
+`Edit.view "micro/browser/Html.ml"`
 
 `Edit.view "micro/system/Help.md"`

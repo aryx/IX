@@ -72,7 +72,8 @@ if cmp -s $W/session $T/session.expected; then
   echo "ok    u-IX's shell with -net: $(wc -l < $T/lines | tr -d ' ') lines typed, the answers recorded"
 else fail "u-IX's shell with -net"; diff $T/session.expected $W/session | head -20; fi
 # a program alone, which tiny.sh runs on t-IX too, its output the same
-$ML -L micro/lib -L micro/kernel -L micro/net -o $W/get.img $T/Get.ml &&
+$ML -L micro/lib -L micro/kernel -L micro/net -o $W/get.img \
+    micro/browser/Http.ml micro/browser/Html.ml $T/Get.ml &&
   $MM -net $T/www $W/get.img > $W/get.out 2>&1
 if cmp -s $W/get.out $T/get.expected; then
   echo "ok    a program's pages with -net (tests/net/Get.ml), as on t-IX"

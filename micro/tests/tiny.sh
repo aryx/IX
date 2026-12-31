@@ -30,7 +30,7 @@ for p in $PROGS; do
     micro/tests/corpus/$p.ml || exit 1
 done
 $ML -L micro/lib -L micro/kernel -L micro/net -o $W/root/micro/get.img \
-  micro/tests/net/Get.ml || exit 1
+  micro/browser/Http.ml micro/browser/Html.ml micro/tests/net/Get.ml || exit 1
 tix_disk $W/root $W/disk.img || exit 1
 { echo rc
   for p in $PROGS; do echo "micro-machine /micro/$p.img > /micro/$p.out"; done

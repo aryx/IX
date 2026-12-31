@@ -3,22 +3,22 @@ cp : Cap.disk -> string -> string -> unit
 date : Cap.clock -> string
 deep : int -> int
 forever : unit -> unit
-get : Cap.net -> string -> string
 grep : string -> string -> string list
 head : int -> string -> string list
 lines : string -> string list
 load : Cap.read -> string -> string list
 ls : Cap.read -> string list
-ping : Cap.net -> string -> string
 rm : Cap.disk -> string -> unit
 sort : string -> string list
 uptime : Cap.clock -> int
 wc : string -> int * int * int
+get : Cap.net -> string -> string
+ping : Cap.net -> string -> string
 back : Cap.net -> unit
 copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
-(ls /bin: these; ls /mod/M: the values of the module M, one of Array Ball Breakout Buffer Bytes Calc Cap Cave Char Chart Clock Command Console Counter Disk Dns Echo Edit Fact Files Font Graphics Hashtbl Hello Html Http Ide Input Ip Life List Mandelbrot Markdown Mem Memory Music Net Notebook Office Paint Panes Platformer Profile Screen Sheet Shell Slides Snake Speaker Stdlib String Syntax Tcp TextView Texts Thread Time Trace Trap UI Udp Usage Utils Vcs Watch Web Wolfenstein WolfensteinArt Word; cd, pwd)
+(ls /bin: these; ls /mod/M: the values of the module M, one of Array Ball Breakout Buffer Bytes Calc Cap Cave Char Chart Clock Command Console Counter Disk Dns Echo Edit Fact Files Font Graphics Hashtbl Hello Html Http Ide Input Ip Life List Mandelbrot Markdown Mem Memory Music Net NetUtils Notebook Office Paint Panes Platformer Profile Screen Sheet Shell Slides Snake Speaker Stdlib String Syntax Tcp TextView Texts Thread Time Trace Trap UI Udp Usage Utils Vcs Watch Web Wolfenstein WolfensteinArt Word; cd, pwd)
 % bin/
 mod/
 init
@@ -38,22 +38,22 @@ cp : Cap.disk -> string -> string -> unit
 date : Cap.clock -> string
 deep : int -> int
 forever : unit -> unit
-get : Cap.net -> string -> string
 grep : string -> string -> string list
 head : int -> string -> string list
 lines : string -> string list
 load : Cap.read -> string -> string list
 ls : Cap.read -> string list
-ping : Cap.net -> string -> string
 rm : Cap.disk -> string -> unit
 sort : string -> string list
 uptime : Cap.clock -> int
 wc : string -> int * int * int
+get : Cap.net -> string -> string
+ping : Cap.net -> string -> string
 back : Cap.net -> unit
 copy : Cap.net -> unit
 wp : Cap.net -> string -> unit
 www : Cap.net -> string -> unit
-% % 69
+% % 70
 % dir_sectors : int
 directory : Cap.read -> bytes
 entries : int

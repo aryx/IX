@@ -3,8 +3,8 @@
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
  * The shell: a line of commands, as Unix's, translated to a phrase and
- * run by the toplevel. A command is a value of Utils (or of Web), which
- * the toplevel knows with its type:
+ * run by the toplevel. A command is a value of Utils, NetUtils or Web,
+ * which the toplevel knows with its type:
  *
  *     cat notes                Utils.cat "notes"
  *     cat notes | head 5       Utils.head 5 (Utils.cat "notes")
@@ -23,8 +23,8 @@
  * with Cap.read or Cap.disk: cat, cp, rm) are files from it; a
  * filter's (grep, head) are not. Two directories are made of the
  * toplevel's values, as Plan 9's /proc is of its processes: /bin,
- * Utils' and Web's, the commands, and /mod/M, the module M's, each
- * with its type.
+ * the commands, and /mod/M, the values of the module M, each with its
+ * type.
  * micro/docs/plans/plan_micro_ix.md, "The shell", says why.
  *
  * dropped:
@@ -82,8 +82,11 @@ let path (w : string) : string =
 (*****************************************************************************)
 
 (*s: functions [[Shell]] commands and modules *)
+(* The modules whose values are commands. *)
+let sources : string list = [ "Utils."; "NetUtils."; "Web." ]
+
 let commands () : (string * string) list =
-  Command.names "Utils." @ Command.names "Web."
+  List.concat (List.map Command.names sources)
 (*e: functions [[Shell]] commands and modules *)
 
 (*s: function [[Shell.unique]] *)
@@ -164,7 +167,8 @@ let stage (r : Cap.read) (before : string) (s : string) : string =
           if a <> "" && digits a 0 then " " ^ a
           else " " ^ quote (if disk then path a else a)
         in
-        (if List.mem_assoc c (Command.names "Web.") then "Web." else "Utils.")
+        let has (m : string) : bool = List.mem_assoc c (Command.names m) in
+        List.hd (List.filter has sources)
         ^ c ^ String.concat "" (List.map arg args)
     | _ -> s
   in

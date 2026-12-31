@@ -1,4 +1,4 @@
-(*s: micro/net/Http.ml *)
+(*s: micro/browser/Http.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -155,4 +155,4 @@ let page (n : Cap.net) (url : string) : string * url =
 (*s: function [[Http.get]] *)
 let get (n : Cap.net) (url : string) : string = fst (page n url)
 (*e: function [[Http.get]] *)
-(*e: micro/net/Http.ml *)
+(*e: micro/browser/Http.ml *)

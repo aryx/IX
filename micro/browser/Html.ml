@@ -1,4 +1,4 @@
-(*s: micro/net/Html.ml *)
+(*s: micro/browser/Html.ml *)
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
@@ -329,4 +329,4 @@ let markdown (base : Http.url) (s : string) : string =
   (*e: [[Html.markdown()]] list the links *)
   Buffer.contents p.out
 (*e: function [[Html.markdown]] *)
-(*e: micro/net/Html.ml *)
+(*e: micro/browser/Html.ml *)

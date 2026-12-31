@@ -16,8 +16,8 @@
 #   Trap.Interrupted in the console;
 # - phrases typed on an empty line of the Launcher (a left click there),
 #   then run by the middle button, for the network, whose other end is
-#   the page: Utils.ping "10.0.0.1" and "10.0.0.9" (alive, no answer),
-#   Utils.get "example.com/hello.txt" (www/'s kept copy, over u-IX's
+#   the page: NetUtils.ping "10.0.0.1" and "10.0.0.9" (alive, no answer),
+#   NetUtils.get "example.com/hello.txt" (www/'s kept copy, over u-IX's
 #   TCP), Web.www "example.com" (a page in a new pane: the screen
 #   changes; its link [2] clicked, read in the same pane, then its
 #   toolbar's Web.back), and, unless -offline, Web.wp "OCaml" (its pane at once,
@@ -204,12 +204,12 @@ async def session(port, debug):
         await p.run('Utils.cat env.read "kept.txt"')
         await p.answer("no kept file", "exception")
         print("ok the disk kept: kept.txt written, there after a reload, gone after ?reset=1")
-        await p.run('Utils.ping "10.0.0.1"')
+        await p.run('NetUtils.ping "10.0.0.1"')
         await p.answer("the ping's answer", "10.0.0.1 is alive")
-        await p.run('Utils.ping "10.0.0.9"')
+        await p.run('NetUtils.ping "10.0.0.9"')
         await p.answer("no answer", "10.0.0.9: no answer")
         print("ok ping: 10.0.0.1, the page's end of the wire, alive; 10.0.0.9 no answer")
-        await p.run('Utils.get "example.com/hello.txt"')
+        await p.run('NetUtils.get "example.com/hello.txt"')
         await p.answer("get's text", "hello from the host's end of the wire")
         print("ok get: www/hello.txt over u-IX's TCP")
         # the Launcher's Music.view (its last line, not one typed: the

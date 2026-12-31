@@ -101,7 +101,7 @@ architecture is known to fit in them.
   compares it with Wirth's Lilith, Ceres and RISC5).
 - **What u-IX has that Project Oberon 2013 has not.** A network: IP,
   UDP, TCP, DNS, HTTP, and HTML read in a pane, in about 900 lines
-  (`net/`, `apps/Web.ml`). The disk's files kept by snapshots
+  (`net/`, `browser/`). The disk's files kept by snapshots
   (`tools/Vcs.ml`), OCaml shown in colours (`editor/Syntax.ml`), and a shell
   of Unix's form translated to the toplevel's phrases (`tools/Shell.ml`).
   Each is small, and they are paid for by what u-IX leaves out (below).

@@ -21,8 +21,8 @@
 #   base            the library, the drivers, the network and the
 #                   graphics: what a program on the screen stands on
 #   system last     the system's modules, init's (run.sh): base, then
-#                   the interface, the applications, the office, the
-#                   games, the demos and the examples, with last
+#                   the interface, the browser, the applications, the
+#                   office, the games, the demos and the examples, with last
 #                   (system/'s Desktop or Console) last
 #   SYSTEM_FILES    the other files the system's disk has: the font, the
 #                   Launcher, the help and its pages, the Launcher's hello.ml
@@ -100,6 +100,7 @@ system() {
   ordered micro/ui
   ordered micro/debugger
   ordered micro/editor
+  ordered micro/browser
   ordered micro/apps
   ordered micro/tools
   ordered micro/office

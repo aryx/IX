@@ -116,7 +116,10 @@ run-window: all
 # it links, then its units, in ../_mk/5/micro), its window's and its
 # network's helpers dune's, linked beside it, where it looks for them
 JIT_DIR = $(abspath ../_mk/5/micro)
+# (mini-mk and the tools it runs, mini-ml..., are the root's stage 0,
+# which the stage0 here does not build)
 jit: stage0
+	$(MAKE) -C .. stage0
 	dune build ../tiny/TinyMachine/hosts/sdl/TinyMachineWindow.exe \
 	  ../tiny/TinyMachine/hosts/unix/TinyMachineFetch.exe
 	cd .. && mini-mk MINI=mini- O=5 lib_core.dir lib_code/jit.dir

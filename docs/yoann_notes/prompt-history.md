@@ -93436,3 +93436,19 @@ Claude reported the build succeeded, but its glob matched three PDFs, so the con
 Claude planned to rerun the content check against only the 0.3 PDF.
 Yoann's follow-up asks whether micro/graphics should move under micro/kernel/, such as micro/kernel/net.
 (Claude's reply to that question was not included in this exchange.)
+
+------------------------------------------------------------------------
+
+## 2026-12-31 15:44
+
+**Yoann:**
+
+> should micro/graphics be under micro/kernel/ too? like micro/kernel/net? analyze and report
+
+**Claude (summary):**
+
+Claude recommended leaving `micro/graphics/` where it is, since drawing in u-IX needs no privilege, only showing does.
+The kernel's graphics part already lives in `kernel/devices/Screen.ml`, and `Graphics` only names `Screen` in comments.
+m-IX and t-IX keep pixels in their kernels because separate processes share one screen, which u-IX does not have.
+Claude listed the case for the move (matching the twins, `Graphics` as a base layer), then against it, citing the 29-file `net` move cost.
+Claude also suggested fixing the `uIX.nw` architecture figure at line 547 and adding a Graphics chapter sentence, pending Yoann's go-ahead.

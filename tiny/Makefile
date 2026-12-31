@@ -345,7 +345,10 @@ jit run-nested run-window-nested: RELEASE_PROGRAMS += \
   ./tiny/TinyMachine/hosts/unix/TinyMachineSocket.exe \
   ./tiny/TinyMachine/hosts/unix/TinyMachineFetch.exe \
   ./tiny/TinyMachine/hosts/sdl/TinyMachineWindow.exe
+# (mini-mk and the tools it runs, mini-ml..., are the root's stage 0,
+# which the stage0 here does not build)
 jit: stage0 $(RELEASE_MACHINE)
+	$(MAKE) -C .. stage0
 	cd .. && mini-mk MINI=mini- O=5 $(JIT_LIBS:%=%.dir)
 	mini-mk MINI=mini- O=5 ../_mk/5/tiny/tiny-machine
 	cd TinyMachine/jit/arm32 && mini-mk MINI=mini- O=5

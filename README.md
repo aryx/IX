@@ -85,6 +85,10 @@ a third time, smaller still:
   the u-ML toplevel as the shell, a command being an expression
   clicked in any text.
 
+**[Mini, tiny, micro: the same system three times](docs/mini_vs_tiny_vs_micro.md)**
+puts the three side by side, program by program, and shows what each
+size adds to the one below it.
+
 Each step down removes something different:
 
 - **From m-IX to t-IX, the compatibility and the breadth go**, and the

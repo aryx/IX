@@ -93452,3 +93452,35 @@ The kernel's graphics part already lives in `kernel/devices/Screen.ml`, and `Gra
 m-IX and t-IX keep pixels in their kernels because separate processes share one screen, which u-IX does not have.
 Claude listed the case for the move (matching the twins, `Graphics` as a base layer), then against it, citing the 29-file `net` move cost.
 Claude also suggested fixing the `uIX.nw` architecture figure at line 547 and adding a Graphics chapter sentence, pending Yoann's go-ahead.
+
+------------------------------------------------------------------------
+
+## 2026-12-31 18:28
+
+**Yoann:**
+
+> can I close this session?
+
+**Claude (summary):**
+
+Claude said the session can be closed, since nothing is running and its own changes are committed.
+Claude reported that the toplevel fix (61dc7056d) is on origin, though Claude did not push it.
+Claude noted that commit 6b6bd86e9, "uIX.nw: pad's review #2", is not Claude's and remains unpushed.
+Claude recommended leaving micro/graphics in place, and the two planned uIX.nw edits were not made.
+Claude said only item 1 of the micro/ gap report is done, and items 2 to 7 exist only in this conversation.
+
+------------------------------------------------------------------------
+
+## 2027-01-01 16:21
+
+**Yoann:**
+
+> I really like the mini_vs_tiny_vs_micro document; I think it deservers more visbility, maybe with an early link to it from the website, maybe early when we introduce the mini/tiny/micro, and also in the README when we introduce the 3 too
+
+**Claude (summary):**
+
+Claude added a "Mini vs Tiny vs Micro" entry to the top menu of docs/index.html.
+Claude put a bold link paragraph in docs/index.html right after the mini, tiny and micro introduction.
+Claude added the same paragraph to README.md after the three introducing bullets, before the step-down sentence.
+Claude pointed both links at GitHub's rendered .md, matching the site's other document links.
+Claude noted the u-IX line count mismatch (12,300 versus about 10,000) and left it unchanged.

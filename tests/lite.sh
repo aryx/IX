@@ -251,6 +251,7 @@ job -first "t-IX built by its own tools: its images" tix_build
 wanted && built+="tix "
 job -after-tix "tiny-kernel: its network" env IMAGE=$X/boot.img DISK=$X/disk.img tiny/tests/KNetwork_test.sh
 job -after-tix "tiny-kernel: as fast as recorded, its instructions in three sessions" env IMAGE=$X/boot.img DISK=$X/disk.img tiny/tests/KernelSpeed_test.sh
+job -after-tix "tiny-ml built by t-IX's tools: not 10% bigger than recorded, or t-IX builds itself slower" env O=$X tiny/tests/CodeSize_test.sh
 job "tiny-kernel: its sound" tiny/tests/KAudio_test.sh
 job "tiny-kernel: its file system" tiny/tests/KFS_test.sh
 # tiny-kernel booted, its tests in ML and a shell's files and pipe; its

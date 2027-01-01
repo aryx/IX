@@ -105,3 +105,8 @@ with `--build-arg SELF=tix` or `mix` (mix adds QEMU, gcc for arm and
 ocaml-light). A failure opens an issue "make self failed", or comments
 on the one open; close it when fixed. The runs' times are in the
 Actions tab.
+
+make self-tix fails too when t-IX runs 10% more instructions to build
+itself than recorded (tiny/tests/TinyKernel_tests/self_speed.sh;
+RECORD=1 records). make test has a quick form of it, the size of
+tiny-ml built by t-IX's tools (tiny/tests/CodeSize_test.sh).

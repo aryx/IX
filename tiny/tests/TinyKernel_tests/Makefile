@@ -178,19 +178,22 @@ $(O)/check/wwwplay.sum: wwwplay.events $(O)/check/wwwplay.img
 # (SELF_CORES, ../../Makefile): on the author's Mac about 6 minutes, 12
 # on one core (50 before plan_tiny_self_speed.md), so it is not in
 # check. None of these checks depends on the order the recipes ran in,
-# which the cores change.
+# which the cores change. Last, the instructions of the whole, against
+# those recorded (self_speed.sh).
 FSCAT = $(abspath ../../../_build/default/tiny/tests/KFS_tests/Cat.exe)
 SYSTEM = $(abspath $(O))/system
 self: images
 	$(call grown,$(O)/disk.img,$(O)/self.img); $(call grown,$(O)/src.img,$(O)/selfsrc.img)
-	sed 's|^build |build -j $(SELF_J) |' self.keys | $(TIMEOUT) 36000 $(MACHINE) $(SELF_CORES) -d $(O)/self.img -d $(O)/selfsrc.img $(O)/boot.img > $(O)/self.out
+	sed 's|^build |build -j $(SELF_J) |' self.keys | $(TIMEOUT) 36000 $(MACHINE) $(SELF_CORES) -d $(O)/self.img -d $(O)/selfsrc.img $(O)/boot.img > $(O)/self.out 2> $(O)/self.err || { cat $(O)/self.err; exit 1; }
+	cat $(O)/self.err
 	for f in 'comment: compiled 1 linked 0' 'calc: compiled 1 linked 1 image 0' 'last: compiled 0 linked 0'; do \
 	  grep -q "$$f" $(O)/self.out || { echo "tiny-kernel: self: not \"$$f\":"; cat $(O)/self.out; exit 1; }; done
 	$(FSCAT) $(O)/self.img usr/glenda/self/first.img > $(O)/self.boot.img
 	cmp $(O)/boot.img $(O)/self.boot.img
 	cd $(SYSTEM) && for f in $$(find . -type f | sed 's|^\./||'); do \
 	  $(FSCAT) $(abspath $(O))/self.img $$f | cmp -s - $$f || { echo "tiny-kernel: self: /$$f not the host's"; exit 1; }; done
-	rm $(O)/self.img $(O)/selfsrc.img $(O)/self.out $(O)/self.boot.img && echo "tiny-kernel: self ok, its image the host's"
+	./self_speed.sh $(O)/self.err
+	rm $(O)/self.img $(O)/selfsrc.img $(O)/self.out $(O)/self.err $(O)/self.boot.img && echo "tiny-kernel: self ok, its image the host's"
 
 # self in minutes: a few of the Buildfile's targets are built in /src,
 # ping (cc, as, lk) and the library (ml, ar), and each one is compared

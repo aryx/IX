@@ -35,3 +35,7 @@ let () =
   print_endline (String.concat "/" [ "usr"; "lib"; "micro" ]);
   print_int (String.index s ',');
   print_newline ()
+
+(* the smallest integer, whose opposite does not fit in 30 bits *)
+let () = print_endline (string_of_int (-536870911 - 1))
+let () = print_int (int_of_string "-536870912" + 1); print_newline ()

@@ -226,16 +226,16 @@ let compare_bytes (a : string) (b : string) : int =
 (* OCaml's order: the ints first, by value; then the blocks, by tag,
  * then by size, then field by field; strings by their bytes. *)
 let rec compare (a : 'a) (b : 'a) : int =
-  if a == b then 0
-  else if is_int_ a then (if is_int_ b then (if lt_ a b then -1 else 1) else -1)
-  else if is_int_ b then 1
-  else if is_string_ a && is_string_ b then
-    compare_bytes (magic_ a) (magic_ b)
-  else if is_closure_ a then invalid_arg "compare: functional value"
-  else if not (tag_ a == tag_ b) then (if lt_ (tag_ a) (tag_ b) then -1 else 1)
-  else if not (size_ a == size_ b) then
-    (if lt_ (size_ a) (size_ b) then -1 else 1)
-  else compare_fields a b 0
+  match () with
+  | _ when a == b -> 0
+  | _ when is_int_ a && is_int_ b -> if lt_ a b then -1 else 1
+  | _ when is_int_ a -> -1
+  | _ when is_int_ b -> 1
+  | _ when is_string_ a && is_string_ b -> compare_bytes (magic_ a) (magic_ b)
+  | _ when is_closure_ a -> invalid_arg "compare: functional value"
+  | _ when tag_ a != tag_ b -> if lt_ (tag_ a) (tag_ b) then -1 else 1
+  | _ when size_ a != size_ b -> if lt_ (size_ a) (size_ b) then -1 else 1
+  | _ -> compare_fields a b 0
 
 and compare_fields (a : 'a) (b : 'a) (i : int) : int =
   if i == size_ a then 0
@@ -308,25 +308,31 @@ let ( |> ) (x : 'a) (f : 'a -> 'b) : 'b = f x
 (* Ints as strings *)
 (*****************************************************************************)
 
+(*s: constant [[Stdlib.max_digits_]] *)
+(* The characters of the longest integer, -536870912. *)
+let max_digits_ : int = 10
+(*e: constant [[Stdlib.max_digits_]] *)
+
 (*s: function [[Stdlib.string_of_int]] *)
 let string_of_int (n : int) : string =
-  let digits = make_string_ 12 in
-  let i = ref 12 and m = ref (abs n) in
-  if !m == 0 then begin
+  let digits = make_string_ max_digits_ in
+  (* below 0, since -n would not fit for the smallest integer *)
+  let i = ref max_digits_ and m = ref (if n < 0 then n else -n) in
+  if n == 0 then begin
     decr i;
     set_byte_ digits !i (magic_ '0')
   end;
-  while !m > 0 do
+  while !m < 0 do
     decr i;
-    set_byte_ digits !i (magic_ '0' + mod_ !m 10);
+    set_byte_ digits !i (magic_ '0' - mod_ !m 10);
     m := div_ !m 10
   done;
   if n < 0 then begin
     decr i;
     set_byte_ digits !i (magic_ '-')
   end;
-  let s = make_string_ (12 - !i) in
-  for k = 0 to 11 - !i do set_byte_ s k (byte_ digits (!i + k)) done;
+  let s = make_string_ (max_digits_ - !i) in
+  blit_bytes_ digits !i s 0 (max_digits_ - !i);
   s
 (*e: function [[Stdlib.string_of_int]] *)
 

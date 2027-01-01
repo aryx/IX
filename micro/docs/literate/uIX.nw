@@ -1271,6 +1271,7 @@ system where the simplicity of the compiler matters more than the speed, it is a
 %ydone: add some \cite or furl for B5000? and also Lilith? and maybe Oberon again? or maybe not Oberon by now
 
 \section{The instructions}
+\label{sec:machine-instructions}
 
 The machine has 44 instructions:
 
@@ -1798,6 +1799,7 @@ it does its work while the processor does something else, and then calls it back
 the machine waits until the device has finished.
 
 \subsection{The mailbox}
+\label{sec:mailbox}
 
 How does a program talk to a device? There is no special
 instruction for this. As in most real machines, a device is behind an address:
@@ -1911,6 +1913,7 @@ with its fields of the record: these functions, and what the device must remembe
 %ydone: maybe better to have more \subsection or \section for each of the device?
 
 \subsection{The console}
+\label{sec:device-console}
 
 The first device is the console, the only one needed by a simple program. Its first operation
 does not return, since it stops the machine. The two others write and read a byte:
@@ -2159,6 +2162,7 @@ mutable due : int;  (* when it ends what it was given, in samples of the
 @
 
 \subsection{The copier}
+\label{sec:copier}
 
 Finally, the copier moves many bytes at once. A loop in u-ML takes several
 instructions for each byte, and a screen has 786~432 of them. The last operation fills a box in a picture.
@@ -2431,8 +2435,9 @@ copier next to the processor, a timer that interrupts, and faults given to the k
 The first line of the table is the only big difference. To remove it, the compiler would have to
 allocate registers. The last machine of Wirth, RISC5, on which Oberon has run since 2013, shows a middle way.
 It has 16 registers, and the compiler uses them as a small stack for the
-operands of an expression, so it is almost as simple as ours.
-%yoann: cite oberbon version of 2013? book url or something?
+operands of an expression, so it is almost as simple as ours. The new edition of the book
+on Oberon~\cite{project-oberon-2013}, which is free, describes this processor and its compiler.
+%ydone: cite oberbon version of 2013? book url or something?
 
 A real processor also has two modes, one for the kernel
 and one for the programs, and tables that say which part of the memory each program can
@@ -2442,7 +2447,7 @@ work at the same time as the processor, they interrupt it, and they fail.
 The \book{Kernel} shows all of this for a Raspberry Pi.
 
 \section{Why not a machine for ML?}
-%yoann: maybe we can comment this whole section; not sure interesting for reader who probably does not know the zinc anyway
+%ydone: I originally thought that maybe we can comment this whole section; not sure interesting for reader who probably does not know the zinc anyway, but actually prettty interesting paragraph, just need more cite for Lilith, Modula 2
 
 There is another way to design a machine for one language: to teach it this
 language. The first version of [[micro-machine]] was like that. It was
@@ -2452,9 +2457,15 @@ the representation of the integers, [[ALLOC]] made a block and called the
 collector if needed, [[CALL]] took a closure, and [[RAISE]] found the
 handler of an exception.
 
-Wirth did the same in 1980 with the Lilith, whose instructions, the M-code, were
-designed for the procedures of Modula-2. The Lisp machines are another
+Wirth did the same in 1980 with the Lilith~\cite{lilith}, whose instructions, the M-code, were
+designed for the procedures of Modula-2~\cite{modula2}.\footnote{The name comes from the P-code,
+the instructions of a stack machine that existed at first only on paper. In the 1970s, the Pascal-P compiler~\cite{pascal-p} of Wirth's
+group generated P-code, so to bring Pascal to a new computer one only had to write a small
+interpreter of these instructions. UCSD Pascal made this idea popular on the first personal computers, and the virtual
+machine of Java is a later example. For the Lilith, Wirth went one step further, and built the machine.}
+The Lisp machines~\cite{lisp-machine} are another
 example. The advantage is a simpler compiler and shorter programs.
+%ydone: more cite, and maybe footnote on M-code and P-code of Wirth, classic P-code especially
 
 Then this machine was replaced by the one of this chapter. An ML machine hides what this book wants to
 show. If an allocation is one instruction, the reader does not see that it is
@@ -2500,6 +2511,8 @@ Between the machine, which knows only words, and the programs, which use strings
 lists, and tables, there is the {core library}. It is made of eight modules,
 [[Stdlib]], [[Char]], [[List]], [[String]], [[Bytes]], [[Array]], [[Buffer]], and
 [[Hashtbl]], for a total of fewer than 700 LOC.
+The \book{Libcore} explains the same layer for C, in \plan: the strings, the
+allocation, the formatted output, and the functions that call the kernel.
 
 The names and the types are the ones of \ocaml, so you already know how to use these modules. What is
 interesting is that they are written in u-ML, down to the comparison of two
@@ -2508,9 +2521,8 @@ work is done by a runtime of thousands of lines of C. Here there is no C, so
 this chapter answers a question that the users of a high-level language rarely ask: what must be
 given by the compiler, and what can be written in the language?
 
-%yoann: move this paragraph because in previous one we ask a question, and next section start with "the answer", but we got this paragraph in the middle
-The \book{Libcore} explains the same layer for C, in \plan: the strings, the
-allocation, the formatted output, and the functions that call the kernel.
+%ydone: move this paragraph because in previous one we ask a question, and next section start with "the answer", but we got this paragraph in the middle
+% (the paragraph on the Libcore book, now at the end of the first one)
 
 \section{Overview}
 
@@ -2574,9 +2586,14 @@ string, bytes & 252 & the length, the bytes \\
 }
 \end{center}
 A constructor without arguments is an integer, its rank among those of its
-type. This is the representation of \ocaml too, except for the length of a
-string.
-%yoann: footnote at least explaining exception and why exception for string length?
+type. An exception cannot have such a rank, because any module can declare a new one, and the compiler never sees them all.
+So it is recognized by the address of a block that only its declaration has made, the string of its name.
+
+This is almost the representation of \ocaml. The main difference is the length of a
+string.\footnote{\ocaml has no word for it. It computes the length from the number of words in the header, and from
+the last byte of the block, which says how many bytes of the last word are not used. This saves a word for most strings, but the
+length then takes several instructions. Here it is one [[LOAD]], and [[s.[i]]] needs the length each time, to check [[i]].}
+%ydone: footnote at least explaining exception and why exception for string length?
 
 \section{The module [[Stdlib]]}
 
@@ -2585,7 +2602,11 @@ what looks like the language itself, such as [[+]] or [<raise()>], but is not.
 
 \subsection{Types and exceptions}
 
-Two types that every program uses are ordinary definitions. A
+The types [[int]], [[char]], [[string]], [[bytes]], [[bool]], [[unit]], [['a list]], [['a array]], and
+[[exn]] are not defined here, because the compiler must know them. For example, it gives the type [[int]] to
+the constant [[42]], and [[bool]] to the condition of an [[if]].
+
+Two other types that every program uses are ordinary definitions. A
 reference is a record with one mutable field:
 
 <<types [[Stdlib]]>>=
@@ -2594,7 +2615,9 @@ type 'a option = None | Some of 'a
 type 'a ref = { mutable contents : 'a }
 @
 
-%yoann: small intro sentence for exns
+%ydone: small intro sentence for exns
+
+The usual exceptions of \ocaml are ordinary definitions too:
 
 <<exceptions [[Stdlib]]>>=
 exception Not_found
@@ -2607,9 +2630,8 @@ exception Match_failure of (string * int * int)
 exception End_of_file
 @
 
-%yoann: sounds like this paragraph should be earlier, even the 'a option type
-The types [[int]], [[char]], [[string]], [[bytes]], [[bool]], [[unit]], [['a list]], [['a array]], and
-[[exn]] are not here, because the compiler must know them.
+%ydone: sounds like this paragraph should be earlier, even the 'a option type
+% (the paragraph on the types that the compiler knows, now before 'a option)
 
 Some of these exceptions are raised by the library, and others because the machine or the compiler
 asked for it: [<Stdlib.exn.Stack_overflow>] comes from a trap of the
@@ -2656,16 +2678,24 @@ The use of [[external]] also makes these files acceptable by \ocaml, which can c
 types. This was very useful before the type checker of \uix existed, and it
 is still one of its tests.
 
-%yoann: maybe can add ref to other chapters where those operators are defined?
+%ydone: maybe can add ref to other chapters where those operators are defined?
 
-\subsection{Under the types}
+The instructions themselves are in Section~\ref{sec:machine-instructions}, and the table that gives the instructions of each primitive is in
+Section~\ref{sec:primitives}.
+
+\subsection{The unsafe primitives}
 \label{sec:builtins}
-%yoann: maybe less confusing subsection title
+%ydone: maybe less confusing subsection title
 
-The next externals are less innocent:
-%yoann: "innocent" ?
+The names of the next externals end with [[_]], because they are for the system and not for every program. Most of them are
+{unsafe}: they work on the words and the blocks behind the values, so a mistake in their use
+can destroy the memory, and the types do not prevent it.
+%ydone: "innocent" ?
 
-%yoann: I've further split the chunk and I think each deserve a small intro sentence
+%ydone: I've further split the chunk and I think each deserve a small intro sentence
+
+The first two are the division of the machine, which causes a trap when the divisor is zero. The operators [[/]] and [[mod]], defined below, are
+safer:
 
 <<externals [[Stdlib]] builtins>>=
 (* The instructions on ints as words, and on blocks. *)
@@ -2673,13 +2703,23 @@ external div_ : int -> int -> int = "div"
 external mod_ : int -> int -> int = "mod"
 @
 
-%yoann: why not int -> int -> bool? seems like for general compare we actually rely on < > compare that internally use lt_ for integer comparison
+The next ones compare two words with one instruction, when [[<]] is a function that accepts any values:
+
+%ydone: why not int -> int -> bool? seems like for general compare we actually rely on < > compare that internally use lt_ for integer comparison
 <<externals [[Stdlib]] builtins>>=
 external lt_ : 'a -> 'a -> bool = "lt"
 external gt_ : 'a -> 'a -> bool = "gt"
 external le_ : 'a -> 'a -> bool = "le"
 external ge_ : 'a -> 'a -> bool = "ge"
 @
+
+They make sense only for integers, so why is their type not [[int -> int -> bool]]? They have two users that need more. The function [<compare()>] below
+receives two values of an unknown type [['a]]. When it discovers that they are integers, it calls [<lt_()>] on
+them, but for the type checker they are still of type [['a]]. And the compiler replaces [[<]] by [<lt_()>] when it
+knows that the operands are integers, but also characters or booleans (Chapter~\ref{chap:typing}).
+
+With the following ones, a program can look inside any value. It can ask whether it is an integer or a block, read the tag and the size of the block, and read one
+of its fields, or one byte of a string:
 
 <<externals [[Stdlib]] builtins>>=
 external is_int_ : 'a -> bool = "isint"
@@ -2688,6 +2728,8 @@ external size_ : 'a -> int = "size"
 external field_ : 'a -> int -> 'b = "getidx"
 external byte_ : string -> int -> int = "getbyte"
 @
+
+Others make a block and fill it. The last two go further: [<addr_()>] gives the address of a block as an integer, and [<poke_()>] writes a word at any address:
 
 <<externals [[Stdlib]] builtins>>=
 (* alloc_ bytes header: a block of these bytes, its header's included,
@@ -2700,21 +2742,22 @@ external addr_ : 'a -> int = "addr"
 external poke_ : int -> int -> unit = "poke"
 @
 
-%yoann: intro to io_ and why so many int params?
+%ydone: intro to io_ and why so many int params?
+The next one gives an order to a device. Its four parameters are the four words of the message that we saw in Section~\ref{sec:mailbox}: the device, the
+operation, and two arguments. Its result is the answer. They are all integers because the machine knows only words. When an argument is a place in memory, it is the
+integer given by [<addr_()>]:
+
 <<externals [[Stdlib]] builtins>>=
 external io_ : int -> int -> int -> int -> int = "io"
 @
+
+The last one is the strangest. It does nothing, but its result can have any type, so with it the type checker accepts everything:
 
 <<externals [[Stdlib]] builtins>>=
 (* a primitive of its own, though it compiles as identity does, so
  * that kernel/analyze.dl can tell who uses it *)
 external magic_ : 'a -> 'b = "magic"
 @
-
-With them a program can read the field of any value, write anywhere in memory with [<poke_()>], or give an
-order to a device with [<io_()>]. The strangest one is [<magic_()>]. It does
-nothing, but its result can have any type. With it the type checker accepts
-everything.
 
 The rule of the Overview says that a private name can be used only in its own module, but here
 [[List]] or [[String]] use the private names of [[Stdlib]]. The type checker
@@ -2770,9 +2813,9 @@ let max_block_ : int = 0x7ffff
 let max_string_ : int = 2097144
 @
 
-%yoann: maybe mention DMA when talking about copier? or maybe did already before?
-The two next functions copy and fill bytes. When there are many, they use the copier of the machine, the devices
-8 and 9 of the previous chapter. But a message has a cost, above all when a JIT compiler runs the program
+%ydone: maybe mention DMA when talking about copier? or maybe did already before?
+The two next functions copy and fill bytes. When there are many, they use the copier of the machine, its {DMA} controller, with the devices
+8 and 9 (Section~\ref{sec:copier}). But a message has a cost, above all when a JIT compiler runs the program
 (Section~\ref{sec:jit}), because each message interrupts the translated code. So for a few bytes there is a simple loop:
 
 <<function [[Stdlib.blit_bytes_]]>>=
@@ -2841,16 +2884,16 @@ discover what it compares by looking at the words:
 (* OCaml's order: the ints first, by value; then the blocks, by tag,
  * then by size, then field by field; strings by their bytes. *)
 let rec compare (a : 'a) (b : 'a) : int =
-  if a == b then 0
-  else if is_int_ a then (if is_int_ b then (if lt_ a b then -1 else 1) else -1)
-  else if is_int_ b then 1
-  else if is_string_ a && is_string_ b then
-    compare_bytes (magic_ a) (magic_ b)
-  else if is_closure_ a then invalid_arg "compare: functional value"
-  else if not (tag_ a == tag_ b) then (if lt_ (tag_ a) (tag_ b) then -1 else 1)
-  else if not (size_ a == size_ b) then
-    (if lt_ (size_ a) (size_ b) then -1 else 1)
-  else compare_fields a b 0
+  match () with
+  | _ when a == b -> 0
+  | _ when is_int_ a && is_int_ b -> if lt_ a b then -1 else 1
+  | _ when is_int_ a -> -1
+  | _ when is_int_ b -> 1
+  | _ when is_string_ a && is_string_ b -> compare_bytes (magic_ a) (magic_ b)
+  | _ when is_closure_ a -> invalid_arg "compare: functional value"
+  | _ when tag_ a != tag_ b -> if lt_ (tag_ a) (tag_ b) then -1 else 1
+  | _ when size_ a != size_ b -> if lt_ (size_ a) (size_ b) then -1 else 1
+  | _ -> compare_fields a b 0
 
 and compare_fields (a : 'a) (b : 'a) (i : int) : int =
   if i == size_ a then 0
@@ -2858,7 +2901,7 @@ and compare_fields (a : 'a) (b : 'a) (i : int) : int =
     let c = compare (field_ a i) (field_ b i) in
     if c == 0 then compare_fields a b (i + 1) else c
 @
-%yoann: should use match () with ... when instead of all those nested ifs above?
+%ydone: should use match () with ... when instead of all those nested ifs above?
 
 The first test, [[a == b]], is not only for speed. It is
 the only one needed for two equal integers, and it also accepts two
@@ -2967,32 +3010,42 @@ let ( |> ) (x : 'a) (f : 'a -> 'b) : 'b = f x
 To convert an integer to a text, one divides it by 10 until nothing remains. This gives the digits
 from the last one to the first one, so they are written in a temporary string from its end:
 
-%yoann: why 12 below? seems like a magic number, deserve a constant def and name?
+%ydone: why 12 below? seems like a magic number, deserve a constant def and name?
+
+<<constant [[Stdlib.max_digits_]]>>=
+(* The characters of the longest integer, -536870912. *)
+let max_digits_ : int = 10
+@
 
 <<function [[Stdlib.string_of_int]]>>=
 let string_of_int (n : int) : string =
-  let digits = make_string_ 12 in
-  let i = ref 12 and m = ref (abs n) in
-  if !m == 0 then begin
+  let digits = make_string_ max_digits_ in
+  (* below 0, since -n would not fit for the smallest integer *)
+  let i = ref max_digits_ and m = ref (if n < 0 then n else -n) in
+  if n == 0 then begin
     decr i;
     set_byte_ digits !i (magic_ '0')
   end;
-  while !m > 0 do
+  while !m < 0 do
     decr i;
-    set_byte_ digits !i (magic_ '0' + mod_ !m 10);
+    set_byte_ digits !i (magic_ '0' - mod_ !m 10);
     m := div_ !m 10
   done;
   if n < 0 then begin
     decr i;
     set_byte_ digits !i (magic_ '-')
   end;
-  let s = make_string_ (12 - !i) in
-  for k = 0 to 11 - !i do set_byte_ s k (byte_ digits (!i + k)) done;
+  let s = make_string_ (max_digits_ - !i) in
+  blit_bytes_ digits !i s 0 (max_digits_ - !i);
   s
 @
 
 The type [[char]] does not exist for the machine, so [[magic_ '0' + 7]] is
-the character [[7]], and nothing is computed by [<magic_()>]. Twelve characters are more than enough for 30 bits.
+the character [[7]], and nothing is computed by [<magic_()>].
+
+The function does not take the opposite of a negative number, as one would do on paper, but of a positive one. There is one more integer below 0 than
+above, so $-536870912$ has no opposite in 30 bits. This is why a digit is subtracted from [[magic_ '0']]: the remainder of a negative
+number is negative.
 
 <<function [[Stdlib.int_of_string]]>>=
 let int_of_string (s : string) : int =
@@ -3011,9 +3064,11 @@ let int_of_string (s : string) : int =
 
 \subsection{The console}
 
-With the device 0 and [<io_()>], printing a character is one message to the machine:
+With [<io_()>], printing a character is one message to the machine. The first number is the device, and the second one is its operation. The console
+is the device 0, and its three operations, described in Section~\ref{sec:device-console}, are 0 to stop the machine, 1 to write a byte, and 2 to read one. So [[io_ 0 1 c 0]] writes
+[[c]]. The operations with fewer than two arguments ignore the others, which are 0 here:
 
-%yoann: maybe remind why those mysterious 0 1, and their meaning, at least ref to section
+%ydone: maybe remind why those mysterious 0 1, and their meaning, at least ref to section
 <<functions [[Stdlib]] printing>>=
 (* The console is the machine's device 0: io_ 0 0 n stops the machine
  * with the status n, io_ 0 1 c writes the byte c, io_ 0 2 reads a byte
@@ -3033,7 +3088,8 @@ buffer, a system call, a file descriptor, and a driver. The windows of \uix
 do not use these functions, but they are precious when something is wrong in
 the kernel, because they need nothing: neither memory nor any other module.
 
-To read a line, we do not know its length in advance, so its bytes are first put in a list:
+To read a line, we do not know its length in advance, so its bytes are first put in a list.
+They are read one by one by [[io_ 0 2 0 0]], the operation 2 of the console, which has no argument. The byte 10 is the newline:
 
 <<function [[Stdlib.read_line]]>>=
 (* A line of the input, without its newline; End_of_file at its end. *)
@@ -3043,7 +3099,7 @@ let read_line () : string =
   let cs, n = if c == 10 then ([], 0) else read_bytes_ [ c ] 1 in
   fill_ (make_string_ n) (n - 1) cs
 @
-%yoann: again a mysteruoyus 0 2 0 0  serie of numbers, a ref at least
+%ydone: again a mysteruoyus 0 2 0 0  serie of numbers, a ref at least
 
 <<functions [[Stdlib]] helpers of read line>>=
 (* A line's bytes, the last first, until a newline or the input's end. *)
@@ -6990,6 +7046,7 @@ and construct (st : Emit.state) (env : Emit.env) (c : string)
 @
 
 \section{Primitives and allocation}
+\label{sec:primitives}
 
 \subsection{Values and words}
 

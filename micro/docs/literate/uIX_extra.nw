@@ -500,6 +500,8 @@ module Word = MachineWord
 (* Ints as strings *)
 (*****************************************************************************)
 
+<<constant [[Stdlib.max_digits_]]>>
+
 <<function [[Stdlib.string_of_int]]>>
 
 <<function [[Stdlib.int_of_string]]>>

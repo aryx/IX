@@ -276,8 +276,8 @@ as.texe: $CRT $MLRT as.start.o $STDLIB $AS_UNITS $MLEND
 	$LK -map -a 32 -o $target $prereq
 
 LK_UNITS = $SYS $MACH $EXEC TinyLinker.o
-# (96 MB: halves of 32 MB, what linking ml.texe needs; the runtime keeps a
-# third of a big heap for its big strings, mlsys.c)
+# (96 MB: linking ml.texe needs halves of more than 21 MB; the runtime
+# keeps a third of a big heap for its big strings, mlsys.c)
 lk.start.o: $STDLIB $LK_UNITS
 lk.texe: $CRT $MLRT lk.start.o $STDLIB $LK_UNITS $MLEND
 	$LK -map -a 96 -o $target $prereq

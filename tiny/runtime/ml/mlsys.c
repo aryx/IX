@@ -16,9 +16,10 @@
 // stacks (cc's recursions over a file's tokens: 1 MB of its 16; as's
 // over kernel.s's 70,000 lines), and, with a heap of 4 MB or more, a
 // third of it for its big strings, which are never copied, once it
-// makes one (ml.c's BIG). The heap uses the whole half from
-// the start: starting small and growing made it collect often while it
-// grew, a quarter of the browser's time (plan_tiny_browser.md).
+// makes one (ml.c's BIG), until the halves need it. The heap uses
+// the whole half from the start: starting small and growing made it
+// collect often while it grew, a quarter of the browser's time
+// (plan_tiny_browser.md).
 //
 // The partition's size is found from the arguments: exec puts them at
 // its top, so the partition ends at the first megabyte boundary above

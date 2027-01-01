@@ -771,3 +771,77 @@ ptrace_scope 1).
 
 CI's x86-64 runner (4 vCPUs) is closer to the Mac: make self-tix,
 dune's build of the tree included, 9 min 17 s (2026-11-24's run).
+
+### The times again, on 2027-01-01
+
+The author ran make self again on both machines, one run each, and
+asked whether it had become slower. It has:
+
+| make self, four cores | 2026-11-24 | 2027-01-01 | slower |
+|---|---|---|---|
+| Mac | 6 min | 9 min 42 s | 62% |
+| Altra | 29 min 24 s | 41 min | 39% |
+
+Most of it is more work for the emulated machine. CI's nightly logs
+have the instructions of each core, in billions:
+
+| night | core 0 | core 1 | core 2 | core 3 | all |
+|---|---|---|---|---|---|
+| 2026-11-24 (7a68e85b2) | 13.6 | 17.2 | 13.7 | 9.6 | 54.2 |
+| 2026-12-13 (fc9bac9df) | 17.0 | 22.9 | 13.7 | 9.5 | 63.2 |
+| 2026-12-20 (0c3ef235f) | 20.3 | 32.2 | 16.0 | 9.3 | 77.7 |
+| 2026-12-22 (21be76657) | 14.1 | 25.2 | 15.3 | 8.6 | 63.1 |
+| 2027-01-01 (61dc7056d) | 15.9 | 25.2 | 15.4 | 8.1 | 64.6 |
+
+The whole is 19% more, but core 1, the busiest, has 46% more, and the
+build lasts at least as long as its busiest core. That is about the
+Altra's 39%. The Mac's 62% is more than this explains, and one run
+does not say why. The work has not moved since 2026-12-22.
+
+tiny-machine itself does not seem much slower: make self-quick's
+session on one core of the Altra took 100 s, against 92 s on
+2026-11-24, and its instructions were not counted in either run.
+
+Where the work went: the first build (build -t all boot.img) of four
+commits, by tiny-machine-jit on one core, in the machine's seconds:
+
+| | ml.texe's size | its link | the critical path to all | the build |
+|---|---|---|---|---|
+| 2026-12-04 (c3eeac0bc) | 819 KB | 126 s | 1,081 s | 5,795 s |
+| 2026-12-08 (a311e9038) | 893 KB | 353 s | 1,092 s | 6,830 s |
+| 2026-12-12 (fc9bac9df) | 1,204 KB | 882 s | 1,644 s | 6,513 s |
+| 2027-01-01 (227a924b2) | 1,217 KB | 798 s | 1,603 s | 7,369 s |
+
+The link of ml.texe is half of the critical path, and it is mostly
+lk's garbage collector, whose heap is nearly full. tiny-machine -prof
+on that link alone: 7.03 billion instructions, of which copy and
+collect (runtime/ml/ml.c) are 4.12, 59%. With more memory for lk.texe
+(its -a; tiny-lk's limit of 100 raised for the test) the same link is:
+
+| lk.texe's -a | each half of the heap | the link of ml.texe |
+|---|---|---|
+| 96 (today's) | 32 MB | 797 s |
+| 128 | 43 MB | 444 s |
+| 160 | 53 MB | 347 s |
+
+ml.texe grew with tiny-ml's inlining of 2026-12-12, and 6506b3062
+(2026-12-13) gave a third of a big heap to the big strings.
+
+Fixed the same day in runtime/ml/ml.c (big_give): when a collection
+leaves the halves short, the free words at the start of the big
+strings' area go back to them. With the same 96 MB, ml.texe's link takes
+444 s instead of 797, and the critical path to ml.texe 1,241 s instead
+of 1,593. Tried first, and not kept: the area taken from the halves
+piece by piece, as the strings need it. The link took 449 s, but
+micro-machine, whose big strings the area was made for, ran 296 million
+instructions to resume u-IX's window instead of 177. With big_give it
+runs the same number as before. languages/ml/tests/tiny/bigs_give.ml
+needs the words given back: it ran out of memory before.
+
+make self on the Altra's four cores then took 39 min 46 s, and 39 min
+40 s again on a quiet machine (the build in tiny-kernel and the
+comparison of its files), against the author's 41 min, dune's build
+included: 3% less at most. The instructions fell more: 61.8 billion
+instead of CI's 64.6, and 21.8 to 22.3 on the busiest core instead of
+25.2 (17.2 on 2026-11-24). Why the time did not follow is not known. So
+the link was a part of the slowdown, not the whole of it.

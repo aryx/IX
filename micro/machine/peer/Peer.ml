@@ -91,7 +91,7 @@ type t = {
 (*e: type [[Peer.t]] *)
 
 (*s: constant [[Peer.me]] *)
-let me : string = Ip.address "10.0.0.1"
+let me : Ip.addr = Ip.address "10.0.0.1"
 (*e: constant [[Peer.me]] *)
 
 (*s: function [[Peer.port]] *)

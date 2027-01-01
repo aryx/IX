@@ -49,8 +49,12 @@
  * packets themselves), and ICMP's other messages.
  *)
 
+(*s: type [[Ip.addr]] *)
+type addr = string  (* its four bytes: "\010\000\000\002" is 10.0.0.2 *)
+(*e: type [[Ip.addr]] *)
+
 (*s: type [[Ip.packet]] *)
-type packet = { src : string; dst : string; proto : int; data : string }
+type packet = { src : addr; dst : addr; proto : int; data : string }
 (*e: type [[Ip.packet]] *)
 
 (*s: constants [[Ip]] protocols *)
@@ -123,14 +127,14 @@ let seal (start : int) (s : string) (i : int) : string =
 (* [pseudo proto src dst n]: the sum of the pseudo-header that TCP's and
  * UDP's checksums cover: IP's two addresses, the protocol, the
  * segment's n bytes. *)
-let pseudo (proto : int) (src : string) (dst : string) (n : int) : int =
+let pseudo (proto : int) (src : addr) (dst : addr) (n : int) : int =
   sum (proto + n) (src ^ dst) 0 8
 (*e: function [[Ip.pseudo]] *)
 
 (*s: function [[Ip.address]] *)
 (* [address text]: "10.0.0.2"'s four bytes; Failure when text is not an
  * address. *)
-let address (text : string) : string =
+let address (text : string) : addr =
   let parts = String.split_on_char '.' text in
   if List.length parts <> 4 then failwith ("not an address: " ^ text);
   parts
@@ -142,7 +146,7 @@ let address (text : string) : string =
 (*e: function [[Ip.address]] *)
 
 (*s: function [[Ip.dotted]] *)
-let dotted (a : string) : string =
+let dotted (a : addr) : string =
   [ 0; 1; 2; 3 ]
   |> List.map (fun i -> string_of_int (Char.code (String.get a i)))
   |> String.concat "."
@@ -155,7 +159,7 @@ let dotted (a : string) : string =
 (*s: function [[Ip.make]] *)
 (* [make src dst proto data]: the packet that carries data from src to
  * dst. *)
-let make (src : string) (dst : string) (proto : int) (data : string) : string =
+let make (src : addr) (dst : addr) (proto : int) (data : string) : string =
   let n = 20 + String.length data in
   let head = words [ 0x4500; n; 0; 0x4000; (64 lsl 8) lor proto; 0 ] in
   seal 0 (head (src ^ dst)) 10 ^ data
@@ -192,7 +196,7 @@ let echo (kind : int) (id : int) (seq : int) (data : string) : string =
 (*s: function [[Ip.answer]] *)
 (* [answer me p]: the answer to p when it is an echo's request for me:
  * the same message, as a reply, back to its sender. *)
-let answer (me : string) (p : packet) : string option =
+let answer (me : addr) (p : packet) : string option =
   let m = p.data in
   let n = String.length m in
   if p.proto <> icmp || p.dst <> me || n < 8 || Char.code (String.get m 0) <> 8

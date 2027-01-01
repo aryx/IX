@@ -36,8 +36,8 @@
 (*****************************************************************************)
 
 (*s: constants [[Net]] addresses *)
-let me : string = Ip.address "10.0.0.2"
-let host : string = Ip.address "10.0.0.1"
+let me : Ip.addr = Ip.address "10.0.0.2"
+let host : Ip.addr = Ip.address "10.0.0.1"
 (*e: constants [[Net]] addresses *)
 
 (*s: constant [[Net.buffer_]] *)
@@ -66,9 +66,9 @@ let poll (_ : Cap.net) : unit =
 (*****************************************************************************)
 
 (*s: function [[Net.dial]] *)
-(* [dial n addr port]: a connection to the address (its 4 bytes) and
- * port, opened; Failure when the other end refuses or never answers. *)
-let dial (n : Cap.net) (addr : string) (port : int) : Tcp.conn =
+(* [dial n addr port]: a connection to the address and port, opened;
+ * Failure when the other end refuses or never answers. *)
+let dial (n : Cap.net) (addr : Ip.addr) (port : int) : Tcp.conn =
   let c = Tcp.connect stack_ addr port in
   while c.state <> Tcp.Open && not c.failed do poll n done;
   if c.failed then
@@ -104,7 +104,7 @@ let queries_ : int ref = ref 0
 (*s: function [[Net.address]] *)
 (* [address n name]: a dotted address's own bytes, or a name's address:
  * a query sent again each second, three times. *)
-let address (n : Cap.net) (name : string) : string =
+let address (n : Cap.net) (name : string) : Ip.addr =
   try Ip.address name with Failure _ ->
     incr queries_;
     let id = !queries_ land 0xffff in
@@ -131,7 +131,7 @@ let pings_ : int ref = ref 0
 
 (*s: function [[Net.ping]] *)
 (* [ping n addr]: whether the address answers an echo within a second. *)
-let ping (n : Cap.net) (addr : string) : bool =
+let ping (n : Cap.net) (addr : Ip.addr) : bool =
   incr pings_;
   let seq = !pings_ in
   Tcp.ping stack_ addr 1 seq;

@@ -3191,6 +3191,8 @@ module Word = MachineWord
  * packets themselves), and ICMP's other messages.
  *)
 
+<<type [[Ip.addr]]>>
+
 <<type [[Ip.packet]]>>
 
 <<constants [[Ip]] protocols>>

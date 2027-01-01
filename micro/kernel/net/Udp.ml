@@ -32,7 +32,7 @@
 
 (*s: type [[Udp.datagram]] *)
 type datagram =
-  { src : string; dst : string; sport : int; dport : int; data : string }
+  { src : Ip.addr; dst : Ip.addr; sport : int; dport : int; data : string }
 (*e: type [[Udp.datagram]] *)
 
 (*****************************************************************************)
@@ -42,7 +42,7 @@ type datagram =
 (*s: function [[Udp.make]] *)
 (* [make src dst sport dport data]: the packet that carries data from
  * src's port sport to dst's dport. *)
-let make (src : string) (dst : string) (sport : int) (dport : int)
+let make (src : Ip.addr) (dst : Ip.addr) (sport : int) (dport : int)
     (data : string) : string =
   let n = 8 + String.length data in
   let d = Ip.words [ sport; dport; n; 0 ] data in

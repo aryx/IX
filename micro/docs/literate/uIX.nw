@@ -12947,18 +12947,36 @@ Two views can show the same text, as in Figure~\ref{fig:views}. The characters e
 
 \pane{views}{0 596 600 768}{One text in two views, the first with a caret, the second with a selection.}{fig:views}
 
-Everything in this module is based on one function, [<TextView.layout()>], which gives the position on the screen of each visible character. Drawing uses it, but also the opposite operation, from a position of the mouse to a
-character:
+Everything in this module is based on one function, [<TextView.layout()>], which gives the position on the screen of each visible character. It calls a function [[each]], given as a parameter, with the number [[i]] of the character and its place [[x]], [[y]]. For example,
+for the first row of the figure above, it makes these calls, if the view is at the top left of the screen. The margin has 4 pixels, and each character is 8 pixels wide:
 \begin{vdiagram}
-                      layout v each
-                            |
-        +-------------+-----+-------+--------------+
-        v             v             v              v
-      lines        show_caret     locate          hit
-      then draw    where is the   which character which element
-                   caret?         is at (x, y)?   is at (x, y)?
+   layout v each   calls    each 0  4 4      T
+                            each 1 12 4      h
+                            each 2 20 4      e
+                            ...
 \end{vdiagram}
-%yoann: unclear diagram
+
+The layout itself draws nothing and remembers nothing. Four functions of the module use it, and each one gives its own [[each]], which waits for
+what it is looking for:
+\begin{vdiagram}
+   function       the question                       what its each does
+   ----------     -------------------------------    -----------------------
+   lines          which characters are on each row   adds i to its row,
+                  (to draw them)                     a new one when y changes
+
+   show_caret     where is the caret?                when i is the caret,
+                                                     keeps x and y
+
+   locate         which character is at the mouse?   when x, y is at the
+                                                     mouse, keeps i
+
+   hit            which element is at the mouse?     when i is an element
+                                                     around the mouse, keeps it
+\end{vdiagram}
+%ydone: unclear diagram
+
+The first two go from a character to a position, and the last two in the opposite direction, from a position to a character. Since they all use the same layout, they always
+agree.
 
 \section{The data structures}
 
@@ -13535,7 +13553,7 @@ does not need much to support several fonts. What would be more difficult is a t
 \section{Exercises}
 
 \begin{enumerate}
-\item Write a command [[Edit.find]] that selects the next place where a word appears in the current pane, and shows it with [<TextView.reveal()>].
+\item The menu of the right button searches the word that was clicked (Chapter~\ref{chap:desktop}). Write a command that searches any word given in a phrase, selects the next place where it appears in the current pane, and shows it with [<TextView.reveal()>].
 
 \item Draw a thin scroll bar on the left of a view, which only shows which part of the text is visible. Remember that most of the drawing is avoided when a line does not change.
 
@@ -13548,11 +13566,15 @@ does not need much to support several fonts. What would be more difficult is a t
 \label{chap:panes}
 %files: ui/UI.ml Panes.ml editor/Edit.ml
 
-%yoann: why Panes.ml and Edit.ml are put in same chapter? to reduce the # chapters? they are strongly related? especially now that we have an IDE chapter. Or Edit.ml should be in the Text views chapter instead?
+%ydone: why Panes.ml and Edit.ml are put in same chapter? to reduce the # chapters? they are strongly related? especially now that we have an IDE chapter. Or Edit.ml should be in the Text views chapter instead?
 
 The screen must be divided between several texts and applications. Most systems have \co{windows}, which can \co{overlap}, and which are managed by a special program, the \co{window system}. In
 \uix, as in Oberon, the screen is divided like the page of a newspaper, and nothing is hidden. In this chapter I will present the \co{panes}, then what an application must do to live in one, and
 the commands of the editor.
+
+Why is the editor here, and not in the previous chapter with the views? Because most of the work of an editor is already done in
+[[Texts]] and [[TextView]], and what remains in [[Edit]] is about panes: open a file in a new one, or save the current one. The functions that understand the code of a program, which
+one also expects from an editor today, are in Chapter~\ref{chap:ide}.
 
 The window system of \plan, rio, has 8~800 LOC, and gives to each program its own virtual screen, keyboard, and
 mouse. The \book{Windows} explains it. The one of \tix does the same in about 800 LOC. The panes of this
@@ -14080,8 +14102,8 @@ Each edit marks the text first, so that one undo takes back exactly one command.
 
 \section{What is missing}
 
-A pane cannot be moved, nor made bigger with the mouse. There is also no way to search a word, which a real editor must have. Both
-could be added as commands in [[Edit]], without a change in the other modules. The snarf is only \uix's: a text copied in another program of the host cannot be pasted here.
+A pane cannot be moved, nor made bigger with the mouse. A word can be searched, as you will see in the next chapter, but not replaced by another one everywhere in a text. Both
+could be added as commands, in [[Panes]] and [[Edit]], without a change in the other modules. The snarf is only \uix's: a text copied in another program of the host cannot be pasted here.
 
 \book{Windows} presents rio, the window system of \plan, where each window believes that it has the whole screen for itself.
 
@@ -14927,7 +14949,8 @@ device that sends and receives the packets.
 %files: kernel/net/Ip.ml Udp.ml Dns.ml
 
 \uix can read a page of Wikipedia. Between the word that you click and the page, there are five protocols, invented between 1974 and 1996, and
-documented in public texts, the {RFC}s. This part follows them from the bottom to the top. This chapter is about the small messages,
+documented in public texts, the {RFC}s (Request For Comments)\footnote{They are all at
+\url{https://www.rfc-editor.org}, each with a number: 791 for IP, 768 for UDP, 1034 and 1035 for DNS.}. This part follows them from the bottom to the top. This chapter is about the small messages,
 the \co{packets}.
 
 The \book{Network} explains the network of \plan, where the protocols are in the kernel, and seen by the programs
@@ -14957,13 +14980,23 @@ the packet. TCP builds a reliable communication from these unreliable packets, a
 
 In \unix, all of this is in the kernel, except HTTP and DNS. Here they are ordinary modules. A packet is just a string.
 
-\section{IP}
-%yoann: maybe can add some english to section name? same for UDP and DNS, not everybody might know what they are
+\section{IP, the Internet Protocol}
+%ydone: maybe can add some english to section name? same for UDP and DNS, not everybody might know what they are
+
+An address has 32 bits, too much for an integer of u-ML. But nobody makes computations on addresses. They are only compared and copied, so a
+string of four characters is fine:
+
+<<type [[Ip.addr]]>>=
+type addr = string  (* its four bytes: "\010\000\000\002" is 10.0.0.2 *)
+@
+
+A packet has two of them, the machine that sends it and the one that must receive it. The number [[proto]] says
+what is inside:
 
 <<type [[Ip.packet]]>>=
-type packet = { src : string; dst : string; proto : int; data : string }
+type packet = { src : addr; dst : addr; proto : int; data : string }
 @
-%yoann: again should we use  alias type for those string like ipaddr so clearer?
+%ydone: again should we use  alias type for those string like ipaddr so clearer?
 
 <<constants [[Ip]] protocols>>=
 let icmp : int = 1
@@ -14971,13 +15004,12 @@ let tcp : int = 6
 let udp : int = 17
 @
 
-An address has 32 bits, too much for an integer of u-ML. But nobody makes computations on addresses. They are only compared and copied, so a
-string of four characters is fine.
+A person writes an address with four numbers and some dots, and these two functions convert between the two forms:
 
 <<function [[Ip.address]]>>=
 (* [address text]: "10.0.0.2"'s four bytes; Failure when text is not an
  * address. *)
-let address (text : string) : string =
+let address (text : string) : addr =
   let parts = String.split_on_char '.' text in
   if List.length parts <> 4 then failwith ("not an address: " ^ text);
   parts
@@ -14987,10 +15019,10 @@ let address (text : string) : string =
          String.make 1 (Char.chr v))
   |> String.concat ""
 @
-%yoann: if ipaddr alias type then address has a clearer type?
+%ydone: if ipaddr alias type then address has a clearer type?
 
 <<function [[Ip.dotted]]>>=
-let dotted (a : string) : string =
+let dotted (a : addr) : string =
   [ 0; 1; 2; 3 ]
   |> List.map (fun i -> string_of_int (Char.code (String.get a i)))
   |> String.concat "."
@@ -14998,8 +15030,12 @@ let dotted (a : string) : string =
 
 \subsection{Numbers in a packet}
 
-The protocols of Internet put the highest byte of a number first, the opposite of most processors of today:
-%yoann: why highest byte first? why this choice? Also probably worth footnote on Big endian, little endian, network order
+The protocols of Internet put the highest byte of a number first, the opposite of most processors of today. For example, the number 1000, which is $3 \times 256 + 232$, is sent as the bytes 3 and 232.
+This is the order in which we write numbers, and many computers of the time used it, such as those of IBM. The other order is as good. What matters is that the
+two ends use the same one, and someone had to choose\footnote{An order that starts with the highest byte is called {\em big-endian}, the other {\em little-endian}, and the one of Internet is also called
+the {\em network order}. The names come from Gulliver's Travels, where two peoples go to war to know at which end an egg must be broken. Danny Cohen
+used them in 1980 in a famous article, which asks to choose one, any one, and make peace~\cite{holy-wars}.}:
+%ydone: why highest byte first? why this choice? Also probably worth footnote on Big endian, little endian, network order
 
 <<function [[Ip.get16]]>>=
 let get16 (s : string) (i : int) : int =
@@ -15070,23 +15106,23 @@ And here is the header, as the RFC 791 draws it:
     0                   1                   2                   3
     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
    +-------+-------+---------------+-------------------------------+
-   |Version| Length|Type of service|          Total length         |
+   |Version| Length|Type of service|          Total length         |  4 bytes
    +-------+-------+---------------+-----+-------------------------+
-   |         Identification        |Flags|     Fragment offset     |
+   |         Identification        |Flags|     Fragment offset     |  8
    +---------------+---------------+-----+-------------------------+
-   | Time to live  |    Protocol   |        Header checksum        |
+   | Time to live  |    Protocol   |        Header checksum        |  12
    +---------------+---------------+-------------------------------+
-   |                        Source address                         |
+   |                        Source address                         |  16
    +---------------------------------------------------------------+
-   |                      Destination address                      |
+   |                      Destination address                      |  20 in total
    +---------------------------------------------------------------+
 \end{vdiagram}
-%yoann: maybe on right of diagram can say it takes 20 bytes total?
+%ydone: maybe on right of diagram can say it takes 20 bytes total?
 
 <<function [[Ip.make]]>>=
 (* [make src dst proto data]: the packet that carries data from src to
  * dst. *)
-let make (src : string) (dst : string) (proto : int) (data : string) : string =
+let make (src : addr) (dst : addr) (proto : int) (data : string) : string =
   let n = 20 + String.length data in
   let head = words [ 0x4500; n; 0; 0x4000; (64 lsl 8) lor proto; 0 ] in
   seal 0 (head (src ^ dst)) 10 ^ data
@@ -15108,7 +15144,10 @@ let read (s : string) : packet option =
              proto = Char.code (String.get s 9);
              data = String.sub s hl (total - hl) }
 @
-%yoann: rest of packet dropped? because useful for intermediate routes but not at dest ?
+%ydone: rest of packet dropped? because useful for intermediate routes but not at dest ?
+
+Only four fields of the packet are kept. The others have done their work when the packet arrives: the version, the lengths and the checksum were just verified, the
+identification and the offset are only for a packet cut in pieces, and the type of service and the time to live are for the machines on the way.
 
 The {time to live} is decremented by each router, and the packet is destroyed when it reaches 0. Without it, a mistake in the routes could make a packet turn around
 the world for ever. Here it starts at 64.
@@ -15133,7 +15172,7 @@ let echo (kind : int) (id : int) (seq : int) (data : string) : string =
 <<function [[Ip.answer]]>>=
 (* [answer me p]: the answer to p when it is an echo's request for me:
  * the same message, as a reply, back to its sender. *)
-let answer (me : string) (p : packet) : string option =
+let answer (me : addr) (p : packet) : string option =
   let m = p.data in
   let n = String.length m in
   if p.proto <> icmp || p.dst <> me || n < 8 || Char.code (String.get m 0) <> 8
@@ -15153,20 +15192,24 @@ let reply (p : packet) : (int * int) option =
   else Some (get16 m 4, get16 m 6)
 @
 
-\section{UDP}
+\section{UDP, the User Datagram Protocol}
 
 A message of UDP, a \co{datagram}, is a packet of IP with two ports:
-%yoann: datagram is term just for UDP? and for TCP other term?
+%ydone: datagram is term just for UDP? and for TCP other term?
+% RFC 791 also says "internet datagram" for a packet of IP.
+
+The word comes from data and telegram: a message that is complete, and travels alone. Each layer has its own word for what it sends. It is a {\em frame} for Ethernet, a packet for IP, a datagram
+for UDP, and a \co{segment} for TCP, because there it is only a piece of a longer stream.
 
 <<type [[Udp.datagram]]>>=
 type datagram =
-  { src : string; dst : string; sport : int; dport : int; data : string }
+  { src : Ip.addr; dst : Ip.addr; sport : int; dport : int; data : string }
 @
 
 <<function [[Udp.make]]>>=
 (* [make src dst sport dport data]: the packet that carries data from
  * src's port sport to dst's dport. *)
-let make (src : string) (dst : string) (sport : int) (dport : int)
+let make (src : Ip.addr) (dst : Ip.addr) (sport : int) (dport : int)
     (data : string) : string =
   let n = 8 + String.length data in
   let d = Ip.words [ sport; dport; n; 0 ] data in
@@ -15194,7 +15237,7 @@ delivered to the wrong machine.
 (* [pseudo proto src dst n]: the sum of the pseudo-header that TCP's and
  * UDP's checksums cover: IP's two addresses, the protocol, the
  * segment's n bytes. *)
-let pseudo (proto : int) (src : string) (dst : string) (n : int) : int =
+let pseudo (proto : int) (src : addr) (dst : addr) (n : int) : int =
   sum (proto + n) (src ^ dst) 0 8
 @
 
@@ -15215,10 +15258,10 @@ let take (st : Tcp.stack) (port : int) : datagram list =
   List.rev !mine
 @
 
-\section{DNS}
+\section{DNS, the Domain Name System}
 
-%yoann: cite DNS, rfc?
-Users prefer names to addresses. The {Domain Name System} is a big database, distributed on thousands of machines, that gives the address of a name. A question fits in one datagram, and so does the answer:
+%ydone: cite DNS, rfc?
+Users prefer names to addresses. The {Domain Name System}, designed by Paul Mockapetris~\cite{rfc-dns}, is a big database, distributed on thousands of machines, that gives the address of a name. A question fits in one datagram, and so does the answer:
 
 \begin{vdiagram}
    question:  id | flags | 1 0 0 0 |  7 example 3 com 0  | A | IN
@@ -15280,8 +15323,10 @@ stops the loop.
 \section{What is missing}
 
 \uix has only one wire, that goes to the host. So there is no {routing}, the choice of the next machine for each destination. There is no Ethernet, and none of the
-protocols needed to find who is on the local network. The version 6 of IP, with its addresses of 128 bits, is not there either.
-%yoann: mention ARP? footnote?
+protocols needed to find who is on the local network\footnote{The main one is ARP, the Address Resolution Protocol~\cite{rfc-arp}. An Ethernet card does not know the addresses of IP. It has its own address, of 48 bits.
+So before the first packet, a machine asks to all the others: ``who has the address 10.0.0.1?'', and the owner answers with the address of its card. On our wire
+there is only one machine at the other end, so there is nothing to ask.}. The version 6 of IP, with its addresses of 128 bits, is not there either.
+%ydone: mention ARP? footnote?
 
 %******************************************************************************
 \chapter{TCP}
@@ -15348,9 +15393,9 @@ A connection is between two programs. Each of them is identified by the address 
 %yoann: the string below is an ipaddr type alias? "128.0.0.1"? or "\128\0\0\1" ?
 <<type [[Tcp.conn]]>>=
 type conn = {
-  me : string;
+  me : Ip.addr;
   mport : int;
-  peer : string;
+  peer : Ip.addr;
   pport : int;
   out : string -> unit;  (* a packet to the wire *)
   mutable state : state;
@@ -15372,7 +15417,7 @@ type state = Syn_sent | Syn_received | Open | Closed
 This is only the identity of the connection. The rest of the structure is divided into six groups of fields, and I will present each group with the code that needs it. The function that creates a connection is divided in the same way:
 
 <<function [[Tcp.conn]]>>=
-let conn (st : stack) (me : string) (mport : int) (peer : string)
+let conn (st : stack) (me : Ip.addr) (mport : int) (peer : Ip.addr)
     (pport : int) (state : state) : conn =
   st.serial <- st.serial + 1;
   {
@@ -15752,7 +15797,7 @@ All the connections of a machine are in a record with the other things that arri
 
 <<type [[Tcp.stack]]>>=
 type stack = {
-  addr : string;  (* "": every address is mine (the host's end) *)
+  addr : Ip.addr;  (* "": every address is mine (the host's end) *)
   send : string -> unit;
   mutable conns : conn list;
   mutable fresh : conn list;  (* opened by peers, not accepted yet *)
@@ -15765,7 +15810,7 @@ type stack = {
 %yoann: split in further chunks the record?
 
 <<function [[Tcp.create]]>>=
-let create (addr : string) (send : string -> unit) : stack =
+let create (addr : Ip.addr) (send : string -> unit) : stack =
   { addr = addr; send = send; conns = []; fresh = []; ports = [];
     serial = 0; echoes = []; datagrams = [] }
 @
@@ -15848,7 +15893,7 @@ let ticks (st : stack) : unit =
 After all this, the interface is simple. For a client:
 
 <<function [[Tcp.connect]]>>=
-let connect (st : stack) (peer : string) (port : int) : conn =
+let connect (st : stack) (peer : Ip.addr) (port : int) : conn =
   let mport = 40000 + (st.serial mod 20000) in
   let c = conn st st.addr mport peer port Syn_sent in
   st.conns <- c :: st.conns;
@@ -15907,7 +15952,7 @@ let accept (st : stack) : conn option =
 @
 
 <<function [[Tcp.ping]]>>=
-let ping (st : stack) (dst : string) (id : int) (seq : int) : unit =
+let ping (st : stack) (dst : Ip.addr) (id : int) (seq : int) : unit =
   st.send (Ip.make st.addr dst Ip.icmp (Ip.echo 8 id seq "u-IX"))
 @
 
@@ -15966,8 +16011,8 @@ As a consequence, if no thread waits for the network, the packets stay in the qu
 The device sends and receives whole packets of IP. There are only two addresses on the wire:
 
 <<constants [[Net]] addresses>>=
-let me : string = Ip.address "10.0.0.2"
-let host : string = Ip.address "10.0.0.1"
+let me : Ip.addr = Ip.address "10.0.0.2"
+let host : Ip.addr = Ip.address "10.0.0.1"
 @
 
 <<constant [[Net.stack_]]>>=
@@ -15998,9 +16043,9 @@ The absence of packets has a meaning too, which is that a tenth of a second has 
 \section{Connections}
 
 <<function [[Net.dial]]>>=
-(* [dial n addr port]: a connection to the address (its 4 bytes) and
- * port, opened; Failure when the other end refuses or never answers. *)
-let dial (n : Cap.net) (addr : string) (port : int) : Tcp.conn =
+(* [dial n addr port]: a connection to the address and port, opened;
+ * Failure when the other end refuses or never answers. *)
+let dial (n : Cap.net) (addr : Ip.addr) (port : int) : Tcp.conn =
   let c = Tcp.connect stack_ addr port in
   while c.state <> Tcp.Open && not c.failed do poll n done;
   if c.failed then
@@ -16034,7 +16079,7 @@ For DNS, a datagram can be lost, so the question is asked again each second:
 <<function [[Net.address]]>>=
 (* [address n name]: a dotted address's own bytes, or a name's address:
  * a query sent again each second, three times. *)
-let address (n : Cap.net) (name : string) : string =
+let address (n : Cap.net) (name : string) : Ip.addr =
   try Ip.address name with Failure _ ->
     incr queries_;
     let id = !queries_ land 0xffff in
@@ -16063,7 +16108,7 @@ The answers with another number, or that do not come from the host, are ignored.
 
 <<function [[Net.ping]]>>=
 (* [ping n addr]: whether the address answers an echo within a second. *)
-let ping (n : Cap.net) (addr : string) : bool =
+let ping (n : Cap.net) (addr : Ip.addr) : bool =
   incr pings_;
   let seq = !pings_ in
   Tcp.ping stack_ addr 1 seq;
@@ -24348,7 +24393,7 @@ type t = {
 @
 
 <<constant [[Peer.me]]>>=
-let me : string = Ip.address "10.0.0.1"
+let me : Ip.addr = Ip.address "10.0.0.1"
 @
 
 <<function [[Peer.create]]>>=

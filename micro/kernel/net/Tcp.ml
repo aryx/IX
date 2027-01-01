@@ -91,9 +91,9 @@ type state = Syn_sent | Syn_received | Open | Closed
 
 (*s: type [[Tcp.conn]] *)
 type conn = {
-  me : string;
+  me : Ip.addr;
   mport : int;
-  peer : string;
+  peer : Ip.addr;
   pport : int;
   out : string -> unit;  (* a packet to the wire *)
   mutable state : state;
@@ -146,7 +146,7 @@ type seg = {
 
 (*s: type [[Tcp.stack]] *)
 type stack = {
-  addr : string;  (* "": every address is mine (the host's end) *)
+  addr : Ip.addr;  (* "": every address is mine (the host's end) *)
   send : string -> unit;
   mutable conns : conn list;
   mutable fresh : conn list;  (* opened by peers, not accepted yet *)
@@ -338,13 +338,13 @@ let tick (c : conn) : unit =
 (*****************************************************************************)
 
 (*s: function [[Tcp.create]] *)
-let create (addr : string) (send : string -> unit) : stack =
+let create (addr : Ip.addr) (send : string -> unit) : stack =
   { addr = addr; send = send; conns = []; fresh = []; ports = [];
     serial = 0; echoes = []; datagrams = [] }
 (*e: function [[Tcp.create]] *)
 
 (*s: function [[Tcp.conn]] *)
-let conn (st : stack) (me : string) (mport : int) (peer : string)
+let conn (st : stack) (me : Ip.addr) (mport : int) (peer : Ip.addr)
     (pport : int) (state : state) : conn =
   st.serial <- st.serial + 1;
   {
@@ -457,7 +457,7 @@ let accept (st : stack) : conn option =
 (*e: function [[Tcp.accept]] *)
 
 (*s: function [[Tcp.connect]] *)
-let connect (st : stack) (peer : string) (port : int) : conn =
+let connect (st : stack) (peer : Ip.addr) (port : int) : conn =
   let mport = 40000 + (st.serial mod 20000) in
   let c = conn st st.addr mport peer port Syn_sent in
   st.conns <- c :: st.conns;
@@ -499,7 +499,7 @@ let at_end (c : conn) : bool = c.inbox = "" && (c.got_fin || c.failed)
 (*e: function [[Tcp.at_end]] *)
 
 (*s: function [[Tcp.ping]] *)
-let ping (st : stack) (dst : string) (id : int) (seq : int) : unit =
+let ping (st : stack) (dst : Ip.addr) (id : int) (seq : int) : unit =
   st.send (Ip.make st.addr dst Ip.icmp (Ip.echo 8 id seq "u-IX"))
 (*e: function [[Tcp.ping]] *)
 (*e: micro/kernel/net/Tcp.ml *)

@@ -149,11 +149,15 @@ type stack = {
   addr : Ip.addr;  (* "": every address is mine (the host's end) *)
   send : string -> unit;
   mutable conns : conn list;
+  mutable serial : int;  (* for a port and an ISS of one's own *)
+  (*s: [[Tcp.stack]] server fields *)
   mutable fresh : conn list;  (* opened by peers, not accepted yet *)
   mutable ports : int list;  (* where it listens; -1: every port *)
-  mutable serial : int;  (* for a port and an ISS of one's own *)
+  (*e: [[Tcp.stack]] server fields *)
+  (*s: [[Tcp.stack]] other protocols fields *)
   mutable echoes : (int * int) list;  (* the echoes' replies heard *)
   mutable datagrams : Ip.packet list;  (* UDP's for Udp.take, oldest first *)
+  (*e: [[Tcp.stack]] other protocols fields *)
 }
 (*e: type [[Tcp.stack]] *)
 
@@ -339,8 +343,15 @@ let tick (c : conn) : unit =
 
 (*s: function [[Tcp.create]] *)
 let create (addr : Ip.addr) (send : string -> unit) : stack =
-  { addr = addr; send = send; conns = []; fresh = []; ports = [];
-    serial = 0; echoes = []; datagrams = [] }
+  {
+    addr = addr; send = send; conns = []; serial = 0;
+    (*s: [[Tcp.create()]] server *)
+    fresh = []; ports = [];
+    (*e: [[Tcp.create()]] server *)
+    (*s: [[Tcp.create()]] other protocols *)
+    echoes = []; datagrams = [];
+    (*e: [[Tcp.create()]] other protocols *)
+  }
 (*e: function [[Tcp.create]] *)
 
 (*s: function [[Tcp.conn]] *)

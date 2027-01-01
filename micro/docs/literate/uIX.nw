@@ -15335,8 +15335,13 @@ there is only one machine at the other end, so there is nothing to ask.}. The ve
 %files: kernel/net/Tcp.ml
 
 IP loses packets. A page of the Web needs hundreds of them, and all the bytes must arrive, in the right order, exactly once. How to build something reliable on something that is not? This is the role of TCP, designed
-by Cerf and Kahn in 1974. It is the most complex protocol of this part, and one of the most beautiful.
-%yoann: cite Cerf paper? is TCP beautiful? I thought IL from plan 9 was even more elegant
+by Cerf and Kahn in 1974~\cite{cerf-kahn}. It is the most complex protocol of this part. What I find beautiful is its idea, more than all its details: with numbers, confirmations and a clock, two programs make a
+reliable stream from a network that promises nothing\footnote{\plan had a more elegant protocol, IL~\cite{il-protocol}. It sends messages and not a stream of bytes, which is what a file server
+needs, and has no control of the flow. It took 847 LOC, against 2200 for the TCP of \plan~\cite{plan9-networks}. But \plan itself abandoned it later, because it did not work well on long distances. And
+\uix must speak with the servers of the Web, which only know TCP.}.
+%ydone: cite Cerf paper? is TCP beautiful? I thought IL from plan 9 was even more elegant
+
+For a program, TCP is a stream, a sequence of bytes without any cut. But only packets can travel. So TCP cuts the stream in pieces, the \co{segments}, and each one is sent in a packet of IP.
 
 Here are the questions of this chapter:
 \begin{itemize}
@@ -15345,15 +15350,19 @@ Here are the questions of this chapter:
 \item How can a slow machine ask a fast one to wait?
 \item How do two machines agree that a conversation is finished?
 \end{itemize}
-%yoann: segments have been introduced?
+%ydone: segments have been introduced?
 
 The \book{Network} describes a full version of the protocol, and~\cite{tcp-illustrated} shows it
 packet by packet, on a real network.
 
 \section{Overview}
 
-The idea is that each byte has a number. The receiver says which byte it expects next, and the sender keeps a copy of all that was not confirmed, to send it again if needed:
-%yoann: each byte? or each packet has a number? confusing
+The idea is that each byte of the stream has a number, its position. A segment contains many bytes, but only the number of the first one is written in its header, and the others follow. So with the number 1401 and 1400 bytes of data,
+a segment carries the bytes 1401 to 2800. Why not simply give a number to each segment? Because the sender is then free to cut the stream in another way when it must send
+something again.
+
+The receiver says which byte it expects next, and the sender keeps a copy of all that was not confirmed, to send it again if needed:
+%ydone: each byte? or each packet has a number? confusing
 
 \begin{vdiagram}
    sender                                             receiver
@@ -15369,7 +15378,15 @@ The idea is that each byte has a number. The receiver says which byte it expects
                         <-------------------------    ack 4201
 \end{vdiagram}
 
-There are also a beginning and an end. The two sides must agree on the first numbers, and tell each other when they have nothing more to say. Here is a whole {connection}:
+There are also a beginning and an end. The two sides must agree on the first numbers, and tell each other when they have nothing more to say. For this, the header of a segment contains some bits, the {flags}, whose names are abbreviations:
+\begin{itemize}
+\item SYN, for {\em synchronize}: here is the number of my first byte. It is the first segment of each side.
+\item ACK, for {\em acknowledgment}: I have received everything before this number.
+\item FIN, for {\em finish}: I have nothing more to send.
+\item RST, for {\em reset}: something is wrong, forget this connection.
+\end{itemize}
+
+Here is a whole {connection}:
 \begin{vdiagram}
       connect                                      listen
       Syn_sent      --- SYN, number 0 --------->   Syn_received
@@ -15381,16 +15398,18 @@ There are also a beginning and an end. The two sides must agree on the first num
                     <-- FIN + ACK --------------   close
       Closed        --- ACK ------------------->   Closed
 \end{vdiagram}
-%yoann: define SYN, ACK, FIN. I've seen those abbrevs before but what do they mean?
+%ydone: define SYN, ACK, FIN. I've seen those abbrevs before but what do they mean?
 
 In this chapter I will first present the state of a connection and the format of a \co{segment}, the packet of TCP. Then I will present the three functions at the heart of the
 protocol: [<Tcp.output()>], which sends what can be sent, [<Tcp.input()>], which reacts to a segment, and [<Tcp.tick()>], for the passing of time.
 
 \section{A connection}
 
-A connection is between two programs. Each of them is identified by the address of its machine and a {port}, a number chosen by the program or known in advance, such as 80 for the Web:
+A connection is between two programs. Each of them is identified by the address of its machine and a {port}, a number chosen by the program or known in advance, such as 80 for the Web.
 
-%yoann: the string below is an ipaddr type alias? "128.0.0.1"? or "\128\0\0\1" ?
+%ydone: the string below is an ipaddr type alias? "128.0.0.1"? or "\128\0\0\1" ?
+The addresses have the type of the previous chapter, so four bytes and not a text with dots. For the machine 128.0.0.1, [[peer]] is the string [["\128\000\000\001"]]:
+
 <<type [[Tcp.conn]]>>=
 type conn = {
   me : Ip.addr;
@@ -15800,19 +15819,31 @@ type stack = {
   addr : Ip.addr;  (* "": every address is mine (the host's end) *)
   send : string -> unit;
   mutable conns : conn list;
-  mutable fresh : conn list;  (* opened by peers, not accepted yet *)
-  mutable ports : int list;  (* where it listens; -1: every port *)
   mutable serial : int;  (* for a port and an ISS of one's own *)
-  mutable echoes : (int * int) list;  (* the echoes' replies heard *)
-  mutable datagrams : Ip.packet list;  (* UDP's for Udp.take, oldest first *)
+  <<[[Tcp.stack]] server fields>>
+  <<[[Tcp.stack]] other protocols fields>>
 }
 @
-%yoann: split in further chunks the record?
+%ydone: split in further chunks the record?
 
 <<function [[Tcp.create]]>>=
 let create (addr : Ip.addr) (send : string -> unit) : stack =
-  { addr = addr; send = send; conns = []; fresh = []; ports = [];
-    serial = 0; echoes = []; datagrams = [] }
+  {
+    addr = addr; send = send; conns = []; serial = 0;
+    <<[[Tcp.create()]] server>>
+    <<[[Tcp.create()]] other protocols>>
+  }
+@
+
+A packet that arrives is not always for TCP. What comes for the two other protocols is only kept, until [<Net.ping()>] or [<Udp.take()>] looks for it:
+
+<<[[Tcp.stack]] other protocols fields>>=
+mutable echoes : (int * int) list;  (* the echoes' replies heard *)
+mutable datagrams : Ip.packet list;  (* UDP's for Udp.take, oldest first *)
+@
+
+<<[[Tcp.create()]] other protocols>>=
+echoes = []; datagrams = [];
 @
 
 <<function [[Tcp.receive]]>>=
@@ -15830,7 +15861,17 @@ let receive (st : stack) (raw : string) : unit =
   | None -> ()
 @
 
-A segment must be given to its connection, identified by the two addresses and the two ports:
+A segment must be given to its connection, identified by the two addresses and the two ports. But the first segment of a connection has none yet. A server
+says on which ports it listens, and the new connections wait in a list until the server accepts them:
+
+<<[[Tcp.stack]] server fields>>=
+mutable fresh : conn list;  (* opened by peers, not accepted yet *)
+mutable ports : int list;  (* where it listens; -1: every port *)
+@
+
+<<[[Tcp.create()]] server>>=
+fresh = []; ports = [];
+@
 
 <<function [[Tcp.segment_in]]>>=
 (* [segment_in st p]: the segment in p, a packet for one of st's
@@ -15887,10 +15928,10 @@ let ticks (st : stack) : unit =
   st.conns <- List.filter (fun (c : conn) -> c.state <> Closed) st.conns
 @
 
-\section{The functions for the programs}
-%yoann: mysterious title
+\section{The interface: connect, read, write, and close}
+%ydone: mysterious title
 
-After all this, the interface is simple. For a client:
+All the functions above are internal. Here are those that the other modules call. They look like those of a file, and after all this work, they are simple. For a client:
 
 <<function [[Tcp.connect]]>>=
 let connect (st : stack) (peer : Ip.addr) (port : int) : conn =
@@ -15960,9 +16001,9 @@ let ping (st : stack) (dst : Ip.addr) (id : int) (seq : int) : unit =
 
 \section{What is missing}
 
-%yoann: cite Jacobson paper
+%ydone: cite Jacobson paper
 The main omission is the \co{congestion control}. In 1986, the Internet almost stopped working, because all the machines were sending again at the same time what was lost by lack of
-space in the routers. Van Jacobson then added a second window to TCP, that starts small, grows as long as all goes well, and is divided by two when a packet is lost. With our limit of four segments
+space in the routers. Van Jacobson then added a second window to TCP~\cite{jacobson-congestion}, that starts small, grows as long as all goes well, and is divided by two when a packet is lost. With our limit of four segments
 we cannot disturb anybody, but a transfer on a long distance is slow.
 
 A real implementation also measures the time of a round trip, to choose the good delay before sending again, and remembers a closed connection for some time. \book{Network} says more about these protocols, and~\cite{tcp-illustrated} is the
@@ -16132,8 +16173,8 @@ let pings_ : int ref = ref 0
 A browser is today one of the biggest programs of a computer, with tens of millions of LOC. The one of this chapter has less than 500, because it does not try to show a page as its author designed it. It extracts the text, the titles, and the links, and gives
 them to the document model of Chapter~\ref{chap:documents}. For an article of Wikipedia, this is what we want.
 
-%yoann: add furl for mothra at least and principia browser book?
-Even the browsers known to be small are far bigger: mothra, the one of \plan, has 4~400 LOC of C, without the libraries for
+%ydone: add furl for mothra at least and principia browser book?
+Even the browsers known to be small are far bigger: mothra\furl{https://en.wikipedia.org/wiki/Mothra_(web_browser)}, the one of \plan, explained in the \book{Browser}, has 4~400 LOC of C, without the libraries for
 the network and the widgets. The one of \tix has about 2~300 LOC, and really places the elements of a page, with its tables and
 its pictures.
 
@@ -16162,12 +16203,14 @@ The surprising step is the third one. The page is written as Markdown, then read
 
 The protocol to get a page is simple. The client sends a few lines of text, and the server answers with a few lines, an empty line, and the page:
 \begin{vdiagram}
+   REQUEST                         ANSWER
+
    GET /a/b.html HTTP/1.0          HTTP/1.0 200 OK
    Host: example.com               Content-Type: text/html
    User-Agent: u-IX
                                    <html> ...
 \end{vdiagram}
-%yoann: maybe add column name like REQUEST   ANSWER in the diagram
+%ydone: maybe add column name like REQUEST   ANSWER in the diagram
 
 \subsection{URLs}
 
@@ -16818,10 +16861,12 @@ let wp (n : Cap.net) (word : string) : unit =
 
 \section{What is missing}
 
-%yoann: no CSS too
-There are no pictures, no tables with columns, no forms, and no JavaScript. Many sites show nothing without the last one. The books on browsers usually start with a tree for the page, a second one for the boxes, and rules in CSS to compute their positions.
+%ydone: no CSS too
+There are no pictures, no tables with columns, no forms, no CSS, and no JavaScript. Without CSS, a page loses its colors and its columns, but one can still read it. Without JavaScript, many sites show nothing. The books on browsers usually start with a tree for the page, a second one for the boxes, and rules in CSS to compute their positions.
 \cite{browser-engineering} does this in a thousand LOC, and is a good continuation of this chapter.
-%yoann: cite also principia browser book? my mini-chrome github project? 
+The \book{Browser} explains mothra, a browser of the time before CSS and JavaScript. At the other end, my project mini-chrome\furl{https://github.com/aryx/mini-chrome}, also
+written in \ocaml, has all that is missing here. Its engine is also in the browser of \mix, mini-netscape.
+%ydone: cite also principia browser book? my mini-chrome github project? 
 
 %##############################################################################
 \part{Tools}
@@ -16848,8 +16893,8 @@ Any phrase of u-ML can be executed in \uix, so in theory a shell is not necessar
 
 They do the same thing. The first one is exact, and the second one is pleasant to type. In this chapter I will present a {shell} that translates the second form to the first one, and the commands that one uses with it.
 
-%yoann: cite rc
-rc, the shell of \plan, has about 5~700 LOC, and the one of \tix less than 1~000, because
+%ydone: cite rc
+rc~\cite{rc}, the shell of \plan, has about 5~700 LOC, and the one of \tix less than 1~000, because
 they are complete languages. The one of this chapter has about 270 LOC, with its commands. The \book{Shell} explains how a real shell creates its processes, its pipes, and its redirections, which have no
 equivalent here.
 
@@ -16871,7 +16916,29 @@ In \unix, the shell is an interpreter with its own language, which starts progra
 What is the difference with a real pipe? In \unix, the two programs run at the same time, and exchange bytes. Here each function finishes before the next one starts, and all the text is in memory. But the values
 have types. The function [<Utils.head()>] gives a list of strings, and [<List.length()>] counts its elements. Nobody has to print the list and to parse it again.
 
-%yoann: maybe control flow ASCII diagram? Console.loop -> enter -> run -> ... dispatch
+%ydone: maybe control flow ASCII diagram? Console.loop -> enter -> run -> ... dispatch
+
+Here are the functions that a line goes through. It comes from a pane or from the console, and [<Shell.run()>] decides what to do with it:
+\begin{vdiagram}
+   in a pane                          on the console
+
+   Desktop.enter   the key Enter      Console.loop   reads a line
+        |                                  |
+        v                                  |
+   Shell.enter     removes the prompt      |
+        |                                  |
+        +----------------+-----------------+
+                         v
+                     Shell.run
+                         |
+        +----------------+----------------------+
+        v                v                      v
+   cd, pwd, help    a command, a pipe      anything else
+   and ls alone     Shell.stage for        a phrase as it is
+        |           each part                   |
+        v                v                      v
+   done here        Command.answer         Command.run
+\end{vdiagram}
 
 \section{The commands: [[Utils]]}
 
@@ -16895,7 +16962,8 @@ let load (r : Cap.read) (file : string) : string list =
   Command.load file (Files.read r file)
 @
 
-%yoann: intro sentence saying just used to test ^C or trap limit
+%ydone: intro sentence saying just used to test ^C or trap limit
+The next two functions are mistakes, made on purpose. They are useful only to test that the kernel can stop a command, with [[^C]] or when its stack is full (Chapter~\ref{chap:threads}):
 
 <<functions [[Utils]] mistakes>>=
 (* [forever ()] never ends, and [deep n] calls itself without end: to see
@@ -16912,7 +16980,10 @@ let lines (s : string) : string list =
   | l -> List.rev l
 @
 
-%yoann: intro and say typed result! better than unix here
+The function [<Utils.wc()>] counts the lines, the words, and the bytes. In \unix, [[wc]] prints three numbers in a text, and a program that wants the second one must cut this text again. Here the result is a tuple of
+three integers, so the next function of the pipe can use them directly:
+%ydone: intro and say typed result! better than unix here
+
 <<function [[Utils.wc]]>>=
 (* [wc s] counts the lines, the words and the bytes of s. *)
 let wc (s : string) : int * int * int =
@@ -16926,7 +16997,9 @@ let wc (s : string) : int * int * int =
   (List.length (lines s), !words, String.length s)
 @
 
-%yoann: say not really grep, more limited, no real regexp
+The next function has the name of a famous command, but it is far more limited. It looks for a word, exactly as it is given, and not for a regular expression:
+%ydone: say not really grep, more limited, no real regexp
+
 <<function [[Utils.grep]]>>=
 (* [grep pattern text] is the lines of text where pattern is. *)
 let grep (pattern : string) (text : string) : string list =
@@ -16994,10 +17067,12 @@ let path (w : string) : string =
     else if x = ".." then (match up with _ :: rest -> rest | [] -> [])
     else x :: up
   in
-  String.concat "/"
-    (List.rev (List.fold_left step [] (String.split_on_char '/' full)))
+  String.split_on_char '/' full
+  |> List.fold_left step []
+  |> List.rev
+  |> String.concat "/"
 @
-%yoann: I would use (String.split... |>  ... |> ... |> )
+%ydone: I would use (String.split... |>  ... |> ... |> )
 
 The names are read from left to right, and the list [[up]] contains the directories already crossed, the last one first. Then [[..]] just removes the first element.
 
@@ -17069,7 +17144,23 @@ let target (args : string list) : string =
 
 \section{From a pipe to a phrase}
 
-%yoann: intro sentence. ex arguments with before = , s =, result = 
+%ydone: intro sentence. ex arguments with before = , s =, result = 
+The function [<Shell.stage()>] translates one part of a pipe. It receives the phrase already made for the parts before, and puts it at the end of the new one. For the pipe [[cat notes | grep let | List.length]], it is called
+three times:
+\begin{vdiagram}
+   before                                  s             result
+
+   ""                                      cat notes     Utils.cat "notes"
+
+   Utils.cat "notes"                       grep let      Utils.grep "let"
+                                                          (Utils.cat "notes")
+
+   Utils.grep "let" (Utils.cat "notes")    List.length   List.length
+                                                          (Utils.grep "let"
+                                                            (Utils.cat "notes"))
+\end{vdiagram}
+
+The capabilities are not written in the phrase. As we saw with [<Command.answer()>], the toplevel adds them.
 
 <<function [[Shell.stage]]>>=
 (* [stage r before s] is the phrase of the stage s of a pipe, the phrase
@@ -17078,9 +17169,7 @@ let target (args : string list) : string =
 let stage (r : Cap.read) (before : string) (s : string) : string =
   let f =
     match words s with
-    | "ls" :: args ->
-        let l = match entries r (target args) with Some l -> l | None -> [] in
-        "[" ^ String.concat "; " (List.map quote l) ^ "]"
+    <<[[Shell.stage()]] case of ls>>
     | c :: args when List.mem_assoc c (commands ()) ->
         let ty = List.assoc c (commands ()) in
         let disk =
@@ -17097,10 +17186,19 @@ let stage (r : Cap.read) (before : string) (s : string) : string =
   in
   if before = "" then f else f ^ " (" ^ before ^ ")"
 @
-%yoann: add chunk for ls and explain why special case of stage? why not command?
+%ydone: add chunk for ls and explain why special case of stage? why not command?
 
-There are three cases for each part of the pipe. For [<Utils.ls()>], the list is computed immediately, and written in the phrase. For a command, the words become arguments, a number if it contains only digits, and a string otherwise. And for all the rest, the
-text is copied. This is why [<List.length()>] works at the end of a pipe.
+There are three cases for each part of the pipe. For a command, the words become arguments, a number if it contains only digits, and a string otherwise. And for all the rest, the
+text is copied. This is why [<List.length()>] works at the end of a pipe. The third case is [[ls]]:
+
+<<[[Shell.stage()]] case of ls>>=
+| "ls" :: args ->
+    let l = match entries r (target args) with Some l -> l | None -> [] in
+    "[" ^ String.concat "; " (List.map quote l) ^ "]"
+@
+
+Why is it not a command as the others? There is a function [<Utils.ls()>], but it gives all the files of the disk, because the kernel knows no directories. Only the shell knows the current directory, and the two directories that do not
+exist. And [[Utils]] cannot ask them to [[Shell]], which is loaded after it. So the shell computes the list itself, and writes it in the phrase. In a directory with two files, [[ls | List.length]] becomes [[List.length (["a"; "b"])]].
 
 How to know if a word is the name of a file, that must be completed with the current directory, or a simple string? In \unix, only the program knows. Here the type tells it: if the function wants the capability to read or to write the disk, its arguments are files.
 
@@ -17128,7 +17226,9 @@ let is_command (line : string) : bool =
 
 \section{Running a line}
 
-%yoann: add trans and intro
+%ydone: add trans and intro
+All the pieces are there. The function [<Shell.run()>] receives a line and gives the text to print. It is the center of the figure of the overview. A few
+commands are done here, because they read or change the current directory, which belongs to the shell, and the rest is given to the compiler:
 
 <<function [[Shell.run]]>>=
 (* [run r line] is the answer to line. help lists the commands, and
@@ -17149,11 +17249,12 @@ let run (r : Cap.read) (line : string) : string =
       | None -> "ls: no directory /" ^ target args)
   | _ ->
       if is_command line then
-        Command.answer
-          (List.fold_left (stage r) "" (String.split_on_char '|' line))
+        String.split_on_char '|' line
+        |> List.fold_left (stage r) ""
+        |> Command.answer
       else Command.run line
 @
-%yoann: use |> |> again for the split_on_char big expr
+%ydone: use |> |> again for the split_on_char big expr
 
 A line that does not start with a command is a phrase, executed as it is. So the shell is also a toplevel, and you can type [[1 + 2]].
 
@@ -17167,8 +17268,8 @@ let help (args : string list) : string =
       ^ String.concat " " (modules ()) ^ "; cd, pwd)"
 @
 
-\section{In a pane and on the console}
-%yoann: and? in a pane or in the console?
+\section{Two places for the shell: a pane or the console}
+%ydone: and? in a pane or in the console?
 
 Figure~\ref{fig:shell} shows the shell at work, with a pipe.
 
@@ -17190,7 +17291,8 @@ let enter (r : Cap.read) (line : string) : string =
   "\n" ^ (if a = "" then "" else a ^ "\n") ^ prompt
 @
 
-%yoann: control flow diagram,  ??? -> enter -> run -> ...
+This function is the field [[enter]] of the pane, that [<Desktop.enter()>] calls when you press the key Enter, as in the left part of the figure of the overview. What remains is to open this pane:
+%ydone: control flow diagram,  ??? -> enter -> run -> ...
 
 <<function [[Shell.view]]>>=
 (* [view r] opens a pane of the shell, in the user's column. *)
@@ -17220,7 +17322,9 @@ let rec loop () : unit =
       loop ()
 @
 
-%yoann: does read_line echos back the characters read?
+%ydone: does read_line echos back the characters read?
+The function [<Stdlib.read_line()>] does not show the characters that it reads. The console is the terminal of the host, and it is this terminal that shows what you type, and lets you correct it, before the line is sent to the machine. In a pane, this is
+the work of the editor.
 
 <<toplevel [[Console._1]]>>=
 let () =
@@ -17232,9 +17336,21 @@ Many automatic tests use it, because it is easy to send a few lines to a program
 
 \section{What is missing}
 
-The language of a real shell has variables, conditions, loops, and functions. We do not need them, since u-ML has them all. Two things are really absent: the patterns such as [[*.ml]], and
+The language of a real shell has variables, conditions, loops, and functions. We do not need them, since u-ML has them all. For example, this line counts the
+lines of all the programs of the disk, with a variable, a loop, and a condition:
+\begin{vdiagram}
+   let n = ref 0 in
+   List.iter (fun f ->
+     if String.ends_with ".ml" f then
+       n := !n + List.length (Utils.lines (Files.read env.read f)))
+     (Files.list env.read);
+   !n
+\end{vdiagram}
+
+Here it is on several lines to be easier to read, but it can be typed in the shell on one line. In \unix, one would write a [[for]], a [[case]], [[wc]], and some
+arithmetic on texts. Here it is the language that you already know, and its types are verified before anything is executed. Two things are really absent: the patterns such as [[*.ml]], and
 the redirection of a result to a file. The second one could be a function that writes a string.
-%yoann: maybe give example of complex phrase so see no need for shell lang with cond/loop/vars because example phrase contains all of those
+%ydone: maybe give example of complex phrase so see no need for shell lang with cond/loop/vars because example phrase contains all of those
 
 \book{Shell} presents rc, the shell of \plan, and \book{Utilities} the original versions of these commands.
 
@@ -17279,7 +17395,33 @@ The idea is the simplest possible. A {commit} saves all the files in one new fil
 This is how the {dump} of \plan works every night on the file server. Git has the same model, a succession of complete snapshots and not of differences. But it names each content by a hash, which permits to share the
 same content between any two versions, and to compare two repositories.
 
-%yoann: maybe show actual command examples to restore old version of a specific file? to see log of a file, etc. with example
+%ydone: maybe show actual command examples to restore old version of a specific file? to see log of a file, etc. with example
+
+Here is an example of session, on a disk with two files, [[a.ml]] and [[b.ml]]. Each line is a phrase to click on, or to type in the shell, with its answer on the right:
+\begin{vdiagram}
+   Vcs.commit env.disk "first version"       1
+
+   ... a.ml is modified in the editor ...
+
+   Vcs.changed env.read 1                    ["changed a.ml"]
+   Vcs.commit env.disk "a bigger x"          2
+
+   Vcs.log env.read                          ["1 first version"; "2 a bigger x"]
+
+   Vcs.get env.read 1 "a.ml"                 "let x = 1\n"
+   Vcs.restore env.disk 1 "a.ml"             ()
+\end{vdiagram}
+
+The function [<Vcs.get()>] only shows the old version of a file, and [<Vcs.restore()>] writes it back on the disk. The other files do not change. Look also at the capabilities: only the two functions that write, [<Vcs.commit()>] and
+[<Vcs.restore()>], need [[env.disk]].
+
+There is no command for the log of one file, but it is a short phrase. In a snapshot, a file that did not change has no bytes, so the versions of [[a.ml]] are the snapshots that have its bytes:
+\begin{vdiagram}
+   List.filter (fun n ->
+     match List.assoc_opt "a.ml" (snd (Vcs.read env.read n)) with
+     | Some (Some _) -> true
+     | _ -> false) [1; 2]                    [1; 2]
+\end{vdiagram}
 
 \section{The snapshots}
 
@@ -17410,13 +17552,8 @@ let restore (d : Cap.disk) (n : int) (f : string) : unit =
   Files.write d f (get (Cap.read d) n f)
 @
 
-Here is an example of session. Each line is a phrase to click on, or to type in the shell:
-\begin{vdiagram}
-   Vcs.commit env.disk "before the big change"          - : int = 4
-   Vcs.changed env.read 4                               ["changed a.ml"]
-   Vcs.restore env.disk 4 "a.ml"
-\end{vdiagram}
-%yoann: maybe worth putting before; can be nice example early on
+%ydone: maybe worth putting before; can be nice example early on
+% The example is now in the overview.
 
 \section{What is missing}
 
@@ -18185,8 +18322,8 @@ let check () : string list =
 \section{What is missing}
 
 A language server does more. The type of a local is not known, because the type checker keeps only the types of the globals. The error found by the analysis is
-kept but not shown in the text. There is no list of the places where a name is used, no renaming, and no completion in the editor. The first two would be easy:
-the notes already say where each name is bound, so its uses are the notes that point to the same place.
+kept but not shown in the text. There is no renaming, and no completion in the editor. The first one would be easy:
+the notes already say where each name is bound, so the places to change are the notes that point to the same place, as for Uses.
 
 %##############################################################################
 \part{Applications}
@@ -18203,32 +18340,40 @@ done there. This is why these programs are so short, and why they can be read in
 \label{chap:calc}
 %files: apps/Calc.ml Time.ml Music.ml
 
-How to write an application for \uix? In this chapter I will present three small ones, a calculator, a clock, and a music player. The first one shows how a user interface is made, the second one reacts to the
+We already saw programs that one uses every day: the editor, the browser, and the shell. But they all show a text. The applications of this part draw what they want in their pane. How to write such a {graphical application} for \uix? In this chapter I will present three small ones, a calculator, a clock, and a music player. The first one shows how a user interface is made, the second one reacts to the
 time, and the third one must also be on time.
-%yoann: should we say "graphical application" or just "application" is fine? also can maybe add a trans: saying we already saw some applications with the shell, web browser
+%ydone: should we say "graphical application" or just "application" is fine? also can maybe add a trans: saying we already saw some applications with the shell, web browser
 
 \section{Overview}
 
 They all have the same structure, which you can use as a model for yours:
 \begin{vdiagram}
-   type t = ...                 the state
+   type t = ...                 the state                            (model)
 
-   press, feed, ...             functions on the state, without graphics
+   press, feed, ...             functions on the state,
+                                without graphics
 
-   draw c bitmap font rect      from the state to pixels
+   draw c bitmap font rect      from the state to pixels             (view)
 
-   update c event               from an event to a new state;
+   update c event               changes the state for an event;      (update)
                                 true if it must be drawn again
 
    element ()                   the three together (UI.element)
 
    view env                     the command: opens a pane
 \end{vdiagram}
-%yoann: can maybe add that state  aka model, draw aka view,  in reference later to ELN archi, hmmm but then view env is confusing because use also the term view, grrr
+
+On the right are the names of the architecture of Elm, Model-View-Update, that we saw with the counter (Chapter~\ref{chap:overview}). Be careful with the word view: the view of Elm is our function [[draw]]. In \uix, [[view]] is the name of the command
+that opens the pane.
+%ydone: can maybe add that state  aka model, draw aka view,  in reference later to ELN archi, hmmm but then view env is confusing because use also the term view, grrr
 
 The application never draws after a change. It answers [[true]], and the desktop calls [<Calc.draw()>], which draws everything from the state. This is simpler than updating the good part of the
 screen, and it cannot be wrong. The recent toolkits, such as React, have rediscovered this principle.
-%yoann: mention ELM, MVU, 7GUI?, MVC
+
+To separate the state from its picture is an old idea. It comes from Smalltalk, with {Model-View-Controller} (MVC)~\cite{mvc-cookbook}: the model is the state, the view draws it, and the controller receives the mouse and the keyboard. But there, the three are
+objects that live a long time, and the model must tell its views each time it changes. In MVU, the view is only a function, called again on the whole state, so there is nothing to keep synchronized.
+%ydone: mention ELM, MVU, 7GUI?, MVC
+% The 7GUIs are mentioned with Counter, which is the first of them.
 
 \section{The calculator}
 \label{sec:calc}
@@ -18237,7 +18382,7 @@ Figure~\ref{fig:calc} shows the calculator. It has a display and sixteen keys, w
 
 \pane{apps}{0 504 300 768}{The calculator.}{fig:calc}
 
-\subsection{Its state}
+\subsection{The model}
 
 <<type [[Calc.t]]>>=
 type t = {
@@ -18290,9 +18435,9 @@ let apply (a : int) (op : char option) (b : int) : int =
   | _ -> b
 @
 
-%yoann: should we follow more ELM MVU and have section the model, the update, the view? 
+%ydone: should we follow more ELM MVU and have section the model, the update, the view? 
 
-\subsection{Its interface}
+\subsection{The view}
 
 <<constants [[Calc]]>>=
 let keys : string list = [ "789/"; "456*"; "123-"; "C0=+" ]
@@ -18338,6 +18483,10 @@ let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
         (Text (font, (k.left + 18, k.top + 12), String.make 1 key)))
 @
 
+\subsection{The update}
+
+To know which key is under the mouse, the same enumeration is used again:
+
 <<function [[Calc.at]]>>=
 (* The key at x y, if there is one. *)
 let at (r : Graphics.rect) (x : int) (y : int) : char option =
@@ -18359,6 +18508,8 @@ let update (c : t) (e : UI.event) : bool =
   | UI.Key k when String.contains "0123456789+-*/=" k -> press c k; true
   | UI.Key _ | UI.Release _ | UI.Drag _ | UI.Tick -> false
 @
+
+\subsection{The element and its pane}
 
 <<functions [[Calc]] element and view>>=
 (* A calculator in a page: Edit.insert "Calc.element ()". *)

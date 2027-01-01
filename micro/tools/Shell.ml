@@ -73,8 +73,10 @@ let path (w : string) : string =
     else if x = ".." then (match up with _ :: rest -> rest | [] -> [])
     else x :: up
   in
-  String.concat "/"
-    (List.rev (List.fold_left step [] (String.split_on_char '/' full)))
+  String.split_on_char '/' full
+  |> List.fold_left step []
+  |> List.rev
+  |> String.concat "/"
 (*e: function [[Shell.path]] *)
 
 (*****************************************************************************)
@@ -155,9 +157,11 @@ let target (args : string list) : string =
 let stage (r : Cap.read) (before : string) (s : string) : string =
   let f =
     match words s with
+    (*s: [[Shell.stage()]] case of ls *)
     | "ls" :: args ->
         let l = match entries r (target args) with Some l -> l | None -> [] in
         "[" ^ String.concat "; " (List.map quote l) ^ "]"
+    (*e: [[Shell.stage()]] case of ls *)
     | c :: args when List.mem_assoc c (commands ()) ->
         let ty = List.assoc c (commands ()) in
         let disk =
@@ -215,8 +219,9 @@ let run (r : Cap.read) (line : string) : string =
       | None -> "ls: no directory /" ^ target args)
   | _ ->
       if is_command line then
-        Command.answer
-          (List.fold_left (stage r) "" (String.split_on_char '|' line))
+        String.split_on_char '|' line
+        |> List.fold_left (stage r) ""
+        |> Command.answer
       else Command.run line
 (*e: function [[Shell.run]] *)
 

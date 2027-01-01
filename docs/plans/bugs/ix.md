@@ -1290,7 +1290,7 @@ l.s's fault entry sets R12 before calling it.
 
 The Pi 2's crash itself is still to be read on the board.
 
-## make self-mix: tiny/.depend's lines in the locale's order (2026-12-23, open)
+## make self-mix: tiny/.depend's lines in the locale's order (2026-12-23, fixed 2027-01-01)
 
 make self-mix on the author's Linux machine (LANG=en_US.UTF-8), HEAD
 55882cca: every file the same as Linux's but one, _mk/5-plan9/
@@ -1302,8 +1302,8 @@ under LANG=C or C.UTF-8 (CI's), byte order puts T before h. The
 lowercase folders came on 2026-12-20 (d008ed8f, each host's front end
 in a folder of its own); before, every directory began with a capital.
 
-Not fixed yet. One way: the Linux side of self.sh, or mkdepend, sorts
-in byte order (LC_ALL=C for the ls); the order then is the card's.
+Fixed on 2027-01-01, after the same difference on the author's Mac:
+tiny/mkfile's ls runs with LC_ALL=C; the order then is the card's.
 
 ## mini-9pi: an exec with 1,024 arguments, a kernel fault (2026-12-24, fixed)
 
@@ -1421,3 +1421,24 @@ without an error, and its listing says `jalr r1, -25536(r2)`; `sys
 be.
 
 Not fixed. No code of ix is known to write such numbers.
+
+## make self-mix on the Mac: MicroCPU.5 not Linux's (2027-01-01, open)
+
+make self-mix on the author's MacBook Pro ended with two files that
+differ: tiny/.depend (fixed, above) and _mk/5-plan9/tiny/micro/
+MicroCPU.5, tiny-machine's micro-cpu compiled by mini-ml for the card.
+The same day the two MicroCPU.5 were the same on the author's Linux
+machine (md5 8de2fd8f732bc190e67af80563099287), and CI's run at
+61dc7056d passed with every file the same. So it is only seen on the
+Mac, once.
+
+The cause is not known. The units that MicroCPU.ml names are
+prerequisites in TinyMachine/accel/mkmicro, so a missing one is not the
+likely reason. To do on the Mac, from the root, before another make
+self-mix writes over the files:
+
+    cd _make/9pi/self
+    f=5-plan9/tiny/micro/MicroCPU.5
+    md5 card-mk/$f src/_mk/$f
+    cmp -l card-mk/$f src/_mk/$f | head -20
+    diff <(strings card-mk/$f) <(strings src/_mk/$f) | head -40

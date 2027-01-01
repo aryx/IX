@@ -223,5 +223,7 @@ DEPOBJ=D
 DEPMACHINE=TinyMachine TinyMachine/peer TinyMachine/hosts TinyMachine/hosts/unix TinyMachine/hosts/sdl TinyMachine/hosts/mix TinyMachine/hosts/web
 DEPDIRS=. $DEPMACHINE TinyBrowser TinyML TinyKernel/devices TinyKernel/files TinyKernel/machine TinyKernel/host TinyLibSystem/unix TinyKernel/steps/t6 $D
 DEPBROWSER=TinyBrowser/Strings.ml TinyBrowser/Url.ml TinyBrowser/Http.ml
-DEPUNITS=`{ls *.ml $DEPMACHINE^/*.ml $DEPBROWSER TinyML/*.ml TinyKernel/devices/KNetwork.ml TinyKernel/host/*.ml TinyLibSystem/unix/*.ml TinyKernel/steps/t6/TinyMkfat.ml | sed 's,.*/,,; s,\.ml$,,'}
+# (LC_ALL=C: ls sorts by the locale, and .depend's lines are to be in the
+# same order on every machine, the card's, byte order)
+DEPUNITS=`{LC_ALL=C ls *.ml $DEPMACHINE^/*.ml $DEPBROWSER TinyML/*.ml TinyKernel/devices/KNetwork.ml TinyKernel/host/*.ml TinyLibSystem/unix/*.ml TinyKernel/steps/t6/TinyMkfat.ml | sed 's,.*/,,; s,\.ml$,,'}
 <$TOP/mkfiles/mkdepend

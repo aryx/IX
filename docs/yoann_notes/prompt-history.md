@@ -93484,3 +93484,18 @@ Claude put a bold link paragraph in docs/index.html right after the mini, tiny a
 Claude added the same paragraph to README.md after the three introducing bullets, before the step-down sentence.
 Claude pointed both links at GitHub's rendered .md, matching the site's other document links.
 Claude noted the u-IX line count mismatch (12,300 versus about 10,000) and left it unchanged.
+
+------------------------------------------------------------------------
+
+## 2027-01-01 16:22
+
+**Yoann:**
+
+> commit this
+
+**Claude (summary):**
+
+Claude said it would check the commit memories and gate each commit on Yoann's approval first.
+Claude reported that `make test` passed with 246 jobs, 0 failures, and 1 skipped.
+Claude planned to commit its two files plus the prompt history.
+Claude said it would leave the uncommitted changes under `micro/` out of the commit.

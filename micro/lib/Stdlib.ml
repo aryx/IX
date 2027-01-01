@@ -94,15 +94,18 @@ external ( || ) : bool -> bool -> bool = "%sequor"
 (* The instructions on ints as words, and on blocks. *)
 external div_ : int -> int -> int = "div"
 external mod_ : int -> int -> int = "mod"
+(*x: externals [[Stdlib]] builtins *)
 external lt_ : 'a -> 'a -> bool = "lt"
 external gt_ : 'a -> 'a -> bool = "gt"
 external le_ : 'a -> 'a -> bool = "le"
 external ge_ : 'a -> 'a -> bool = "ge"
+(*x: externals [[Stdlib]] builtins *)
 external is_int_ : 'a -> bool = "isint"
 external tag_ : 'a -> int = "tag"
 external size_ : 'a -> int = "size"
 external field_ : 'a -> int -> 'b = "getidx"
 external byte_ : string -> int -> int = "getbyte"
+(*x: externals [[Stdlib]] builtins *)
 (* alloc_ bytes header: a block of these bytes, its header's included,
  * its fields not set: set them before anything else allocates, since
  * the collector would read them. *)
@@ -111,7 +114,9 @@ external set_field_ : 'a -> int -> 'b -> unit = "setidx"
 external set_byte_ : string -> int -> int -> unit = "setbyte"
 external addr_ : 'a -> int = "addr"
 external poke_ : int -> int -> unit = "poke"
+(*x: externals [[Stdlib]] builtins *)
 external io_ : int -> int -> int -> int -> int = "io"
+(*x: externals [[Stdlib]] builtins *)
 (* a primitive of its own, though it compiles as identity does, so
  * that kernel/analyze.dl can tell who uses it *)
 external magic_ : 'a -> 'b = "magic"
@@ -262,6 +267,7 @@ let ( < ) (a : 'a) (b : 'a) : bool = lt_ (compare a b) 0
 let ( > ) (a : 'a) (b : 'a) : bool = lt_ 0 (compare a b)
 let ( <= ) (a : 'a) (b : 'a) : bool = not (lt_ 0 (compare a b))
 let ( >= ) (a : 'a) (b : 'a) : bool = not (lt_ (compare a b) 0)
+(*x: functions [[Stdlib]] other comparisons *)
 let min (a : 'a) (b : 'a) : 'a = if a <= b then a else b
 let max (a : 'a) (b : 'a) : 'a = if a >= b then a else b
 let abs (n : int) : int = if n < 0 then -n else n

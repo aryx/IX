@@ -214,8 +214,8 @@ type inference, the compiler is bigger, almost a third of the
 system, but everything else is shorter. And any file of \uix
 is also a valid \ocaml file.
 
-%yoann: cite for Lisp machine and Smalltalk?
-The command line comes from a third family, the Lisp machines and Smalltalk. In Oberon, a command is a procedure
+%ydone: cite for Lisp machine and Smalltalk?
+The command line comes from a third family, the Lisp machines~\cite{lisp-machine} and Smalltalk~\cite{smalltalk80}. In Oberon, a command is a procedure
 without parameters. In \uix, as in these systems, it is any expression of the language, with its
 arguments, and its value is printed. Their loaders also compiled the source directly.
 
@@ -314,7 +314,11 @@ they want to, and it is slow. But it is small, it is complete, and it is
 written in one language from the first line to the last. This makes it a
 good subject for a single book.
 
-%yoann: say naturally for more there is tix book and principia softwarica
+%ydone: say naturally for more there is tix book and principia softwarica
+
+What \uix leaves out is in other books. The one on \tix~\cite{tix} has the processes, the system calls,
+and the separate programs that you will not find here, still in small programs. The books of \principia~\cite{Principia-softwarica}
+then explain the programs of \plan, a complete system that people really used.
 
 \section{Getting started}
 

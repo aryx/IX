@@ -168,7 +168,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   let x = r.left + 8 and y = r.top + 8 in
   let half_h = rows * cell_h in
   let write (c : int) (x : int) (y : int) (s : string) : unit =
-    fill c (Text (font, x, y, s))
+    fill c (Text (font, (x, y), s))
   in
   fill Graphics.black (Box r);
   write Graphics.white x y

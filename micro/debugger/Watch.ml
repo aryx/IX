@@ -77,12 +77,12 @@ let draw_curve (fill : int -> Graphics.shape -> unit) (font : Font.t)
   for i = 1 to n - 1 do
     fill Graphics.blue
       (Graphics.Line
-         (x + (2 * (i - 1)), high (at (i - 1)), x + (2 * i), high (at i)))
+         ((x + (2 * (i - 1)), high (at (i - 1))), (x + (2 * i), high (at i))))
   done;
   let ink = UI.look.ink in
-  fill ink (Graphics.Text (font, x + width + 8, y, string_of_int !hi));
+  fill ink (Graphics.Text (font, (x + width + 8, y), string_of_int !hi));
   let low = string_of_int !lo in
-  fill ink (Graphics.Text (font, x + width + 8, y + graph_h - 16, low))
+  fill ink (Graphics.Text (font, (x + width + 8, y + graph_h - 16), low))
 (*e: function [[Watch.draw_curve]] *)
 
 (*s: function [[Watch.draw]] *)
@@ -94,7 +94,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   fill UI.look.paper (Graphics.Box r);
   fill UI.look.ink (Graphics.Frame r);
   let line = t.phrase ^ " = " ^ t.shown in
-  fill UI.look.ink (Graphics.Text (font, r.left + 8, r.top + 4, line));
+  fill UI.look.ink (Graphics.Text (font, (r.left + 8, r.top + 4), line));
   if t.count > 1 then draw_curve fill font t (r.left + 8) (r.top + 28)
 (*e: function [[Watch.draw]] *)
 

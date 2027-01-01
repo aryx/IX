@@ -202,8 +202,8 @@ let glyph (b : Graphics.bitmap) (font : Font.t) (v : t) (i : int) (x : int)
     { left = x; top = y; right = x + Font.width; bottom = y + Font.height }
   in
   let color, strong = ink l in
-  Graphics.draw b r (Color color) (Text (font, x, y, c));
-  if strong then Graphics.draw b r (Color color) (Text (font, x + 1, y, c));
+  Graphics.draw b r (Color color) (Text (font, (x, y), c));
+  if strong then Graphics.draw b r (Color color) (Text (font, (x + 1, y), c));
   if l = Texts.Heading || l = Texts.Error then
     Graphics.draw b r (Color color)
       (Box { cell with top = y + Font.height - 1 })

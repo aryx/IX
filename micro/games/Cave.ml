@@ -291,7 +291,7 @@ let cell_h : int = 44
  * the ways that leave them. *)
 let draw_map (t : t) (b : Graphics.bitmap) (font : Font.t)
     (r : Graphics.rect) : unit =
-  let corner (room : room) : int * int =
+  let corner (room : room) : Graphics.point =
     let (col, row) = room.at in
     (r.left + 8 + (col * cell_w), r.top + 8 + ((row - 1) * cell_h))
   in
@@ -306,7 +306,7 @@ let draw_map (t : t) (b : Graphics.bitmap) (font : Font.t)
         let (x1, y1) = corner rooms.(there) in
         fill Graphics.white
           (Graphics.Line
-             (x + (w / 2), y + (h / 2), x1 + (w / 2), y1 + (h / 2))))
+             ((x + (w / 2), y + (h / 2)), (x1 + (w / 2), y1 + (h / 2)))))
   in
   List.iter lines t.been;
   t.been |> List.iter (fun (i : int) ->
@@ -321,8 +321,8 @@ let draw_map (t : t) (b : Graphics.bitmap) (font : Font.t)
                  bottom = y + h + 3 });
       fill room.color (Box box);
       fill Graphics.black
-        (Text (font, x + ((w - Graphics.text_width room.short) / 2),
-               y + ((h - Font.height) / 2), room.short)))
+        (Text (font, (x + ((w - Graphics.text_width room.short) / 2),
+               y + ((h - Font.height) / 2)), room.short)))
 (*e: function [[Cave.draw_map]] *)
 
 (*s: function [[Cave.map]] *)

@@ -68,7 +68,7 @@ let guarded_paint (g : guard) (b : Graphics.bitmap) (font : Font.t)
   if g.raised <> "" then begin
     Graphics.draw b r (Color Graphics.white) (Box r);
     Graphics.draw b r (Color Graphics.red)
-      (Text (font, r.left + 4, r.top + 4, g.raised))
+      (Text (font, (r.left + 4, r.top + 4), g.raised))
   end
 (*e: function [[UI.guarded_paint]] *)
 

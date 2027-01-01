@@ -2260,6 +2260,8 @@ module Word = MachineWord
 
 <<type [[Graphics.rect]]>>
 
+<<type [[Graphics.point]]>>
+
 <<type [[Graphics.shape]]>>
 
 <<type [[Graphics.paint]]>>

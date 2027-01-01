@@ -48,7 +48,8 @@ let cos60 (k : int) : int = sin60 (k + 15)
 
 (*s: function [[Time.at_minute]] *)
 (* The point at the minute k, l pixels from x y. *)
-let at_minute (x : int) (y : int) (k : int) (l : int) : int * int =
+let at_minute (x : int) (y : int) (k : int) (l : int)
+    : Graphics.point =
   (x + (l * sin60 k / 1000), y - (l * cos60 k / 1000))
 (*e: function [[Time.at_minute]] *)
 
@@ -83,11 +84,11 @@ let draw (read : unit -> Clock.date) (b : Graphics.bitmap) (font : Font.t)
   done;
   hand b r x y (((d.hour mod 12) * 5) + (d.minute / 12)) (radius / 2) 4;
   hand b r x y d.minute (radius * 4 / 5) 3;
-  let sx, sy = at_minute x y d.second (radius * 9 / 10) in
-  Graphics.draw b r (Color Graphics.red) (Graphics.Line (x, y, sx, sy));
+  let second = at_minute x y d.second (radius * 9 / 10) in
+  Graphics.draw b r (Color Graphics.red) (Graphics.Line ((x, y), second));
   let text = Clock.show d ^ " UTC" in
   Graphics.draw b r (Color UI.look.ink)
-    (Text (font, x - (Graphics.text_width text / 2), y + radius + 6, text))
+    (Text (font, (x - (Graphics.text_width text / 2), y + radius + 6), text))
 (*e: function [[Time.draw]] *)
 
 (*s: function [[Time.clock]] *)

@@ -57,13 +57,19 @@ type state = {
   mutable data : item list;  (* reversed *)
   mutable globals : item list;  (* the slots, reversed *)
   mutable nlabel : int;
+  (*s: [[Emit.state]] global names fields *)
+  (* what the global names, the constructors and the fields are, by
+   * qualified name *)
   values : (string, value) Hashtbl.t;
   constrs : (string, cinfo) Hashtbl.t;
   fields : (string, finfo) Hashtbl.t;
+  (*e: [[Emit.state]] global names fields *)
+  (*s: [[Emit.state]] loader fields *)
   addrs : (string, int) Hashtbl.t;  (* the labels placed, by place() *)
   mutable exports : string list;
     (* the module's labels that another module's code may name: its
      * values', its exceptions' (Compile.forget()) *)
+  (*e: [[Emit.state]] loader fields *)
   (*s: [[Emit.state]] profiling fields *)
   (* For a profile (micro-machine -profile): each function's label with
    * the toplevel name it is part of, M.f, the one being compiled
@@ -114,8 +120,14 @@ exception Error of string * string
 let create () : state =
   {
     modname = ""; file = ""; code = []; funs = []; data = []; globals = [];
-    nlabel = 0; values = Hashtbl.create 1024; constrs = Hashtbl.create 1024;
-    fields = Hashtbl.create 1024; addrs = Hashtbl.create 1024; exports = [];
+    nlabel = 0;
+    (*s: [[Emit.create()]] global names *)
+    values = Hashtbl.create 1024; constrs = Hashtbl.create 1024;
+    fields = Hashtbl.create 1024;
+    (*e: [[Emit.create()]] global names *)
+    (*s: [[Emit.create()]] loader *)
+    addrs = Hashtbl.create 1024; exports = [];
+    (*e: [[Emit.create()]] loader *)
     (*s: [[Emit.create()]] profiling *)
     current = ""; names = [];
     (*e: [[Emit.create()]] profiling *)

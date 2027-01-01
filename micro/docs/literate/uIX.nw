@@ -717,10 +717,10 @@ modules from the disk:
 
 
 The main function of the image reads a file called [[init]] that lists
-63 modules, and loads them one after the other. Loading a module means
+70 modules, and loads them one after the other. Loading a module means
 compiling it and running its toplevel definitions. The last module is
 [[Desktop]], whose toplevel code, [<Desktop._1>], opens the first panes and then waits for the
-keyboard and the mouse, forever. The whole start takes 840 million instructions,
+keyboard and the mouse, forever. The whole start takes 970 million instructions,
 most of them spent in the compiler.
 %ydone: why no [<Desktop.()>] or something to reference this toplevel code?
 %ydone: (asked in the chat) those toplevel should not be marked as function Desktop.(), it's more a toplevel entity
@@ -866,7 +866,7 @@ Here is the program:
 let draw (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect) : unit =
   Graphics.draw b r (Color UI.look.paper) (Box r);
   Graphics.draw b r (Color UI.look.ink)
-    (Text (font, r.left + 20, r.top + 20, "Hello, world!"))
+    (Text (font, (r.left + 20, r.top + 20), "Hello, world!"))
 @
 
 The function [<Graphics.draw()>] takes a color and a shape, and there are only a few
@@ -914,7 +914,7 @@ let draw (count : int ref) (b : Graphics.bitmap) (font : Font.t)
     (r : Graphics.rect) : unit =
   let q = button r in
   let write (x : int) (s : string) : unit =
-    Graphics.draw b r (Color UI.look.ink) (Text (font, x, q.top + 6, s))
+    Graphics.draw b r (Color UI.look.ink) (Text (font, (x, q.top + 6), s))
   in
   Graphics.draw b r (Color UI.look.paper) (Box r);
   Graphics.draw b r (Color UI.look.ink) (Frame q);
@@ -5261,8 +5261,8 @@ the same algorithm as this chapter, and~\cite{dragon-book} presents the theory.
 
 \section{Overview}
 
-%yoann: cite article(s) for algo
-u-ML uses the algorithm of Hindley and Milner, the one of ML since the 1970s. Its idea is
+%ydone: cite article(s) for algo
+u-ML uses the algorithm of Hindley and Milner~\cite{milner-polymorphism,damas-milner}, the one of ML since the 1970s. Its idea is
 simple. When the type of something is not known, invent a {type variable} for it. Then each use of this thing
 gives an equation between two types, and solving the equations gives a value to the variables.
 
@@ -5276,7 +5276,7 @@ For example, take [[fun x -> x + 1]]:
    fun x -> x + 1          has the type  'a -> int, so int -> int
 \end{vdiagram}
 
-Solving an equation is called \co{unification}. This is the heart of the checker, and it takes about thirty lines.
+Solving an equation is called \co{unification}~\cite{robinson-unification}. This is the heart of the checker, and it takes about thirty lines.
 
 The second important notion is \co{polymorphism}. The type of [<List.length()>] is [['a list -> int]], for any type [['a]]. When a
 toplevel definition is checked, its variables that are still unknown are \co{generalized}: they become
@@ -5325,8 +5325,13 @@ let rec fresh_n (st : state) (n : int) : ty list =
 @
 
 When a variable gets a value, its field [[tlink]] is modified. The types that contain this variable do not need to be
-changed, because they contain the same block in memory:
-%yoann: yes! I like this way to write the typechecker and handle var; a bit like in Prolog internals probably, by side effect! sometimes side effect is good; alternative is returning subst and compose subst and actually quite tricky. maybe add footnote about all of that?
+changed, because they contain the same block in memory.\footnote{The other way has no side effect. Each function of the checker returns a {substitution}, a
+table that gives the values of the variables, and its caller must apply it to the types that it already has, and compose it with the
+other substitutions, in the right order. This is easier to reason about, but it is longer to write, slower, and easy to get wrong.
+The article of Milner contains both: the algorithm W with the substitutions, and the algorithm J with the side effects, which is the one to
+program. The implementations of Prolog also give a value to a variable by modifying it. But Prolog can come back on its
+choices, so it must remember which variables to erase. The type checker never does.} Here is an example:
+%ydone: yes! I like this way to write the typechecker and handle var; a bit like in Prolog internals probably, by side effect! sometimes side effect is good; alternative is returning subst and compose subst and actually quite tricky. maybe add footnote about all of that?
 
 \begin{vdiagram}
    before                              after 'a = int
@@ -5876,8 +5881,8 @@ and fields (st : state) (env : (string * ty) list) (t : ty)
     fs
 @
 
-\subsection{Control structures}
-%yoann: should it be called Control flow instead?
+\subsection{Control flow}
+%ydone: should it be called Control flow instead?
 
 The other cases follow the same principle: the condition is a boolean, the two branches have the same type, and a loop returns
 [[()]]:
@@ -6289,8 +6294,11 @@ The last line of the figure needs a test. If the user gives a capability, anothe
 @
 
 It is remarkable that the types can do this. They do not only refuse the bad programs. They also know
-what is missing in a good one.
-%yoann: maybe footnote ref to Scala implicits? similar?
+what is missing in a good one.\footnote{The {implicit parameters} of Scala~\cite{scala-implicits} are the general form of this idea. There, a function says that one of its parameters can be omitted, and
+the compiler looks for a value of the right type among those declared for this use. It works for any type and
+everywhere in a program. In \uix it works only for the capabilities, and only in a command, where the value is always [[env]] or one of its fields. In a
+module the capabilities stay visible, since the goal is to see who can do what.}
+%ydone: maybe footnote ref to Scala implicits? similar?
 
 \section{Printing types}
 
@@ -6501,18 +6509,16 @@ type state = {
   mutable data : item list;  (* reversed *)
   mutable globals : item list;  (* the slots, reversed *)
   mutable nlabel : int;
-  values : (string, value) Hashtbl.t;
-  constrs : (string, cinfo) Hashtbl.t;
-  fields : (string, finfo) Hashtbl.t;
-  addrs : (string, int) Hashtbl.t;  (* the labels placed, by place() *)
-  mutable exports : string list;
-    (* the module's labels that another module's code may name: its
-     * values', its exceptions' (Compile.forget()) *)
+  <<[[Emit.state]] global names fields>>
+  <<[[Emit.state]] loader fields>>
   <<[[Emit.state]] profiling fields>>
   <<[[Emit.state]] inlining fields>>
 }
 @
-%yoann: maybe could further split this big record? aspectize it? split in more chunks?
+
+The other fields are presented later, with the code that uses them: the tables of the global names, what the loader needs to remember, and the fields of two features that could
+be removed, the profiling and the inlining.
+%ydone: maybe could further split this big record? aspectize it? split in more chunks?
 
 <<functions [[Emit]] create and error>>=
 (* An error: the file, what is wrong. *)
@@ -6521,8 +6527,9 @@ exception Error of string * string
 let create () : state =
   {
     modname = ""; file = ""; code = []; funs = []; data = []; globals = [];
-    nlabel = 0; values = Hashtbl.create 1024; constrs = Hashtbl.create 1024;
-    fields = Hashtbl.create 1024; addrs = Hashtbl.create 1024; exports = [];
+    nlabel = 0;
+    <<[[Emit.create()]] global names>>
+    <<[[Emit.create()]] loader>>
     <<[[Emit.create()]] profiling>>
     <<[[Emit.create()]] inlining>>
   }
@@ -6641,6 +6648,21 @@ type cinfo = { ctag : int; carity : int; cexn : string; cvalue : string }
 
 (* A record's field: its index, the record's size. *)
 type finfo = { findex : int; fsize : int }
+@
+
+The state of the generator has a table for each of the three:
+
+<<[[Emit.state]] global names fields>>=
+(* what the global names, the constructors and the fields are, by
+ * qualified name *)
+values : (string, value) Hashtbl.t;
+constrs : (string, cinfo) Hashtbl.t;
+fields : (string, finfo) Hashtbl.t;
+@
+
+<<[[Emit.create()]] global names>>=
+values = Hashtbl.create 1024; constrs = Hashtbl.create 1024;
+fields = Hashtbl.create 1024;
 @
 
 <<functions [[Emit]] declarations>>=
@@ -7085,33 +7107,42 @@ and construct (st : Emit.state) (env : Emit.env) (c : string)
 
 \subsection{Values and words}
 
-The primitives are the functions declared with [[external]] in Chapter~\ref{chap:library}. They work on words, but the program has values, so there are
-conversions to do. For an integer $n$, three words are interesting:
+The primitives are the functions declared with [[external]] in Chapter~\ref{chap:library}. They are instructions of the machine, which
+compute with words and do not know that an integer of u-ML has a bit more. If the program multiplies 5 by 3, the stack contains the words 11 and 7, and [[MUL]] would give
+77. So some conversions are needed before the instruction, and another one after it.
+
+The simplest way would be to always convert the arguments to the numbers 5 and 3, and the result back to a value. But each conversion takes
+one or two instructions, and often a part of them is useless. For this reason the compiler distinguishes three ways to write an integer $n$ in a word, and gives them
+a name. [[N]] is the number itself, and [[N2]] is two times the number:
 \begin{center}
 {\small
-\begin{tabular}{lll}
+\begin{tabular}{llll}
 \toprule
-{\bf Name} & {\bf Word} & {\bf Obtained from the value by} \\
+{\bf Name} & {\bf Word} & {\bf For 5} & {\bf Obtained from the value by} \\
 \otoprule
-[[Value]] & $2n+1$ & nothing \\
-[[N2]] & $2n$ & subtracting 1 \\
-[[N]] & $n$ & shifting to the right by 1 \\
+[[Value]] & $2n+1$ & 11 & nothing \\
+[[N2]] & $2n$ & 10 & subtracting 1 \\
+[[N]] & $n$ & 5 & shifting to the right by 1 \\
 \bottomrule
 \end{tabular}
 }
 \end{center}
-%yoann: I don't understand those N2 N references
+%ydone: I don't understand those N2 N references
 
 <<type [[Prims.word]]>>=
-(* What a word on the stack is to u-ML: a value (a block's address, or
- * an int n as 2n+1), or what the machine computes with, n itself or
- * 2n; Nothing for an instruction that pushes no word. *)
-type word = Value | N | N2 | Nothing
+(* What a word on the stack is to u-ML. *)
+type word =
+  | Value  (* a value: a block's address, or an int n as 2n+1 *)
+  | N  (* the number n itself *)
+  | N2  (* its double, 2n: the int without its low bit *)
+  | Nothing  (* no word, for an instruction that pushes none *)
 @
-%yoann: I don't understand those N2 N references
+%ydone: I don't understand those N2 N references
 
 To add $a$ and $b$, it is not necessary to convert both. The sum of the words $2a+1$ and $2b$ is $2(a+b)+1$, already the
-value of the result. So [[add]] wants a [[Value]] and an [[N2]], and gives a [[Value]]. The product of $2a$ and $b$ is $2ab$, an [[N2]].
+value of the result. So [[add]] wants a [[Value]] and an [[N2]], and gives a [[Value]]. For $5+3$, the words are 11 and 6, and their sum 17 is the value of 8.
+The product of $2a$ and $b$ is $2ab$, an [[N2]]. For $5 \times 3$, the words are 10 and 3, and their product 30 only needs its
+low bit to become 31, the value of 15.
 For each primitive, a table contains the words it wants, its instructions, and the word it leaves:
 
 <<constant [[Prims.prims]]>>=
@@ -7872,7 +7903,36 @@ let cost (e : Tree.expr) : int =
 \section{Pattern matching}
 \label{sec:codegen-matching}
 
-%yoann: maybe intro paragraph with example of complex pattern and how translated in series of if or something better? to get intuition about algo
+%ydone: maybe intro paragraph with example of complex pattern and how translated in series of if or something better? to get intuition about algo
+
+A pattern says three things at once: what the value must look like, which of its parts are interesting, and how to call
+them. The compiler separates them again, in tests and in variables. Take a function that simplifies the additions of 0:
+\begin{vdiagram}
+  type expr = Int of int | Add of expr * expr
+
+  match e with
+  | Add (Int 0, x) -> x
+  | Add (x, Int 0) -> x
+  | _ -> e
+\end{vdiagram}
+
+[[Int]] has the tag 0, and [[Add]] the tag 1. With the private functions of [[Stdlib]], one could write the same thing without any pattern:
+\begin{vdiagram}
+  if not (is_int_ e) && tag_ e = 1                          Add (...
+     && not (is_int_ (field_ e 0)) && tag_ (field_ e 0) = 0      Int ...
+     && field_ (field_ e 0) 0 = 0                                    0
+  then let x = field_ e 1 in x
+  else
+  if not (is_int_ e) && tag_ e = 1                          Add (...
+     && not (is_int_ (field_ e 1)) && tag_ (field_ e 1) = 0      , Int ...
+     && field_ (field_ e 1) 0 = 0                                      0
+  then let x = field_ e 0 in x
+  else e
+\end{vdiagram}
+
+This is what the compiler generates, with a jump to the next case in place of each [[else]]. The tests go down in the value
+as the pattern does, from the outside to the inside. A variable or a [[_]] is not tested. The
+variables are read only when all the tests have succeeded.
 
 A [[match]] puts the value in a slot of the stack and tries the cases one after the other. Each one tests the
 value, and jumps to the next case if it does not have the right form:
@@ -8026,8 +8086,13 @@ let header_tag : (Opcode.t * int) list =
 
 For a big [[match]], serious compilers build a decision tree, or a table of jumps, to avoid testing the same thing several times. Here, the last cases
 of [<Expr.expr()>] come after some twenty tests. It is better to put the frequent cases first.
+In the example above, a decision tree would verify only once that [[e]] is an [[Add]].
 
-%yoann: add cites to articles or books explaining compilation of patterns? Like maranget? or Peyton jones and wadler implem functional language book? more generally some section might benefit from ending paragraph giving pointers to more advanced materials
+To know more, the book of Simon Peyton Jones on the implementation of functional languages has a chapter by Philip Wadler on this
+subject~\cite{slpj-implementation}, the best place to start. Luc Maranget explains how to choose the next test to get a good decision tree~\cite{maranget-trees}, and
+the article that he wrote with Fabrice Le Fessant describes the method of \ocaml~\cite{optimizing-matching}.
+
+%ydone: add cites to articles or books explaining compilation of patterns? Like maranget? or Peyton jones and wadler implem functional language book? more generally some section might benefit from ending paragraph giving pointers to more advanced materials
 
 \section{Exceptions}
 \label{sec:codegen-exceptions}
@@ -8447,6 +8512,21 @@ let link (st : Emit.state) : Emit.item list * string * string * string =
   (items, clo, gl, gl_end)
 @
 
+The items are then placed at their address. Two fields of the state survive from one module to the next. [[addrs]] contains the labels of the modules
+placed before, and [[exports]] the few of them that another module can name, the only ones that the loader will
+keep (Chapter~\ref{chap:loader}):
+
+<<[[Emit.state]] loader fields>>=
+addrs : (string, int) Hashtbl.t;  (* the labels placed, by place() *)
+mutable exports : string list;
+  (* the module's labels that another module's code may name: its
+   * values', its exceptions' (Compile.forget()) *)
+@
+
+<<[[Emit.create()]] loader>>=
+addrs = Hashtbl.create 1024; exports = [];
+@
+
 <<function [[Compile.place]]>>=
 (* [place st at items]: their bytes, to be written at the address at,
  * the labels of the modules placed before resolved. *)
@@ -8592,9 +8672,9 @@ let booted_ : bool ref = ref false
 [<Cap.boot()>] gives everything, but works only once. The first who calls it is the main module of the system, before any code of the
 user can run. The next call fails. The variable is private too, so that nobody can reset it.
 
-\section{The holes}
+\section{Going around the types}
 \label{sec:analyze-rules}
-%yoann: maybe too mysterious title
+%ydone: maybe too mysterious title
 
 This protection is only as good as the types, and there are three ways to go around them: an [[external]], which can name any instruction of the
 machine; the module [[Mem]] of the next chapter, which can read and write any address; and the functions of [[Stdlib]] such as [[io_]],
@@ -8713,7 +8793,12 @@ external peek_byte : int -> int = "peekb"
 external poke_byte : int -> int -> unit = "pokeb"
 @
 
-%yoann: but why defined again? I think we had a poke function in stdlib no?
+%ydone: but why defined again? I think we had a poke function in stdlib no?
+
+You have already seen the second one: it is the [<Stdlib.poke_()>] of Section~\ref{sec:builtins}, with the same instruction. An [[external]] is only a name for
+a primitive, so nothing is written twice. [[Stdlib]] is compiled before [[Mem]] and cannot use it, so it declares the one
+it needs to make a string. And there its name ends with [[_]], because every module can see [[Stdlib]], when only the
+kernel can see [[Mem]].
 
 There is a trap in these types. A word of the machine has 31 bits, but
 an [[int]] has only 30, because one bit says that it is an integer (see
@@ -9994,7 +10079,7 @@ think about them for itself.
 \label{chap:devices}
 %files: kernel/devices/
 
-%yoann: no copier section in this chapter? It's also a kind of device no?
+%ydone: no copier section in this chapter? It's also a kind of device no?
 
 A {driver} is the part of the kernel that knows how a device works, and hides it from the rest of the system. In a usual kernel, the drivers are the biggest part of the code, by far.
 A real disk or a real network card has a long manual, many registers, and some bugs that the driver must avoid. The devices of our machine were
@@ -10228,8 +10313,28 @@ let show (d : date) : string =
 \section{The speaker}
 
 A sound is a list of numbers, the {samples}, which give the position of the membrane of the speaker 8000 times per second. This is the
-quality of the telephone:
-%yoann: maybe ASCII diagram of membrane or even figure to better explain how sound is produced? 
+quality of the telephone.
+%ydone: maybe ASCII diagram of membrane or even figure to better explain how sound is produced? 
+
+An electromagnet pushes and pulls the membrane, which pushes and pulls the air, and this movement travels to the ear. Here is the
+membrane, seen from the side, and its position as the time passes. Each [[o]] is a sample:
+\begin{vdiagram}
+   magnet  membrane                        ear
+    [===]-----|)    )    )    )    )    )   @
+            <-+->
+
+   127  |       o  o
+        |    o        o
+        |  o            o
+     0  |-o--------------o--------------o--->  time
+        |                 o            o       (8000 samples a second)
+        |                   o        o
+  -128  |                      o  o
+\end{vdiagram}
+A bigger movement makes a louder sound, and a faster one a higher note. The position 0 is the one of the membrane at rest. A
+sample is a byte, so there are only 256 positions, from $-128$ to 127.
+
+The speed of the samples is a constant:
 
 <<constant [[Speaker.rate]]>>=
 (* The samples a second. *)
@@ -10262,10 +10367,25 @@ let tone (a : Cap.audio) (hz : int) (ms : int) : unit =
   ignore (play a (Bytes.to_string b))
 @
 
-For a note of 440~Hz, the membrane must go up and down 440 times per second. It stays up for 9 samples, then down for 9 samples, and so on.
+For a note of 440~Hz, the membrane must go forward and back 440 times per second. It stays in front for 9 samples, then behind for 9 samples, and so on:
+\begin{vdiagram}
+    32  |ooooooooo         ooooooooo         ooooooooo
+     0  |--------------------------------------------------->  time
+   -32  |         ooooooooo         ooooooooo
+         <--- 18 samples --> = 18/8000 of a second, about 1/440
+\end{vdiagram}
 The character [['\224']] is the byte 224, which is the number $-32$ in 8 bits.
 
-%yoann: no copier section?
+\section{The copier}
+%ydone: no copier section?
+
+The last device of the machine, the copier, has no driver. You have already seen the functions that use it:
+[<Mem.blit()>] for the kernel, and [<Stdlib.blit_bytes_()>] and [<Stdlib.fill_bytes_()>] for the strings and the bytes, to which
+[<Bytes.fill_rows()>] will add the boxes of the graphics.
+
+These functions take no capability. A capability protects something outside of the program, such as the files of the disk or what the user types. The copier
+only does faster what a loop could do in the memory. What must be verified is that the bytes belong to the
+strings given, and this is the work of the functions that everybody can call, such as [<Bytes.blit()>].
 
 \section{What is missing}
 
@@ -10330,8 +10450,18 @@ exception Bad_name of string
 \section{The interface}
 
 Before the details, here is what the rest of the system can do with a file: read it, write it, remove it, and list the names. There is no [[open]], and so no
-descriptor, no current position, and no [[close]]:
-%yoann: maybe explain why we don't have this?
+descriptor, no current position, and no [[close]].
+%ydone: maybe explain why we don't have this?
+
+On \unix, [[open]] has several reasons to exist. A file can be bigger than the memory, so a program reads it piece by piece, and the kernel remembers the
+position. The permissions are verified once, at the opening, and the descriptor is the proof that it was done. Finally, a descriptor can also be a pipe or a terminal, and the
+program does not know the difference.
+
+In \uix, these reasons disappear. The whole disk has 2 megabytes, so a file is read at once, in a string. The proof is the capability, which is verified by the
+typechecker and not at each opening. And a program that should work on something other than a file just takes a string as its argument. There
+is a price: to add one line at the end of a file, one must write the whole file again. But there is also no descriptor to close, so nobody can forget it.
+
+Here is the first function:
 
 <<function [[Files.read]]>>=
 (* [read r name]: the file's bytes; Not_found when there is none. *)
@@ -10509,7 +10639,7 @@ let rec same_ (dir : bytes) (e : int) (s : string) (i : int) : bool =
   || (Bytes.get dir ((e * entry) + i) = s.[i] && same_ dir e s (i + 1))
 @
 
-The comparison is done in place, without making a string for each of the 256 entries. The loader reads 63 files one after
+The comparison is done in place, without making a string for each of the 256 entries. The loader reads 70 files one after
 the other when the system starts, and each of them needs a search.
 
 \section{Finding a place}
@@ -11308,7 +11438,29 @@ others. In \uix there are two steps:
 As you can see, the library and most of the kernel exist twice. It would be more elegant to have only one copy, but the modules of the image were compiled by another compiler, the one of the host. The
 compiler in the image starts with empty tables. It knows neither their types nor their addresses. So the simplest solution is to load the library again, as any other module. The price is a hundred kilobytes, and
 the small precautions that we met: the table of the threads at a fixed address, the directory of the files never kept in memory, and the exceptions compared by name.
-%yoann: measure actual memory ? total RAM of micro machine?
+%ydone: measure actual memory ? total RAM of micro machine?
+
+How much memory does all this need? The script that starts \uix gives 64 megabytes to the machine, but this is a luxury. Here is what is really used
+after a start with [[Console]], just after a collection:
+\begin{center}
+{\small
+\begin{tabular}{lr}
+\toprule
+{\bf What} & {\bf Kilobytes} \\
+\otoprule
+the image, [[boot.img]] & 411 \\
+the code of the modules loaded from the disk & 666 \\
+the blocks alive in the heap & 515 \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+% Measured on 2027-01-01: the size of boot.img; the code area of the state
+% written by micro-machine -m 5 -save; Usage.used () after a collection.
+
+The total is 1.6 megabytes, for the compiler, the interface, and all the applications. The machine needs more, because the heap has two halves, and because a quarter of the
+memory is reserved for the stacks. \uix starts with 5 megabytes, but not with 4, where the area of the code is too small. The desktop
+needs a bit more than the console, since the pixels of its screen take 768 kilobytes.
 
 [[Heap]] is the only module of the kernel that must be unique. There cannot be two collectors for the same heap.
 
@@ -11450,11 +11602,48 @@ on the terminal of the host, without any window. And with the modules of the com
 The last module never ends. Its initialization is the loop of the desktop, so [<List.iter()>] never returns, and [[Boot]] stays for ever at the bottom of the
 stack. If an exception is raised during the start, there is no user interface yet to show it. The message is printed on the console, and the machine stops.
 
+\section{How long does it take?}
+\label{sec:mips}
+
+The start takes 970 million instructions, almost all of them in the compiler. To convert this number to seconds, one must know the speed of the machine. It is often
+given in {MIPS}, millions of instructions per second. At 10 MIPS, the start would take 97 seconds.
+%ydone: can explain MIPS at some point, and how many MIPS is micro machine, how it compares to Pentium ? to Pi 1? to modern machines like macbook m3? and if 10 mips so 80s for 840 million instrs? 
+
+On the computer where I measured it, a server with an ARM processor at 2.2~GHz, [[micro-machine]] takes 30 seconds, so its speed is about 32 MIPS. Each instruction of \uix costs
+about 70 cycles of the real processor, because the machine is a program, and a simple one. The JIT compiler of Chapter~\ref{chap:advanced} reduces this cost.
+% Measured on 2027-01-01, other programs running: 969 million instructions in
+% 29.7 s of user time, on a Neoverse N1, by the micro-machine that dune builds
+% with OCaml. To do on a Mac:
+%   micro/tests/speed.sh gives the count, and time the same boot.
+
+Here are some real processors, to compare. The unit of this table is the speed of a VAX-11/780 of 1977, known as
+the machine of 1 MIPS, and it is measured with a small program called Dhrystone:\footnote{The speed of the Pentium and the clock of the VAX come from
+\url{https://en.wikipedia.org/wiki/Instructions_per_second}, and the other values from
+\url{https://leoncode.pages.dev/articles/raspberry-pi-benchmarks}.}
+\begin{center}
+{\small
+\begin{tabular}{lrr}
+\toprule
+{\bf Processor} & {\bf Clock} & {\bf MIPS} \\
+\otoprule
+VAX-11/780 & 5 MHz & 1 \\
+Intel 486 DX2 & 66 MHz & 35 \\
+Intel Pentium & 100 MHz & 188 \\
+Raspberry Pi 1 & 700 MHz & 852 \\
+Raspberry Pi 5, one core & 2.4 GHz & 20,307 \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+
+So our machine is close to a PC of the beginning of the 1990s, which was enough for a desktop, a text editor, and Doom. One must be careful with such a comparison, and
+MIPS has also been called ``meaningless indicator of processor speed''. An instruction does not do the same work everywhere. A stack machine needs several of
+them where a VAX needs only one. But to compare \uix with itself, before and after a change, the number of instructions is perfect.
+
 \section{What is missing}
 
-The start takes 840 million instructions, almost all of them in the compiler, that is several seconds with a simple interpreter. This is the price of having only sources on the disk. It can be avoided by saving
+The time of the start is the price of having only sources on the disk. It can be avoided by saving
 the memory of a machine already started, and continuing from there. We will do it in Chapter~\ref{chap:advanced}.
-%yoann: can explain MIPS at some point, and how many MIPS is micro machine, how it compares to Pentium ? to Pi 1? to modern machines like macbook m3? and if 10 mips so 80s for 840 million instrs? 
 
 The kernel is finished. We have files, threads, and commands, but nothing to see yet. The next part will put them on the screen.
 
@@ -11485,9 +11674,11 @@ LOC, with a simple function for each shape.
 \section{Overview}
 
 A graphics library can easily become big, with one function for each shape, multiplied by the ways to paint it and by the special
-cases at the borders. The solution here comes from Nile, a language for graphics made by the project STEPS~\cite{steps}. Any
+cases at the borders. The solution here comes from Nile, a language for graphics made by Dan Amelang in the project STEPS~\cite{steps,steps-2011}. Its programs are
+pipelines where small functions transform a stream of data\footnote{The sources of Nile are at \url{https://github.com/damelang/nile}. All the graphics of STEPS, with colors
+that mix, gradients, and edges without stairs, take 457 lines of Nile.}. In the same way, any
 drawing is a small pipeline of three stages:
-%yoann: cite Nile
+%ydone: cite Nile
 
 \begin{vdiagram}
                                         a rectangle          a color
@@ -11497,9 +11688,12 @@ drawing is a small pipeline of three stages:
                               of rows                                    changed
 \end{vdiagram}
 
-%yoann: I'm not super familiar in english what span and clip mean
+%ydone: I'm not super familiar in english what span and clip mean
 
-What goes through the pipeline is the \co{span}, a horizontal piece of a row of pixels, given by its [[y]] and its two ends. For example, here
+Two words of this figure are traditional in graphics. In the usual language, a span is the distance between two ends, as the span of a bridge between its two
+pillars. Here, a \co{span} is a horizontal piece of a row of pixels, given by its [[y]] and its two ends. It is what goes through the pipeline. To clip is to cut with
+scissors what is too long, as the nails or a hedge. Here, to {clip} a drawing is to remove what is outside of a
+rectangle, for example the one of a pane, so that a long line of text does not continue over the next pane. For example, here
 is a frame of 6 pixels by 3, drawn inside a rectangle that starts at the column 2:
 \begin{vdiagram}
    the shape      its spans         after clip        painted
@@ -11527,15 +11721,19 @@ type rect = { left : int; top : int; right : int; bottom : int }
 
 For a rectangle, the last column and the last row are excluded. With this convention, the width is simply [[right - left]], and two rectangles that touch each other share the same number.
 
+<<type [[Graphics.point]]>>=
+type point = int * int  (* its x and its y *)
+@
+
 <<type [[Graphics.shape]]>>=
 type shape =
   | Box of rect
   | Frame of rect  (* its four sides, a pixel wide *)
-  | Text of Font.t * int * int * string  (* its top left at x y *)
-  | Polygon of (int * int) list  (* its corners in order, filled *)
-  | Line of int * int * int * int  (* from x0 y0 to x1 y1, a pixel wide *)
+  | Text of Font.t * point * string  (* its top left at x y *)
+  | Polygon of point list  (* its corners in order, filled *)
+  | Line of point * point  (* its two ends, a pixel wide *)
 @
-%yoann: worth to have an xy type or pos type instead of those pairs of int used in many places that are not so clear; perf cost?
+%ydone: worth to have an xy type or pos type instead of those pairs of int used in many places that are not so clear; perf cost?
 
 <<type [[Graphics.paint]]>>=
 type paint = Color of int | Invert
@@ -11709,7 +11907,7 @@ let spans (s : shape) (emit : int -> int -> int -> unit) : unit =
         emit y (r.right - 1) r.right
       done;
       if r.bottom - 1 > r.top then emit (r.bottom - 1) r.left r.right
-  | Text (f, x, y, s) ->
+  | Text (f, (x, y), s) ->
       for row = 0 to Font.height - 1 do
         let emit = emit (y + row) in
         for i = 0 to String.length s - 1 do
@@ -11718,7 +11916,7 @@ let spans (s : shape) (emit : int -> int -> int -> unit) : unit =
       done
   | Polygon [] -> ()
   | Polygon ps -> fill ps emit
-  | Line (x0, y0, x1, y1) ->
+  | Line ((x0, y0), (x1, y1)) ->
       let dx = abs (x1 - x0) and dy = - abs (y1 - y0) in
       step { x1; y1; dx; dy; sx = sign (x1 - x0); sy = sign (y1 - y0) }
         emit x0 y0 (dx + dy)
@@ -11763,7 +11961,7 @@ let rec run_end (bits : int) (j : int) : int =
 \subsection{Lines}
 
 A pixel has integer coordinates, but a line passes between the pixels. Which ones should be drawn? The algorithm of Bresenham, from
-1962, finds the closest ones without any division:
+1962~\cite{bresenham}, finds the closest ones without any division:
 
 <<function [[Graphics.step]]>>=
 (* [step l emit x y err]: the line's pixels from x y on, a span each, by
@@ -11786,7 +11984,9 @@ let rec step (l : line_) (emit : int -> int -> int -> unit) (x : int)
         (err + (if along_x then l.dy else 0) + (if along_y then l.dx else 0))
 @
 
-%yoann: ASCII diagram
+%ydone: ASCII diagram
+
+The fields of [[l]] describe the line: its end, its width and its height, and the direction of its steps:
 
 <<type [[Graphics.line_]]>>=
 (* A line on its way to its end x1 y1: dx and dy its extents, dy
@@ -11799,7 +11999,22 @@ let sign (n : int) : int = if n < 0 then -1 else 1
 @
 
 The variable [[err]] measures the distance between the current pixel and the true line. At each step, one moves in the direction that
-brings it closer to zero, horizontally, vertically, or both.
+brings it closer to zero, horizontally, vertically, or both. Here is the line from the point 0,0 to the point 8,3, so with [[dx]] equal to 8 and [[dy]] to $-3$:
+\begin{vdiagram}
+       x  0 1 2 3 4 5 6 7 8
+   y 0    # #
+     1        # #
+     2            # # #
+     3                  # #
+
+   x,y    0,0   1,0   2,1   3,1   4,2   5,2   6,2   7,3   8,3
+   err     5     2     7     4     9     6     3     8     5
+   2 err  10     4    14     8    18    12     6    16
+   step    x    x,y    x    x,y    x     x    x,y    x
+\end{vdiagram}
+
+This line is more horizontal than vertical, so each step moves along [[x]], and removes 3 from [[err]]. When [[2 err]] is not more than 8, the line is too far below, and the
+step also moves along [[y]], which adds 8. So there are eight steps, three of them with a move along [[y]], and only some additions.
 
 \subsection{Polygons}
 
@@ -11819,8 +12034,7 @@ polygon, the second one leaves it, the third one enters again, and so on:
 (* A polygon's rows: at each, its edges crossed, from left to right. The
  * edges go from each corner to the next, and from the last to the
  * first. *)
-let fill (ps : (int * int) list) (emit : int -> int -> int -> unit)
-    : unit =
+let fill (ps : point list) (emit : int -> int -> int -> unit) : unit =
   let edges =
     List.map2 (fun a b -> (a, b)) ps
       (List.rev_append (List.rev (List.tl ps)) [ List.hd ps ])
@@ -11840,8 +12054,7 @@ let fill (ps : (int * int) list) (emit : int -> int -> int -> unit)
  * the row y, at the row's middle, if it does. An edge has its top row
  * and not its bottom one, so a corner between two edges is counted
  * once, and a level edge never. *)
-let cross (a : int * int) (b : int * int) (y : int) (xs : int list)
-    : int list =
+let cross (a : point) (b : point) (y : int) (xs : int list) : int list =
   let top, bottom = if snd a <= snd b then (a, b) else (b, a) in
   let x0, y0 = top in
   let x1, y1 = bottom in
@@ -11990,17 +12203,26 @@ In this chapter I will present this model in [[Texts]], how it is saved in a fil
 
 A text has two strings of the same length, one with the characters, the other with their {styles}:
 \begin{vdiagram}
-   s         "Results\nThe sum is \001 today"
-   styles    "hhhhhhhpppppssspppppppppppppp"
-              |          |      |
-              heading    strong |
-                                |
-   elements  [ ("Calc.element ()", o) ]
-                                   |
-                                   v
-                       a calculator, in the middle of the sentence
+   on the screen         Results
+                         The sum is [calculator] today
+
+   in the memory, a record of the type Texts.t with these fields:
+
+     { s        = "Results/The sum is * today";
+       styles   = "hhhhhhhpppppsssppppppppppp";
+                   |      |    |      |
+                   |      |    strong the place of the element
+                   |      plain
+                   heading
+
+       elements = [ ("Calc.element ()", the calculator) ]  }
+                     the phrase that    its functions, to draw
+                     makes it again     it and to click in it
 \end{vdiagram}
-%yoann: not super clear diagram, with s styles elements mysterious; clearer if put record name and see that those are 3 fields of this record type
+
+To align the two strings, I wrote [[/]] for the character that ends a line, and [[*]] for the special character that gives its place to the element. Each letter of the second string is the
+style of the character just above: [[h]] for a heading, [[p]] for plain, and [[s]] for strong.
+%ydone: not super clear diagram, with s styles elements mysterious; clearer if put record name and see that those are 3 fields of this record type
 
 The most original part is the {element}, something that is not a character but takes the place of one: a calculator, a picture, a game. It moves
 with the text when you insert a word before it. The idea comes from Oberon.
@@ -12039,7 +12261,11 @@ type style =
  * read (Markdown): closures cannot be written. *)
 let element_char : char = '\001'
 @
-%yoann: cite Szyperski and explain what it was?
+%ydone: cite Szyperski and explain what it was?
+
+Write was a text editor for Oberon, made by Clemens Szyperski in 1991~\cite{szyperski-write}. The usual editor of Oberon only knew characters. In Write, a program could
+add new kinds of characters, the elements, which move in the text as the others do, but have their own code to draw themselves and to handle the mouse. The idea was so good that the
+next version of Oberon put the elements in its standard texts. The elements of \uix are the same thing, in a smaller form.
 
 <<type [[Texts.t]]>>=
 (* The characters in one string, made anew at each edit: a text of u-IX
@@ -12055,12 +12281,19 @@ type t = {
   mutable past : (string * string * (string * UI.element) list) list;
 }
 @
-%yoann: explain why styles not array of style? not efficient?
+%ydone: explain why styles not array of style? not efficient?
+
+Why is [[styles]] a string, and not a [[style array]]? An element of an array takes a word, so the array would be four times bigger than the string, and the collector would look at each of its words.
+But the main reason is the simplicity. The two strings always change together, and with the same functions. To insert some characters in
+the middle, one cuts [[s]] with [<String.sub()>] and joins the pieces with [[^]], and then does exactly the same with [[styles]]. The price is a small table to convert a style
+to a character and back, that you will see just below.
 
 A string is a simple solution but not an efficient one, since inserting a character copies the whole text. An editor for big files would use
-a more clever structure, such as a list of pieces. For the few pages of a file of \uix, a copy takes much less time than drawing the result. So the simplest
+a more clever structure. Emacs has a {gap buffer}: the free space of the array is kept where the cursor is, so the next character has its place ready, and only a big move of the cursor must
+copy something. Another solution is the {rope}, a tree whose leaves are small strings~\cite{ropes}. To insert in the middle, one changes only a few nodes of the tree, and the old text can share all
+the others, which makes the undo easy. Oberon uses a list of pieces. For the few pages of a file of \uix, a copy takes much less time than drawing the result. So the simplest
 solution is good enough.
-%yoann: maybe mention gap buffer, rope
+%ydone: maybe mention gap buffer, rope
 
 \subsection{Characters and styles}
 
@@ -12987,8 +13220,8 @@ let glyph (b : Graphics.bitmap) (font : Font.t) (v : t) (i : int) (x : int)
     { left = x; top = y; right = x + Font.width; bottom = y + Font.height }
   in
   let color, strong = ink l in
-  Graphics.draw b r (Color color) (Text (font, x, y, c));
-  if strong then Graphics.draw b r (Color color) (Text (font, x + 1, y, c));
+  Graphics.draw b r (Color color) (Text (font, (x, y), c));
+  if strong then Graphics.draw b r (Color color) (Text (font, (x + 1, y), c));
   if l = Texts.Heading || l = Texts.Error then
     Graphics.draw b r (Color color)
       (Box { cell with top = y + Font.height - 1 })
@@ -13413,7 +13646,7 @@ let guarded_paint (g : guard) (b : Graphics.bitmap) (font : Font.t)
   if g.raised <> "" then begin
     Graphics.draw b r (Color Graphics.white) (Box r);
     Graphics.draw b r (Color Graphics.red)
-      (Text (font, r.left + 4, r.top + 4, g.raised))
+      (Text (font, (r.left + 4, r.top + 4), g.raised))
   end
 @
 
@@ -18052,12 +18285,12 @@ let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   Graphics.draw b r (Color Graphics.black) (Frame screen);
   let x = screen.right - 4 - Graphics.text_width c.shown in
   Graphics.draw b r (Color Graphics.black)
-    (Text (font, x, screen.top + 4, c.shown));
+    (Text (font, (x, screen.top + 4), c.shown));
   each_key r (fun (k : Graphics.rect) (key : char) ->
       Graphics.draw b r (Color Graphics.paper) (Box k);
       Graphics.draw b r (Color Graphics.black) (Frame k);
       Graphics.draw b r (Color Graphics.black)
-        (Text (font, k.left + 18, k.top + 12, String.make 1 key)))
+        (Text (font, (k.left + 18, k.top + 12), String.make 1 key)))
 @
 
 <<function [[Calc.at]]>>=
@@ -18129,7 +18362,8 @@ let cos60 (k : int) : int = sin60 (k + 15)
 
 <<function [[Time.at_minute]]>>=
 (* The point at the minute k, l pixels from x y. *)
-let at_minute (x : int) (y : int) (k : int) (l : int) : int * int =
+let at_minute (x : int) (y : int) (k : int) (l : int)
+    : Graphics.point =
   (x + (l * sin60 k / 1000), y - (l * cos60 k / 1000))
 @
 
@@ -18160,11 +18394,11 @@ let draw (read : unit -> Clock.date) (b : Graphics.bitmap) (font : Font.t)
   done;
   hand b r x y (((d.hour mod 12) * 5) + (d.minute / 12)) (radius / 2) 4;
   hand b r x y d.minute (radius * 4 / 5) 3;
-  let sx, sy = at_minute x y d.second (radius * 9 / 10) in
-  Graphics.draw b r (Color Graphics.red) (Graphics.Line (x, y, sx, sy));
+  let second = at_minute x y d.second (radius * 9 / 10) in
+  Graphics.draw b r (Color Graphics.red) (Graphics.Line ((x, y), second));
   let text = Clock.show d ^ " UTC" in
   Graphics.draw b r (Color UI.look.ink)
-    (Text (font, x - (Graphics.text_width text / 2), y + radius + 6, text))
+    (Text (font, (x - (Graphics.text_width text / 2), y + radius + 6), text))
 @
 
 %yoann: maybe ASCII diagram with see clock and how each element in code before refer to it?
@@ -18387,7 +18621,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   Graphics.draw b r (Color night) (Box r);
   let says = if t.playing then "space: stop" else "space: play" in
   Graphics.draw b r (Color Graphics.white)
-    (Text (font, r.left + 8, r.top + 6, says ^ ", r: from the start"));
+    (Text (font, (r.left + 8, r.top + 6), says ^ ", r: from the start"));
   let _, hi = range t in
   let page = width / per_beat in
   let start = ref 0 and first = ref 0 in
@@ -18959,19 +19193,19 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   Graphics.draw b r (Color UI.look.paper) (Box r);
   let line = name s.col s.row ^ ": " ^ s.typing ^ "_" in
   Graphics.draw b r (Color UI.look.ink)
-    (Text (font, r.left + 8, r.top + 6, line));
+    (Text (font, (r.left + 8, r.top + 6), line));
   let value = values s.cells in
   let fit = (cell_w - 8) / Font.width in
   for c = 0 to cols - 1 do
     let k = cell_rect r c (-1) in
     let letter = String.make 1 (Char.chr (97 + c)) in
     Graphics.draw b r (Color UI.look.ink)
-      (Text (font, k.left + (cell_w / 2) - 4, k.top + 2, letter))
+      (Text (font, (k.left + (cell_w / 2) - 4, k.top + 2), letter))
   done;
   for row = 0 to rows - 1 do
     let k = cell_rect r 0 row in
     Graphics.draw b r (Color UI.look.ink)
-      (Text (font, r.left + 6, k.top + 2, string_of_int (row + 1)));
+      (Text (font, (r.left + 6, k.top + 2), string_of_int (row + 1)));
     for c = 0 to cols - 1 do
       let k = cell_rect r c row in
       if c = s.col && row = s.row then
@@ -18986,7 +19220,7 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
         else k.left + 4
       in
       Graphics.draw b r (Color UI.look.ink)
-        (Text (font, x, k.top + 2, text))
+        (Text (font, (x, k.top + 2), text))
     done
   done
 @
@@ -19087,7 +19321,7 @@ let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     let s = if Graphics.text_width s > slot then
         String.sub s 0 (slot / Font.width) else s in
     let x = x + ((slot - Graphics.text_width s) / 2) in
-    Graphics.draw b r (Color UI.look.ink) (Text (font, x, y, s))
+    Graphics.draw b r (Color UI.look.ink) (Text (font, (x, y), s))
   in
   bars |> List.iteri (fun (i : int) ((v, l) : int * string) ->
     let x = r.left + 8 + (i * slot) in
@@ -19099,7 +19333,7 @@ let draw (c : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     text x (base - h - Font.height - 2) (string_of_int v);
     text x (base + 4) l);
   Graphics.draw b r (Color UI.look.ink)
-    (Graphics.Line (r.left + 4, base, r.right - 4, base))
+    (Graphics.Line ((r.left + 4, base), (r.right - 4, base)))
 @
 
 How does it know that the sheet has changed? It reads the file again at each tick, 20 times per second. In another system this would be a crime, but here the disk is in memory, and
@@ -19156,7 +19390,7 @@ The last application is of another kind. The user produces {shapes}, which are k
  * polygon. A text is its one point, its top left. *)
 type shape = {
   ink : int;
-  mutable parts : (int * int) list list;
+  mutable parts : Graphics.point list list;
   mutable text : string;  (* "" but for a text *)
 }
 @
@@ -19166,12 +19400,12 @@ type t = {
   mutable shapes : shape list;  (* the last first *)
   mutable color : int;
   mutable mode : mode;
-  mutable last : (int * int) option;  (* the stroke's last point *)
-  mutable corners : (int * int) list;  (* clicked, the last first *)
+  mutable last : Graphics.point option;  (* the stroke's last point *)
+  mutable corners : Graphics.point list;  (* clicked, the last first *)
   (* the shapes drawn; of no size when they are to be drawn again *)
   mutable picture : Graphics.bitmap;
   (* the parts not yet in picture, with their ink, the last first *)
-  mutable fresh : (int * (int * int) list) list;
+  mutable fresh : (int * Graphics.point list) list;
   mutable writing : shape option;  (* the text the keys go to *)
 }
 @
@@ -19184,12 +19418,12 @@ type mode = Brush | Pencil | Ends | Corners | Frames | Arrows | Label
 
 <<functions [[Paint]] adding a part>>=
 (* The part ps added to the shape s, and to what picture lacks. *)
-let add (t : t) (s : shape) (ps : (int * int) list) : unit =
+let add (t : t) (s : shape) (ps : Graphics.point list) : unit =
   s.parts <- ps :: s.parts;
   t.fresh <- (s.ink, ps) :: t.fresh
 
 (* A new shape, of the part ps. *)
-let start (t : t) (ps : (int * int) list) : unit =
+let start (t : t) (ps : Graphics.point list) : unit =
   let s = { ink = t.color; parts = []; text = "" } in
   t.shapes <- s :: t.shapes;
   add t s ps
@@ -19213,7 +19447,7 @@ let brush : int = 3
 <<function [[Paint.sweep]]>>=
 (* [sweep a b]: the brush's square moved from a to b, the hexagon around
  * the square at a and the square at b. *)
-let sweep (a : int * int) (b : int * int) : (int * int) list =
+let sweep (a : Graphics.point) (b : Graphics.point) : Graphics.point list =
   let a, b = if fst a <= fst b then (a, b) else (b, a) in
   let ax, ay = a in
   let bx, by = b in
@@ -19229,7 +19463,8 @@ let sweep (a : int * int) (b : int * int) : (int * int) list =
 
 <<function [[Paint.part]]>>=
 (* The part of a stroke from a to b. *)
-let part (t : t) (a : int * int) (b : int * int) : (int * int) list =
+let part (t : t) (a : Graphics.point) (b : Graphics.point)
+    : Graphics.point list =
   match t.mode with
   | Pencil -> [ a; b ]
   | Brush | Ends | Corners | Frames | Arrows | Label -> sweep a b
@@ -19238,7 +19473,7 @@ let part (t : t) (a : int * int) (b : int * int) : (int * int) list =
 <<function [[Paint.stroke]]>>=
 (* The brush or pencil at p: a stroke begun, or the last one taken on
  * to p. *)
-let stroke (t : t) (p : int * int) : unit =
+let stroke (t : t) (p : Graphics.point) : unit =
   match t.last, t.shapes with
   | Some q, s :: _ -> t.last <- Some p; add t s (part t q p)
   | _ -> t.last <- Some p; start t (part t p p)
@@ -19263,13 +19498,13 @@ let fill (t : t) : unit =
 
 <<function [[Paint.near]]>>=
 (* Whether a click at a is on the corner b, give or take a few pixels. *)
-let near (a : int * int) (b : int * int) : bool =
+let near (a : Graphics.point) (b : Graphics.point) : bool =
   abs (fst a - fst b) <= 5 && abs (snd a - snd b) <= 5
 @
 
 <<function [[Paint.frame]]>>=
 (* The frame of the corners a and b: its four sides. *)
-let frame (t : t) (a : int * int) (b : int * int) : unit =
+let frame (t : t) (a : Graphics.point) (b : Graphics.point) : unit =
   let c = (fst b, snd a) and d = (fst a, snd b) in
   start t [ a; c ];
   let s = List.hd t.shapes in
@@ -19281,7 +19516,7 @@ let frame (t : t) (a : int * int) (b : int * int) : unit =
 <<function [[Paint.arrow]]>>=
 (* The arrow from a to b: its line, and its head, a triangle 16 pixels
  * long, its sides along the line and across it (ux uy, then -uy ux). *)
-let arrow (t : t) (a : int * int) (b : int * int) : unit =
+let arrow (t : t) (a : Graphics.point) (b : Graphics.point) : unit =
   let dx = fst b - fst a and dy = snd b - snd a in
   let d = (dx * dx) + (dy * dy) + 1 in
   let n = max 1 (isqrt d d) in
@@ -19314,7 +19549,7 @@ let write (t : t) (s : shape) (k : char) : unit =
 
 <<function [[Paint.press]]>>=
 (* A click at p in the picture. *)
-let press (t : t) (p : int * int) : unit =
+let press (t : t) (p : Graphics.point) : unit =
   t.writing <- None;
   match t.mode, t.corners with
   | Brush, _ | Pencil, _ -> t.last <- None; stroke t p
@@ -19419,7 +19654,7 @@ let render (t : t) (font : Font.t) (w : int) (h : int) : unit =
           match s.parts with
           | [ [ (x, y) ] ] ->
               Graphics.draw b (Graphics.whole b) (Color s.ink)
-                (Text (font, x, y, s.text))
+                (Text (font, (x, y), s.text))
           | _ -> List.rev s.parts |> List.iter (put b s.ink));
       t.fresh <- []
   | _ ->
@@ -19428,14 +19663,14 @@ let render (t : t) (font : Font.t) (w : int) (h : int) : unit =
 @
 
 <<function [[Paint.figure]]>>=
-let figure (ps : (int * int) list) : Graphics.shape =
+let figure (ps : Graphics.point list) : Graphics.shape =
   match ps with
-  | [ a; b ] -> Graphics.Line (fst a, snd a, fst b, snd b)
+  | [ a; b ] -> Graphics.Line (a, b)
   | ps -> Graphics.Polygon ps
 @
 
 <<function [[Paint.put]]>>=
-let put (b : Graphics.bitmap) (ink : int) (ps : (int * int) list) : unit =
+let put (b : Graphics.bitmap) (ink : int) (ps : Graphics.point list) : unit =
   Graphics.draw b (Graphics.whole b) (Color ink) (figure ps)
 @
 
@@ -19490,11 +19725,11 @@ let draw_bar (t : t) (b : Graphics.bitmap) (font : Font.t)
       Graphics.draw b r (Color c) (Box k);
       if c = t.color then Graphics.draw b r Invert (Frame k));
   Graphics.draw b r (Color Graphics.white)
-    (Text (font, r.left + 8 + (List.length palette * swatch), r.top + 4,
+    (Text (font, (r.left + 8 + (List.length palette * swatch), r.top + 4),
            hint t.mode));
   placed (r.left + 8) tools |> List.iter (fun (x, name, tool) ->
       let y = r.top + row + 4 in
-      Graphics.draw b r (Color Graphics.white) (Text (font, x, y, name));
+      Graphics.draw b r (Color Graphics.white) (Text (font, (x, y), name));
       if chosen t tool then
         Graphics.draw b r Invert
           (Box { left = x - 4; top = y - 2;
@@ -19504,7 +19739,8 @@ let draw_bar (t : t) (b : Graphics.bitmap) (font : Font.t)
 
 <<function [[Paint.shift]]>>=
 (* The corners ps moved by x y, from the picture's to the screen's. *)
-let shift (x : int) (y : int) (ps : (int * int) list) : (int * int) list =
+let shift (x : int) (y : int) (ps : Graphics.point list)
+    : Graphics.point list =
   ps |> List.map (fun p -> (x + fst p, y + snd p))
 @
 
@@ -19733,7 +19969,8 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     "score " ^ string_of_int s.score
     ^ (if s.over then "   game over: r to play again" else "")
   in
-  Graphics.draw b r (Color Graphics.white) (Text (font, left, r.top + 6, says))
+  Graphics.draw b r (Color Graphics.white)
+    (Text (font, (left, r.top + 6), says))
 @
 
 <<function [[Snake.update]]>>=
@@ -19994,7 +20231,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     | _ -> ""
   in
   Graphics.draw b r (Color Graphics.white)
-    (Text (font, x0, r.top + 6,
+    (Text (font, (x0, r.top + 6),
            "score " ^ string_of_int t.score ^ "  balls "
            ^ string_of_int t.lives ^ says))
 @
@@ -20398,7 +20635,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     | _ -> ""
   in
   Graphics.draw b r (Color Graphics.white)
-    (Text (font, x0, r.top + 6,
+    (Text (font, (x0, r.top + 6),
            "coins " ^ string_of_int t.coins ^ "  lives "
            ^ string_of_int t.lives ^ says))
 @
@@ -21377,7 +21614,7 @@ let says =
 in
 <<[[Wolfenstein.draw()]] the health and the bullets>>
 Graphics.draw b r (Color Graphics.white)
-  (Text (font, x0, r.top + 6, says));
+  (Text (font, (x0, r.top + 6), says));
 @
 
 \subsection{Pictures on the walls}
@@ -21827,7 +22064,7 @@ let measure (t : t) (changes : bool) : unit =
 if t.fps > 0 then begin
   let rate = string_of_int t.fps ^ " fps" in
   Graphics.draw b r (Color Graphics.white)
-    (Text (font, x0 + width - Graphics.text_width rate, r.top + 6, rate))
+    (Text (font, (x0 + width - Graphics.text_width rate, r.top + 6), rate))
 end
 @
 
@@ -22165,7 +22402,7 @@ let map (_ : Cap.t) : unit =
  * the ways that leave them. *)
 let draw_map (t : t) (b : Graphics.bitmap) (font : Font.t)
     (r : Graphics.rect) : unit =
-  let corner (room : room) : int * int =
+  let corner (room : room) : Graphics.point =
     let (col, row) = room.at in
     (r.left + 8 + (col * cell_w), r.top + 8 + ((row - 1) * cell_h))
   in
@@ -22180,7 +22417,7 @@ let draw_map (t : t) (b : Graphics.bitmap) (font : Font.t)
         let (x1, y1) = corner rooms.(there) in
         fill Graphics.white
           (Graphics.Line
-             (x + (w / 2), y + (h / 2), x1 + (w / 2), y1 + (h / 2))))
+             ((x + (w / 2), y + (h / 2)), (x1 + (w / 2), y1 + (h / 2)))))
   in
   List.iter lines t.been;
   t.been |> List.iter (fun (i : int) ->
@@ -22195,8 +22432,8 @@ let draw_map (t : t) (b : Graphics.bitmap) (font : Font.t)
                  bottom = y + h + 3 });
       fill room.color (Box box);
       fill Graphics.black
-        (Text (font, x + ((w - Graphics.text_width room.short) / 2),
-               y + ((h - Font.height) / 2), room.short)))
+        (Text (font, (x + ((w - Graphics.text_width room.short) / 2),
+               y + ((h - Font.height) / 2)), room.short)))
 @
 
 <<constants [[Cave]] map>>=
@@ -22499,7 +22736,7 @@ Compare the two. Everything that depends on the system is in these small files, 
 
 \section{Saving a machine}
 
-\uix needs 840 million instructions to start, almost all for compiling its modules. But the result is always the same memory. Why not save it? With a real machine it would be difficult, because the state is also in the devices and in
+\uix needs 970 million instructions to start, almost all for compiling its modules. But the result is always the same memory. Why not save it? With a real machine it would be difficult, because the state is also in the devices and in
 the caches. Here the machine is a program, and its state is a few integers and an array:
 
 <<functions [[Machine]] state and resume>>=
@@ -23150,7 +23387,7 @@ Here is the beginning of the profile of the start of \uix:
     23398380   2.8% List.mem
 \end{vdiagram}
 
-The start is the compilation of 63 modules, and a compiler spends its time looking for names in tables. This is what you see here: strings are hashed and compared. There is no function to optimize that would change everything. Now a game, [[games/Wolfenstein.ml]], while the player turns for two seconds in the labyrinth, before the machine could fill a box (see [<Bytes.fill_rows()>]):
+The start is the compilation of 70 modules, and a compiler spends its time looking for names in tables. This is what you see here: strings are hashed and compared. There is no function to optimize that would change everything. Now a game, [[games/Wolfenstein.ml]], while the player turns for two seconds in the labyrinth, before the machine could fill a box (see [<Bytes.fill_rows()>]):
 \begin{vdiagram}
   micro-machine: 264320194 instructions, by function (3683 names)
     97684415  37.0% Stdlib.fill_bytes_
@@ -23553,7 +23790,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   let x = r.left + 8 and y = r.top + 8 in
   let half_h = rows * cell_h in
   let write (c : int) (x : int) (y : int) (s : string) : unit =
-    fill c (Text (font, x, y, s))
+    fill c (Text (font, (x, y), s))
   in
   fill Graphics.black (Box r);
   write Graphics.white x y
@@ -23685,12 +23922,12 @@ let draw_curve (fill : int -> Graphics.shape -> unit) (font : Font.t)
   for i = 1 to n - 1 do
     fill Graphics.blue
       (Graphics.Line
-         (x + (2 * (i - 1)), high (at (i - 1)), x + (2 * i), high (at i)))
+         ((x + (2 * (i - 1)), high (at (i - 1))), (x + (2 * i), high (at i))))
   done;
   let ink = UI.look.ink in
-  fill ink (Graphics.Text (font, x + width + 8, y, string_of_int !hi));
+  fill ink (Graphics.Text (font, (x + width + 8, y), string_of_int !hi));
   let low = string_of_int !lo in
-  fill ink (Graphics.Text (font, x + width + 8, y + graph_h - 16, low))
+  fill ink (Graphics.Text (font, (x + width + 8, y + graph_h - 16), low))
 @
 
 <<function [[Watch.draw]]>>=
@@ -23702,7 +23939,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   fill UI.look.paper (Graphics.Box r);
   fill UI.look.ink (Graphics.Frame r);
   let line = t.phrase ^ " = " ^ t.shown in
-  fill UI.look.ink (Graphics.Text (font, r.left + 8, r.top + 4, line));
+  fill UI.look.ink (Graphics.Text (font, (r.left + 8, r.top + 4), line));
   if t.count > 1 then draw_curve fill font t (r.left + 8) (r.top + 28)
 @
 

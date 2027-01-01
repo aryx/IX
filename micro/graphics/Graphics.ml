@@ -72,13 +72,17 @@ type bitmap = { width : int; height : int; pixels : bytes }
 type rect = { left : int; top : int; right : int; bottom : int }
 (*e: type [[Graphics.rect]] *)
 
+(*s: type [[Graphics.point]] *)
+type point = int * int  (* its x and its y *)
+(*e: type [[Graphics.point]] *)
+
 (*s: type [[Graphics.shape]] *)
 type shape =
   | Box of rect
   | Frame of rect  (* its four sides, a pixel wide *)
-  | Text of Font.t * int * int * string  (* its top left at x y *)
-  | Polygon of (int * int) list  (* its corners in order, filled *)
-  | Line of int * int * int * int  (* from x0 y0 to x1 y1, a pixel wide *)
+  | Text of Font.t * point * string  (* its top left at x y *)
+  | Polygon of point list  (* its corners in order, filled *)
+  | Line of point * point  (* its two ends, a pixel wide *)
 (*e: type [[Graphics.shape]] *)
 
 (*s: type [[Graphics.paint]] *)
@@ -163,8 +167,7 @@ let rec runs (bits : int) (x : int) (emit : int -> int -> unit) (i : int)
  * the row y, at the row's middle, if it does. An edge has its top row
  * and not its bottom one, so a corner between two edges is counted
  * once, and a level edge never. *)
-let cross (a : int * int) (b : int * int) (y : int) (xs : int list)
-    : int list =
+let cross (a : point) (b : point) (y : int) (xs : int list) : int list =
   let top, bottom = if snd a <= snd b then (a, b) else (b, a) in
   let x0, y0 = top in
   let x1, y1 = bottom in
@@ -186,8 +189,7 @@ let rec pairs (emit : int -> int -> unit) (xs : int list) : unit =
 (* A polygon's rows: at each, its edges crossed, from left to right. The
  * edges go from each corner to the next, and from the last to the
  * first. *)
-let fill (ps : (int * int) list) (emit : int -> int -> int -> unit)
-    : unit =
+let fill (ps : point list) (emit : int -> int -> int -> unit) : unit =
   let edges =
     List.map2 (fun a b -> (a, b)) ps
       (List.rev_append (List.rev (List.tl ps)) [ List.hd ps ])
@@ -244,7 +246,7 @@ let spans (s : shape) (emit : int -> int -> int -> unit) : unit =
         emit y (r.right - 1) r.right
       done;
       if r.bottom - 1 > r.top then emit (r.bottom - 1) r.left r.right
-  | Text (f, x, y, s) ->
+  | Text (f, (x, y), s) ->
       for row = 0 to Font.height - 1 do
         let emit = emit (y + row) in
         for i = 0 to String.length s - 1 do
@@ -253,7 +255,7 @@ let spans (s : shape) (emit : int -> int -> int -> unit) : unit =
       done
   | Polygon [] -> ()
   | Polygon ps -> fill ps emit
-  | Line (x0, y0, x1, y1) ->
+  | Line ((x0, y0), (x1, y1)) ->
       let dx = abs (x1 - x0) and dy = - abs (y1 - y0) in
       step { x1; y1; dx; dy; sx = sign (x1 - x0); sy = sign (y1 - y0) }
         emit x0 y0 (dx + dy)

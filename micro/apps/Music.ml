@@ -179,7 +179,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   Graphics.draw b r (Color night) (Box r);
   let says = if t.playing then "space: stop" else "space: play" in
   Graphics.draw b r (Color Graphics.white)
-    (Text (font, r.left + 8, r.top + 6, says ^ ", r: from the start"));
+    (Text (font, (r.left + 8, r.top + 6), says ^ ", r: from the start"));
   let _, hi = range t in
   let page = width / per_beat in
   let start = ref 0 and first = ref 0 in

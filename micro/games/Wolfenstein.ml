@@ -709,13 +709,13 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
   in
   (*e: [[Wolfenstein.draw()]] the health and the bullets *)
   Graphics.draw b r (Color Graphics.white)
-    (Text (font, x0, r.top + 6, says));
+    (Text (font, (x0, r.top + 6), says));
   (*e: [[Wolfenstein.draw()]] the text above *)
   (*s: [[Wolfenstein.draw()]] the frame rate *)
   if t.fps > 0 then begin
     let rate = string_of_int t.fps ^ " fps" in
     Graphics.draw b r (Color Graphics.white)
-      (Text (font, x0 + width - Graphics.text_width rate, r.top + 6, rate))
+      (Text (font, (x0 + width - Graphics.text_width rate, r.top + 6), rate))
   end
   (*e: [[Wolfenstein.draw()]] the frame rate *)
 (*e: function [[Wolfenstein.draw]] *)

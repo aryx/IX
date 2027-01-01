@@ -142,7 +142,8 @@ let draw (s : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     "score " ^ string_of_int s.score
     ^ (if s.over then "   game over: r to play again" else "")
   in
-  Graphics.draw b r (Color Graphics.white) (Text (font, left, r.top + 6, says))
+  Graphics.draw b r (Color Graphics.white)
+    (Text (font, (left, r.top + 6), says))
 (*e: function [[Snake.draw]] *)
 
 (*s: function [[Snake.update]] *)

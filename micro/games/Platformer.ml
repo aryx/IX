@@ -379,7 +379,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     | _ -> ""
   in
   Graphics.draw b r (Color Graphics.white)
-    (Text (font, x0, r.top + 6,
+    (Text (font, (x0, r.top + 6),
            "coins " ^ string_of_int t.coins ^ "  lives "
            ^ string_of_int t.lives ^ says))
 (*e: function [[Platformer.draw]] *)

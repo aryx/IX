@@ -101,7 +101,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     : unit =
   Graphics.draw b r (Color Graphics.black) (Box r);
   Graphics.draw b r (Color Graphics.white)
-    (Text (font, r.left + 4, r.top + 4,
+    (Text (font, (r.left + 4, r.top + 4),
            "generation " ^ string_of_int t.generation
            ^ "  (click, space, c, r)"));
   for i = 0 to (columns * rows) - 1 do

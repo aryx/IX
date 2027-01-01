@@ -55,7 +55,7 @@ type mode = Brush | Pencil | Ends | Corners | Frames | Arrows | Label
  * polygon. A text is its one point, its top left. *)
 type shape = {
   ink : int;
-  mutable parts : (int * int) list list;
+  mutable parts : Graphics.point list list;
   mutable text : string;  (* "" but for a text *)
 }
 (*e: type [[Paint.shape]] *)
@@ -65,12 +65,12 @@ type t = {
   mutable shapes : shape list;  (* the last first *)
   mutable color : int;
   mutable mode : mode;
-  mutable last : (int * int) option;  (* the stroke's last point *)
-  mutable corners : (int * int) list;  (* clicked, the last first *)
+  mutable last : Graphics.point option;  (* the stroke's last point *)
+  mutable corners : Graphics.point list;  (* clicked, the last first *)
   (* the shapes drawn; of no size when they are to be drawn again *)
   mutable picture : Graphics.bitmap;
   (* the parts not yet in picture, with their ink, the last first *)
-  mutable fresh : (int * (int * int) list) list;
+  mutable fresh : (int * Graphics.point list) list;
   mutable writing : shape option;  (* the text the keys go to *)
 }
 (*e: type [[Paint.t]] *)
@@ -83,7 +83,7 @@ let brush : int = 3
 (*s: function [[Paint.sweep]] *)
 (* [sweep a b]: the brush's square moved from a to b, the hexagon around
  * the square at a and the square at b. *)
-let sweep (a : int * int) (b : int * int) : (int * int) list =
+let sweep (a : Graphics.point) (b : Graphics.point) : Graphics.point list =
   let a, b = if fst a <= fst b then (a, b) else (b, a) in
   let ax, ay = a in
   let bx, by = b in
@@ -99,12 +99,12 @@ let sweep (a : int * int) (b : int * int) : (int * int) list =
 
 (*s: functions [[Paint]] adding a part *)
 (* The part ps added to the shape s, and to what picture lacks. *)
-let add (t : t) (s : shape) (ps : (int * int) list) : unit =
+let add (t : t) (s : shape) (ps : Graphics.point list) : unit =
   s.parts <- ps :: s.parts;
   t.fresh <- (s.ink, ps) :: t.fresh
 
 (* A new shape, of the part ps. *)
-let start (t : t) (ps : (int * int) list) : unit =
+let start (t : t) (ps : Graphics.point list) : unit =
   let s = { ink = t.color; parts = []; text = "" } in
   t.shapes <- s :: t.shapes;
   add t s ps
@@ -112,7 +112,8 @@ let start (t : t) (ps : (int * int) list) : unit =
 
 (*s: function [[Paint.part]] *)
 (* The part of a stroke from a to b. *)
-let part (t : t) (a : int * int) (b : int * int) : (int * int) list =
+let part (t : t) (a : Graphics.point) (b : Graphics.point)
+    : Graphics.point list =
   match t.mode with
   | Pencil -> [ a; b ]
   | Brush | Ends | Corners | Frames | Arrows | Label -> sweep a b
@@ -121,7 +122,7 @@ let part (t : t) (a : int * int) (b : int * int) : (int * int) list =
 (*s: function [[Paint.stroke]] *)
 (* The brush or pencil at p: a stroke begun, or the last one taken on
  * to p. *)
-let stroke (t : t) (p : int * int) : unit =
+let stroke (t : t) (p : Graphics.point) : unit =
   match t.last, t.shapes with
   | Some q, s :: _ -> t.last <- Some p; add t s (part t q p)
   | _ -> t.last <- Some p; start t (part t p p)
@@ -144,13 +145,13 @@ let fill (t : t) : unit =
 
 (*s: function [[Paint.near]] *)
 (* Whether a click at a is on the corner b, give or take a few pixels. *)
-let near (a : int * int) (b : int * int) : bool =
+let near (a : Graphics.point) (b : Graphics.point) : bool =
   abs (fst a - fst b) <= 5 && abs (snd a - snd b) <= 5
 (*e: function [[Paint.near]] *)
 
 (*s: function [[Paint.frame]] *)
 (* The frame of the corners a and b: its four sides. *)
-let frame (t : t) (a : int * int) (b : int * int) : unit =
+let frame (t : t) (a : Graphics.point) (b : Graphics.point) : unit =
   let c = (fst b, snd a) and d = (fst a, snd b) in
   start t [ a; c ];
   let s = List.hd t.shapes in
@@ -168,7 +169,7 @@ let rec isqrt (n : int) (x : int) : int =
 (*s: function [[Paint.arrow]] *)
 (* The arrow from a to b: its line, and its head, a triangle 16 pixels
  * long, its sides along the line and across it (ux uy, then -uy ux). *)
-let arrow (t : t) (a : int * int) (b : int * int) : unit =
+let arrow (t : t) (a : Graphics.point) (b : Graphics.point) : unit =
   let dx = fst b - fst a and dy = snd b - snd a in
   let d = (dx * dx) + (dy * dy) + 1 in
   let n = max 1 (isqrt d d) in
@@ -195,7 +196,7 @@ let write (t : t) (s : shape) (k : char) : unit =
 
 (*s: function [[Paint.press]] *)
 (* A click at p in the picture. *)
-let press (t : t) (p : int * int) : unit =
+let press (t : t) (p : Graphics.point) : unit =
   t.writing <- None;
   match t.mode, t.corners with
   | Brush, _ | Pencil, _ -> t.last <- None; stroke t p
@@ -299,14 +300,14 @@ let palette : int list =
 (*e: constants [[Paint]] interface *)
 
 (*s: function [[Paint.figure]] *)
-let figure (ps : (int * int) list) : Graphics.shape =
+let figure (ps : Graphics.point list) : Graphics.shape =
   match ps with
-  | [ a; b ] -> Graphics.Line (fst a, snd a, fst b, snd b)
+  | [ a; b ] -> Graphics.Line (a, b)
   | ps -> Graphics.Polygon ps
 (*e: function [[Paint.figure]] *)
 
 (*s: function [[Paint.put]] *)
-let put (b : Graphics.bitmap) (ink : int) (ps : (int * int) list) : unit =
+let put (b : Graphics.bitmap) (ink : int) (ps : Graphics.point list) : unit =
   Graphics.draw b (Graphics.whole b) (Color ink) (figure ps)
 (*e: function [[Paint.put]] *)
 
@@ -325,7 +326,7 @@ let render (t : t) (font : Font.t) (w : int) (h : int) : unit =
           match s.parts with
           | [ [ (x, y) ] ] ->
               Graphics.draw b (Graphics.whole b) (Color s.ink)
-                (Text (font, x, y, s.text))
+                (Text (font, (x, y), s.text))
           | _ -> List.rev s.parts |> List.iter (put b s.ink));
       t.fresh <- []
   | _ ->
@@ -335,7 +336,8 @@ let render (t : t) (font : Font.t) (w : int) (h : int) : unit =
 
 (*s: function [[Paint.shift]] *)
 (* The corners ps moved by x y, from the picture's to the screen's. *)
-let shift (x : int) (y : int) (ps : (int * int) list) : (int * int) list =
+let shift (x : int) (y : int) (ps : Graphics.point list)
+    : Graphics.point list =
   ps |> List.map (fun p -> (x + fst p, y + snd p))
 (*e: function [[Paint.shift]] *)
 
@@ -352,11 +354,11 @@ let draw_bar (t : t) (b : Graphics.bitmap) (font : Font.t)
       Graphics.draw b r (Color c) (Box k);
       if c = t.color then Graphics.draw b r Invert (Frame k));
   Graphics.draw b r (Color Graphics.white)
-    (Text (font, r.left + 8 + (List.length palette * swatch), r.top + 4,
+    (Text (font, (r.left + 8 + (List.length palette * swatch), r.top + 4),
            hint t.mode));
   placed (r.left + 8) tools |> List.iter (fun (x, name, tool) ->
       let y = r.top + row + 4 in
-      Graphics.draw b r (Color Graphics.white) (Text (font, x, y, name));
+      Graphics.draw b r (Color Graphics.white) (Text (font, (x, y), name));
       if chosen t tool then
         Graphics.draw b r Invert
           (Box { left = x - 4; top = y - 2;

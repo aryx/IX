@@ -22,7 +22,7 @@ let draw (count : int ref) (b : Graphics.bitmap) (font : Font.t)
     (r : Graphics.rect) : unit =
   let q = button r in
   let write (x : int) (s : string) : unit =
-    Graphics.draw b r (Color UI.look.ink) (Text (font, x, q.top + 6, s))
+    Graphics.draw b r (Color UI.look.ink) (Text (font, (x, q.top + 6), s))
   in
   Graphics.draw b r (Color UI.look.paper) (Box r);
   Graphics.draw b r (Color UI.look.ink) (Frame q);

@@ -229,7 +229,7 @@ let draw (t : t) (b : Graphics.bitmap) (font : Font.t) (r : Graphics.rect)
     | _ -> ""
   in
   Graphics.draw b r (Color Graphics.white)
-    (Text (font, x0, r.top + 6,
+    (Text (font, (x0, r.top + 6),
            "score " ^ string_of_int t.score ^ "  balls "
            ^ string_of_int t.lives ^ says))
 (*e: function [[Breakout.draw]] *)

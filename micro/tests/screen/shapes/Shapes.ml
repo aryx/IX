@@ -28,7 +28,7 @@ let draw (r : Graphics.rect) (c : int) (s : Graphics.shape) : unit =
 let label (i : int) (s : string) : unit =
   let r = cell i in
   let x = (r.left + r.right - Graphics.text_width s) / 2 in
-  draw (Graphics.whole b) Graphics.black (Text (font, x, r.bottom + 8, s))
+  draw (Graphics.whole b) Graphics.black (Text (font, (x, r.bottom + 8), s))
 
 let () =
   let all = Graphics.whole b in
@@ -40,7 +40,7 @@ let () =
   let r = cell 2 in
   let line (y : int) : unit =
     draw all Graphics.dark_red
-      (Graphics.Line (r.left, r.bottom - 1, r.right - 1, y))
+      (Graphics.Line ((r.left, r.bottom - 1), (r.right - 1, y)))
   in
   line r.top;
   line (r.top + 60);

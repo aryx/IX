@@ -12,10 +12,12 @@
 (*****************************************************************************)
 
 (*s: type [[Prims.word]] *)
-(* What a word on the stack is to u-ML: a value (a block's address, or
- * an int n as 2n+1), or what the machine computes with, n itself or
- * 2n; Nothing for an instruction that pushes no word. *)
-type word = Value | N | N2 | Nothing
+(* What a word on the stack is to u-ML. *)
+type word =
+  | Value  (* a value: a block's address, or an int n as 2n+1 *)
+  | N  (* the number n itself *)
+  | N2  (* its double, 2n: the int without its low bit *)
+  | Nothing  (* no word, for an instruction that pushes none *)
 (*e: type [[Prims.word]] *)
 
 (*s: constant [[Prims.prims]] *)

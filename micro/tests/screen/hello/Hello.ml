@@ -19,7 +19,7 @@ let line_rect (y : int) : Graphics.rect =
 let show_line (line : string) (y : int) : unit =
   let r = line_rect y in
   Graphics.draw b r (Color paper) (Box r);
-  Graphics.draw b r (Color ink) (Text (font, 8, y, line));
+  Graphics.draw b r (Color ink) (Text (font, (8, y), line));
   let x = 8 + Graphics.text_width line in
   Graphics.draw b r Invert
     (Box { left = x; top = y; right = x + 2; bottom = y + Font.height });
@@ -31,7 +31,7 @@ let rec loop (line : string) (y : int) : unit =
       print_endline line;
       let r = line_rect y in
       Graphics.draw b r (Color paper) (Box r);
-      Graphics.draw b r (Color ink) (Text (font, 8, y, line));
+      Graphics.draw b r (Color ink) (Text (font, (8, y), line));
       show_line "" (y + Font.height);
       loop "" (y + Font.height)
   | Input.Key c ->
@@ -56,6 +56,6 @@ let () =
   in
   Graphics.draw b all (Color Graphics.pale_blue) (Box title);
   Graphics.draw b all (Color ink) (Frame title);
-  Graphics.draw b all (Color ink) (Text (font, 8, 2, "u-IX: type, click"));
+  Graphics.draw b all (Color ink) (Text (font, (8, 2), "u-IX: type, click"));
   show_line "" 32;
   loop "" 32

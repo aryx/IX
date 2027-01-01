@@ -845,3 +845,33 @@ included: 3% less at most. The instructions fell more: 61.8 billion
 instead of CI's 64.6, and 21.8 to 22.3 on the busiest core instead of
 25.2 (17.2 on 2026-11-24). Why the time did not follow is not known. So
 the link was a part of the slowdown, not the whole of it.
+
+## The compile times, and two checks (2027-01-01)
+
+Compiling cost more for the same sources since e85970f62 (2026-12-12):
+a small function is made where it is called, and so are the small ones
+that it calls, at each call. Parser.o went from 442 KB to 1,177 KB, all
+to be written by tiny-ml and read by the linker. Compile's
+inline_made_size limits a function's nodes with those made in it. The
+limits tried, on one core with the JIT, the machine's time:
+
+| limit | Parser.o | ml.texe | its link | critical path | u-IX's boot image and phrase on t-IX |
+|---|---|---|---|---|---|
+| no inlining | 442 KB | 933 KB | 290 s | 962 s | 1,133 M |
+| 40 | 592 KB | 1,051 KB | 336 s | 1,046 s | 1,081 M |
+| 60 | 854 KB | 1,126 KB | 374 s | 1,113 s | 1,074 M |
+| 80 | 854 KB | 1,130 KB | 375 s | 1,114 s | 1,071 M |
+| none | 1,177 KB | 1,217 KB | 444 s | 1,242 s | 1,073 M |
+
+40 is kept: the critical path 16% shorter, for 0.8% more instructions
+in that session of u-IX. make self on the Altra's four cores takes
+37 min 58 s instead of 39 min 40 s, and 58,956 million instructions
+instead of 61,869. It was 29 min 24 s in November: the rest of the
+slowdown is not explained.
+
+So that such a loss is seen, and only such a one (10% more fails):
+tests/CodeSize_test.sh, in make test, the size of tiny-ml built by
+t-IX's tools, which fails on e85970f62; and TinyKernel_tests/
+self_speed.sh, at the end of make self, the instructions of the whole,
+which had grown by 19%. Neither would have seen the slow link alone,
+5% of the instructions.

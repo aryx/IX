@@ -426,9 +426,19 @@ and pushed (es : Tree.expr list) : int =
       (0, 0) (List.rev es) in
   most
 
+(* the functions that may be made where they are called, by their
+ * label: their parameters, their body, the names it sees where it is defined,
+ * and its size once made (made_size) *)
+let inlines :
+    (Machine.sym, string list * Tree.expr * (string * binding) list * int)
+    Hashtbl.t =
+  Hashtbl.create 64
+
 (* Opti's inline: a function made where it is called. Its nodes, to keep
- * only small ones; a function or a handler in it counts as too many. *)
-let rec size (e : Tree.expr) : int =
+ * only small ones; a function or a handler in it counts as too many.
+ * called f is what a call of f adds. *)
+let rec size (called : string -> int) (e : Tree.expr) : int =
+  let size = size called in
   let sum l = List.fold_left (fun n e -> n + size e) 1 l in
   let cases cs =
     List.fold_left (fun n (_, g, b) ->
@@ -438,6 +448,7 @@ let rec size (e : Tree.expr) : int =
   | Tree.Var _ -> 1
   | Tree.Con (_, l) -> sum l
   | Tree.Tuple l -> sum l
+  | Tree.App (Tree.Var (f, _), l) -> called f + sum l + 1
   | Tree.App (f, l) -> sum (f :: l)
   | Tree.Let (_, bs, b) -> sum (b :: List.map snd bs)
   | Tree.Match (e, cs) -> 1 + size e + cases cs
@@ -453,8 +464,25 @@ let rec size (e : Tree.expr) : int =
   | Tree.Fun _ -> 1000
   | Tree.Try _ -> 1000
 
+(* its nodes with those of the functions that will be made in it *)
+let made_size (env : (string * binding) list) (e : Tree.expr) : int =
+  size (fun f ->
+      match List.assoc_opt f env with
+      | Some (Loc (_, Some (lab, _, _))) -> (
+          match Hashtbl.find_opt inlines lab with
+          | Some (_, _, _, n) -> n
+          | None -> 0)
+      | _ -> 0) e
+
 (* the most nodes: micro-machine's get and set have 31 to 35 *)
 let inline_size = 35
+(* and the most with those made in it: small functions that call small ones
+ * multiply (the parser's expect has accept, which has peek and advance).
+ * opti: tiny-ml built by t-IX, 16% less on the critical path, as there is
+ * less code to compile and link (Parser.o is half as big); u-IX on t-IX
+ * runs up to 0.8% more instructions.
+ * old: no limit *)
+let inline_made_size = 40
 
 (* e ends by raising: an error's path, rarely run, which made where it
  * is called would only make the callers bigger (micro-machine's fail,
@@ -468,12 +496,7 @@ let rec raises (e : Tree.expr) : bool =
   | Tree.Annot (e, _) -> raises e
   | _ -> false
 
-(* the functions that may be made where they are called, by their
- * label: their parameters, their body and the names it sees where it is
- * defined; and the ones being made, so that none is made in itself *)
-let inlines :
-    (Machine.sym, string list * Tree.expr * (string * binding) list) Hashtbl.t =
-  Hashtbl.create 64
+(* the ones being made, so that none is made in itself *)
 let inlining : Machine.sym list ref = ref []
 
 (* e's value pushed *)
@@ -777,7 +800,7 @@ and app env f args tl =
  * (micro-machine's arith m ( + ), at each addition).
  * old: every argument evaluated into a slot *)
 and inline env lab er args tl =
-  let xs, b, benv = Hashtbl.find inlines lab in
+  let xs, b, benv, _ = Hashtbl.find inlines lab in
   let named (a : Tree.expr) =
     match a with Tree.Var (y, _) -> Some (lookup env y) | _ -> None in
   let ps = List.mapi (fun i (x, a) ->
@@ -874,9 +897,12 @@ and closure env name xs b =
   let names = free [] (Tree.Fun (xs, b)) [] in
   let fvs = captured env names in
   let benv = body_env env names fvs in
-  if Opti.on "inline" && fvs = [] && size b <= inline_size && not (raises b)
-  then
-    Hashtbl.replace inlines lab (xs, b, benv);
+  if Opti.on "inline" && fvs = [] && size (fun _ -> 0) b <= inline_size
+     && not (raises b)
+  then begin
+    let n = made_size benv b in
+    if n <= inline_made_size then Hashtbl.replace inlines lab (xs, b, benv, n)
+  end;
   enqueue (fun () -> compile_fun lab xs er benv b);
   let entry = closure_entry lab n er in
   if fvs = [] && Opti.on "static" then

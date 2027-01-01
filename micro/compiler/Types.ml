@@ -465,10 +465,10 @@ let is_word (st : state) (t : ty) : bool =
  * (Toplevel): the record, or one of its fields. *)
 let capability (st : state) (t : ty) : Tree.expr option =
   match head st t with
-  | Tcon ("Cap.t", []) -> Some (Tree.Var "env")
+  | Tcon ("Cap.t", []) -> Some (Tree.Id "env")
   | Tcon (n, []) when List.mem n [ "Cap.disk"; "Cap.read"; "Cap.screen";
                      "Cap.input"; "Cap.net"; "Cap.clock"; "Cap.audio" ] ->
-      Some (Tree.Field (Tree.Var "env", base n))
+      Some (Tree.Field (Tree.Id "env", base n))
   | _ -> None
 (*e: function [[Types.capability]] *)
 
@@ -481,7 +481,7 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
   | Tree.Int _ -> (int_t, e)
   | Tree.Char _ -> (con "char", e)
   | Tree.String _ -> (con "string", e)
-  | Tree.Var x -> var st env x true
+  | Tree.Id x -> var st env x true
   (*e: [[Types.expr()]] cases, constants and names *)
   (*s: [[Types.expr()]] cases, constructors *)
   | Tree.Constr (c, es) ->
@@ -494,7 +494,7 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
       let tf, f =
         match (f, args) with
         (*s: [[Types.expr()]] case of a command *)
-        | Tree.Var x, a :: _ when st.phrase ->
+        | Tree.Id x, a :: _ when st.phrase ->
             (* a capability given already: none added *)
             var st env x (capability st (fst (expr st env a)) = None)
         (*e: [[Types.expr()]] case of a command *)
@@ -511,9 +511,9 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
       in
       let f =
         match (f, args) with
-        | Tree.Var op, [ (_, ta); _ ]
+        | Tree.Id op, [ (_, ta); _ ]
           when List.mem_assoc op int_ops && is_word st ta ->
-            Tree.Var (List.assoc op int_ops)
+            Tree.Id (List.assoc op int_ops)
         | _ -> f
       in
       (tr, Tree.Apply (f, List.map fst args))
@@ -540,9 +540,9 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
       let te, e = expr st env e in
       let r = fresh st in
       (r, Tree.Match (e, cases st env cs te r, ln))
-  | Tree.Try (e, cs, ln) ->
+  | Tree.Try (e, cs) ->
       let t, e = expr st env e in
-      (t, Tree.Try (e, cases st env cs (con "exn") t, ln))
+      (t, Tree.Try (e, cases st env cs (con "exn") t))
   (*e: [[Types.expr()]] cases, match and try *)
   (*s: [[Types.expr()]] cases, conditional and sequence *)
   | Tree.If (c, a, b) ->
@@ -596,7 +596,7 @@ let rec expr (st : state) (env : (string * ty) list) (e : Tree.expr)
 and var (st : state) (env : (string * ty) list) (x : string) (give : bool)
     : ty * Tree.expr =
   match List.assoc_opt x env with
-  | Some t -> (t, Tree.Var x)
+  | Some t -> (t, Tree.Id x)
   | None -> (
       let q, t = resolve st st.values x "value" false in
       let t = instantiate st t in
@@ -608,10 +608,10 @@ and var (st : state) (env : (string * ty) list) (x : string) (give : bool)
        * env.read. *)
       | Tcon ("->", [ a; r ]) when give && st.phrase -> (
           match capability st a with
-          | Some c -> (r, Tree.Apply (Tree.Var q, [ snd (expr st env c) ]))
-          | None -> (t, Tree.Var q))
+          | Some c -> (r, Tree.Apply (Tree.Id q, [ snd (expr st env c) ]))
+          | None -> (t, Tree.Id q))
       (*e: [[Types.var()]] case of a command *)
-      | _ -> (t, Tree.Var q))
+      | _ -> (t, Tree.Id q))
 (*e: function [[Types.var]] *)
 
 (*s: function [[Types.check]] *)
@@ -661,7 +661,7 @@ let rec signed (e : Tree.expr) : bool =
   match e with
   | Tree.Annot _ -> true
   | Tree.Fun (_, Some _, body) -> signed body
-  | Tree.Match (Tree.Var _, [ c ], _) -> signed c.cbody (* a pattern *)
+  | Tree.Match (Tree.Id _, [ c ], _) -> signed c.cbody (* a pattern *)
   | _ -> false
 (*e: function [[Types.signed]] *)
 
@@ -691,7 +691,7 @@ let rec has_var (t : ty) : bool =
  * computes nothing and so makes no ref. *)
 let rec is_value (e : Tree.expr) : bool =
   match e with
-  | Tree.Int _ | Tree.Char _ | Tree.String _ | Tree.Var _ | Tree.Fun _ -> true
+  | Tree.Int _ | Tree.Char _ | Tree.String _ | Tree.Id _ | Tree.Fun _ -> true
   | Tree.Constr (_, es) -> List.for_all is_value es
   | Tree.Tuple es -> List.for_all is_value es
   | Tree.Annot (e, _) -> is_value e

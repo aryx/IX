@@ -79,7 +79,7 @@ let has_values (items : Tree.item list) : bool =
  * the caller's file). *)
 let rec nodes (e : Tree.expr) : int =
   match e with
-  | Tree.Int _ | Tree.Char _ | Tree.String _ | Tree.Var _ -> 1
+  | Tree.Int _ | Tree.Char _ | Tree.String _ | Tree.Id _ -> 1
   | Tree.Constr (_, es) -> sum es
   | Tree.Tuple es -> sum es
   | Tree.Apply (f, es) -> sum (f :: es)
@@ -104,7 +104,7 @@ and sum (l : Tree.expr list) : int = List.fold_left (fun n e -> n + nodes e) 1 l
  * is called would only make the callers bigger (tiny-ml's raises) *)
 let rec raises (e : Tree.expr) : bool =
   match e with
-  | Tree.Apply (Tree.Var f, _) ->
+  | Tree.Apply (Tree.Id f, _) ->
       List.mem f [ "Stdlib.raise"; "Stdlib.failwith"; "Stdlib.invalid_arg" ]
   | Tree.Seq (_, b) -> raises b
   | Tree.Let (_, b) -> raises b

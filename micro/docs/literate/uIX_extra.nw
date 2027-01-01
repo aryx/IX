@@ -712,6 +712,8 @@ module Word = MachineWord
 (* Types, patterns and expressions *)
 (*****************************************************************************)
 
+<<types [[Tree]] names and lines>>
+
 <<type [[Tree.ty]]>>
 
 <<type [[Tree.pat]]>>

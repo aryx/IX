@@ -48,7 +48,7 @@ type state = {
 let peek (st : state) : Lexer.token = st.toks.(st.p).tok
 let peek2 (st : state) : Lexer.token =
   if st.p + 1 < Array.length st.toks then st.toks.(st.p + 1).tok else Lexer.Eof
-let line (st : state) : int = st.toks.(st.p).tline
+let line (st : state) : Tree.loc = st.toks.(st.p).tline
 let advance (st : state) : unit = st.p <- st.p + 1
 (*e: functions [[Parser]] current token *)
 
@@ -297,7 +297,7 @@ let rec lambda (params : (Tree.pat * Tree.ty option) list) (body : Tree.expr)
       let x = fresh_name () in
       let body = lambda rest body ln in
       let case : Tree.case = { cpat = p; cguard = None; cbody = body } in
-      Tree.Fun (x, t, Tree.Match (Tree.Var x, [ case ], ln))
+      Tree.Fun (x, t, Tree.Match (Tree.Id x, [ case ], ln))
 (*e: function [[Parser.lambda]] *)
 
 (*s: constant [[Parser.levels]] *)
@@ -322,7 +322,7 @@ let binary (op : string) (a : Tree.expr) (b : Tree.expr) : Tree.expr =
       match b with
       | Tree.Apply (g, args) -> Tree.Apply (g, args @ [ a ])
       | _ -> Tree.Apply (b, [ a ]))
-  | _ -> Tree.Apply (Tree.Var op, [ a; b ])
+  | _ -> Tree.Apply (Tree.Id op, [ a; b ])
 (*e: function [[Parser.binary]] *)
 
 (*s: functions [[Parser]] name of a value *)
@@ -376,14 +376,14 @@ and exprnoseq (st : state) : Tree.expr =
       advance st;
       let e = expr st in
       expect st "with";
-      Tree.Try (e, cases st, ln)
+      Tree.Try (e, cases st)
   | Lexer.Kw "if" ->
       advance st;
-      let c = expr st in
+      let cond = expr st in
       expect st "then";
       let a = exprnoseq st in
       let b = if accept st "else" then exprnoseq st else unit_expr in
-      Tree.If (c, a, b)
+      Tree.If (cond, a, b)
   | _ -> assign st
 (*e: function [[Parser.exprnoseq]] *)
 
@@ -391,13 +391,13 @@ and exprnoseq (st : state) : Tree.expr =
 and assign (st : state) : Tree.expr =
   let e = tuple st in
   match () with
-  | _ when accept st ":=" -> Tree.Apply (Tree.Var ":=", [ e; exprnoseq st ])
+  | _ when accept st ":=" -> Tree.Apply (Tree.Id ":=", [ e; exprnoseq st ])
   | _ when accept st "<-" -> (
       let v = exprnoseq st in
       match e with
       | Tree.Field (r, f) -> Tree.Setfield (r, f, v)
-      | Tree.Apply (Tree.Var "Array.get", [ a; i ]) ->
-          Tree.Apply (Tree.Var "Array.set", [ a; i; v ])
+      | Tree.Apply (Tree.Id "Array.get", [ a; i ]) ->
+          Tree.Apply (Tree.Id "Array.set", [ a; i; v ])
       | _ -> error st "<- of what is not a field nor an array's element")
   | _ -> e
 (*e: function [[Parser.assign]] *)
@@ -435,7 +435,7 @@ and unary (st : state) : Tree.expr =
   if accept st "-" then
     match unary st with
     | Tree.Int n -> Tree.Int (-n)
-    | e -> Tree.Apply (Tree.Var "~-", [ e ])
+    | e -> Tree.Apply (Tree.Id "~-", [ e ])
   else app st
 (*e: function [[Parser.unary]] *)
 
@@ -467,7 +467,7 @@ and starts_atom (st : state) : bool =
 
 (*s: functions [[Parser]] prefix and dotted *)
 and prefix (st : state) : Tree.expr =
-  if accept st "!" then Tree.Apply (Tree.Var "!", [ prefix st ]) else dotted st
+  if accept st "!" then Tree.Apply (Tree.Id "!", [ prefix st ]) else dotted st
 
 (* An atom, then its .x, .(i) and .[i]. *)
 and dotted (st : state) : Tree.expr =
@@ -476,10 +476,10 @@ and dotted (st : state) : Tree.expr =
     | _ when not (accept st ".") -> e
     | _ when accept st "(" ->
         let i = block st ")" in
-        more (Tree.Apply (Tree.Var "Array.get", [ e; i ]))
+        more (Tree.Apply (Tree.Id "Array.get", [ e; i ]))
     | _ when accept st "[" ->
         let i = block st "]" in
-        more (Tree.Apply (Tree.Var "String.get", [ e; i ]))
+        more (Tree.Apply (Tree.Id "String.get", [ e; i ]))
     | _ -> more (Tree.Field (e, field_name st))
   in
   more (atom st)
@@ -503,7 +503,7 @@ and atom (st : state) : Tree.expr =
   | Lexer.String s -> Tree.String s
   | Lexer.Lid x ->
       use st x;
-      Tree.Var x
+      Tree.Id x
   | Lexer.Kw "true" -> Tree.Constr ("true", [])
   | Lexer.Kw "false" -> Tree.Constr ("false", [])
   | Lexer.Uid c -> Tree.Constr (c, [])
@@ -514,7 +514,7 @@ and atom (st : state) : Tree.expr =
         | Lexer.Kw op, Lexer.Kw ")" when is_operator op ->
             advance st;
             advance st;
-            Tree.Var op
+            Tree.Id op
         | _ ->
             let e = expr st in
             let e = if accept st ":" then Tree.Annot (e, ty st) else e in
@@ -557,7 +557,7 @@ and record (st : state) : Tree.expr =
 (* x = e, or x alone for x = x. *)
 and field (st : state) : string * Tree.expr =
   let f = field_name st in
-  if accept st "=" then (f, exprnoseq st) else (f, Tree.Var f)
+  if accept st "=" then (f, exprnoseq st) else (f, Tree.Id f)
 
 and field_name (st : state) : string =
   let f = lid st in

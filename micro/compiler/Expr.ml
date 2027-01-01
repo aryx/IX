@@ -145,7 +145,7 @@ let find_var (x : string) (env : Emit.env) : Emit.var option =
 let known (st : Emit.state) (env : Emit.env) (e : Tree.expr)
     : Emit.known option =
   match e with
-  | Tree.Var x -> (
+  | Tree.Id x -> (
       match find_var x env with
       | Some (Emit.Vknown (k, _)) -> Some k
       | Some _ -> None
@@ -171,7 +171,7 @@ let rec params (e : Tree.expr) : string list * Tree.expr =
 let full_prim (st : Emit.state) (env : Emit.env) (e : Tree.expr)
     : (string * Tree.expr list) option =
   match e with
-  | Tree.Apply (Tree.Var x, es) when find_var x env = None -> (
+  | Tree.Apply (Tree.Id x, es) when find_var x env = None -> (
       match Emit.global_value st x with
       | Emit.Gprim (p, n) when n = List.length es -> Some (p, es)
       | _ -> None)
@@ -183,10 +183,10 @@ let full_prim (st : Emit.state) (env : Emit.env) (e : Tree.expr)
  * as a value. *)
 let rec eta (x : string) (n : int) (i : int) (args : Tree.expr list)
     : Tree.expr =
-  if i > n then Tree.Apply (Tree.Var x, List.rev args)
+  if i > n then Tree.Apply (Tree.Id x, List.rev args)
   else
     let a = "_e" ^ string_of_int i in
-    Tree.Fun (a, None, eta x n (i + 1) (Tree.Var a :: args))
+    Tree.Fun (a, None, eta x n (i + 1) (Tree.Id a :: args))
 (*e: function [[Expr.eta]] *)
 
 (*s: function [[Expr.alias]] *)
@@ -197,7 +197,7 @@ let rec eta (x : string) (n : int) (i : int) (args : Tree.expr list)
 let alias (env : Emit.env) ((p, a) : string * Tree.expr)
     : (string * Emit.var) list =
   match a with
-  | Tree.Var y -> (
+  | Tree.Id y -> (
       match List.assoc_opt y env.vars with Some v -> [ (p, v) ] | None -> [])
   | _ -> []
 (*e: function [[Expr.alias]] *)
@@ -230,7 +230,7 @@ let rec expr (st : Emit.state) (env : Emit.env) (e : Tree.expr) (tail : bool)
   | Tree.Int n -> Emit.emit_int st Opcode.Const n
   | Tree.Char n -> Emit.emit_int st Opcode.Const n
   | Tree.String s -> Emit.emit_lab st Opcode.Const (Emit.string_block st s)
-  | Tree.Var x -> var st env x
+  | Tree.Id x -> var st env x
   (*e: [[Expr.expr()]] cases, constants and names *)
   (*s: [[Expr.expr()]] cases, constructors and calls *)
   | Tree.Constr (c, es) -> construct st env c es
@@ -264,12 +264,12 @@ let rec expr (st : Emit.state) (env : Emit.env) (e : Tree.expr) (tail : bool)
   | Tree.Match (e, cs, ln) ->
       expr st env e false;
       cases st (Emit.push env) env.depth cs tail (fun () ->
-          let raise_it = Tree.Var "Stdlib.match_failure_" in
+          let raise_it = Tree.Id "Stdlib.match_failure_" in
           let where = [ Tree.String st.file; Tree.Int ln ] in
           expr st (Emit.push env) (Tree.Apply (raise_it, where)) false)
   (*e: [[Expr.expr()]] cases, match *)
   (*s: [[Expr.expr()]] cases, try *)
-  | Tree.Try (e, cs, _) ->
+  | Tree.Try (e, cs) ->
       let handler = Emit.new_label st and fin = Emit.new_label st in
       let d = env.depth in
       Emit.push_trap st handler;
@@ -416,7 +416,7 @@ and apply (st : Emit.state) (env : Emit.env) (f : Tree.expr)
     (args : Tree.expr list) (tail : bool) : unit =
   let n = List.length args in
   match f with
-  | Tree.Var x
+  | Tree.Id x
     when Hashtbl.mem st.inlines x && not (List.mem x st.inlining)
          && List.length (fst (Hashtbl.find st.inlines x)) = n ->
       inline st env x args tail
@@ -495,7 +495,7 @@ and simple (st : Emit.state) (env : Emit.env) (e : Tree.expr) : bool =
   match e with
   | Tree.Int _ | Tree.Char _ -> true
   | Tree.Field (e, _) -> simple st env e
-  | Tree.Var x -> (
+  | Tree.Id x -> (
       match find_var x env with
       | Some _ -> true
       | None -> (

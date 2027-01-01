@@ -28,6 +28,6 @@ done
 cp micro/machine/Opcode.ml micro/compiler/*.ml \
   micro/compiler/hosts/uix/MicroMLUix.ml \
   micro/kernel/image/{Load,Toplevel,Boot}.ml $W/
-check Opcode Lexer Tree Parser Types Emit Prims Expr Compile Sources Load Toplevel
+check Opcode Tree Lexer Parser Types Emit Prims Expr Compile Sources Load Toplevel
 check Boot MicroMLUix
 echo "ok    micro-ml's modules and the loader over micro/lib"

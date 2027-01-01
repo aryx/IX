@@ -3116,11 +3116,11 @@ let rec fill_ (s : string) (i : int) (cs : int list) : string =
 let exit (n : int) : 'a = magic_ (io_ 0 0 n 0)
 @
 
-\subsection{The last resorts}
-%yoann: mysterious title
+\subsection{The functions called by the compiler}
+%ydone: mysterious title
 
 Three functions are never called by the source of any program, but by the code that the compiler
-adds. The first one is for a [[match]] without a case for the value:
+adds. The first one is for a [[match]] without a case for the value (Section~\ref{sec:codegen-matching}):
 
 <<function [[Stdlib.match_failure_]]>>=
 (* What the code of a match calls when no case matches. *)
@@ -3162,8 +3162,8 @@ builtin is used here, only pattern matching.
 
 [<List.length()>] could be defined by [[1 + length rest]]. But then each element would use some space on the stack, until
 the end of the list is reached. With an {accumulator}, the recursive call is the last thing that the function does,
-and the compiler makes a jump of it:
-%yoann: add \ref to the relevant section of the compiler then
+and the compiler makes a jump of it (Section~\ref{sec:tail-calls}):
+%ydone: add \ref to the relevant section of the compiler then
 
 <<functions [[List]] length>>=
 let rec length_from_ (l : 'a list) (n : int) : int =
@@ -3280,8 +3280,9 @@ let rec for_all (p : 'a -> bool) (l : 'a list) : bool =
 A list of pairs is a small table, called an {association list}. It is slow when it is big, but the tables of
 \uix are often small, and it has a nice property. Adding a pair in front hides the
 older ones with the same key without modifying them. The compiler uses this for the
-scopes of the variables.
-%yoann: can maybe forward ref to hashtbl for optimized assocations data structure
+scopes of the variables. For a big table there are the hash tables of Section~\ref{sec:hashtbl}, which find a key without
+looking at all the others.
+%ydone: can maybe forward ref to hashtbl for optimized assocations data structure
 
 <<functions [[List]] membership and association>>=
 let rec mem (x : 'a) (l : 'a list) : bool =
@@ -3351,7 +3352,9 @@ let rec split_ (l : 'a list) (n : int) (front : 'a list) : 'a list * 'a list =
 @
 
 \section{Characters, strings, and bytes}
-%yoann: a bit confusing that section say 3 things, but have only 2 subsections
+%ydone: a bit confusing that section say 3 things, but have only 2 subsections
+
+\subsection{Characters}
 
 A character is an integer from 0 to 255. The conversion does nothing in one direction, and checks the value
 in the other:
@@ -3511,7 +3514,16 @@ let sub_string (b : bytes) (i : int) (n : int) : string =
 
 \section{Arrays}
 
-An array is a block whose fields are the elements. The number of elements is in the header:
+An array is a block whose fields are the elements. The number of elements is in the header.
+As for a string, [<alloc_()>] wants the size of the block in bytes and the header. For an array of $n$ elements, here 3:
+\begin{vdiagram}
+                          <-- size: n -->  0 0  <-- tag -->
+     a - 4   | header |   [      3       ][0 0][    0     ]  = n lsl 10
+     a       | a.(0)  |         20 bits     2       8 bits
+     a + 4   | a.(1)  |
+     a + 8   | a.(2)  |   n + 1 words, so 4 * (n + 1) bytes
+\end{vdiagram}
+The tag is 0, so there is nothing to add to [[n lsl 10]]:
 
 <<functions [[Array]] make and length>>=
 (* An array is a block of tag 0, its elements its fields. *)
@@ -3525,12 +3537,14 @@ let make_ (n : int) (x : 'a) : 'a array =
 
 let length (a : 'a array) : int = size_ a
 @
-%yoann: this (4 * (n + 1)) (n lsl 10)  is cryptic; maybe ASCII diagram can help
+%ydone: this (4 * (n + 1)) (n lsl 10)  is cryptic; maybe ASCII diagram can help
 
-Between [<alloc_()>] and the end of the loop, the fields contain old words. If the collector ran at this moment, it
-could take them for addresses. But it runs only when something is
-allocated, and the loop allocates nothing.
-%yoann: unclear paragraph
+There is a danger here. [<alloc_()>] gives a block, but its fields still contain what was in
+this place of the memory before. The garbage collector reads the fields of every block, so if it ran now, it would
+take these old words for values, and follow addresses that lead nowhere. It is not possible: the collector runs only when a program
+allocates something, and the loop that fills the array allocates nothing. When the loop ends, each field
+contains [[x]], and the block is safe.
+%ydone: unclear paragraph
 
 As for the strings, the access to an element, [[a.(i)]], is a function that checks the index:
 
@@ -3628,6 +3642,7 @@ let contents (b : t) : string = Bytes.sub_string b.buf 0 b.len
 @
 
 \section{Hash tables}
+\label{sec:hashtbl}
 
 The last module is for the tables that are too big for a list, such as the names known
 by the compiler. A \co{hash table} is an array of association lists, called
@@ -3802,7 +3817,15 @@ abbreviations of others, called {syntactic sugar}:
 With each of these transformations, the two next steps have one case less to consider.
 
 \section{Types}
-%yoann: should the title be Type of types? hmm but then it's nice to have just Patterns/Expressions/... in following sections so maybe symetry is important
+%ydone: should the title be Type of types? hmm but then it's nice to have just Patterns/Expressions/... in following sections so maybe symetry is important
+
+The next four sections follow what one writes in a program: types, patterns, expressions, and
+definitions. Each one is represented by a type of u-ML, so this section presents the type of the types. Two abbreviations make these definitions easier to read:
+
+<<types [[Tree]] names and lines>>=
+type id = string  (* a name, with its path if it has one: x, List.map *)
+type loc = int  (* a line of the source *)
+@
 
 A type, as written in the source, is one of four things: a variable [['a]], a name with its
 parameters, a function, or a tuple. For example:
@@ -3813,16 +3836,16 @@ parameters, a function, or a tuple. For example:
 
 <<type [[Tree.ty]]>>=
 type ty =
-  | Tyvar of string
-  | Tycon of string * ty list  (* int, 'a list, Shape.t *)
+  | Tyvar of id
+  | Tycon of id * ty list  (* int, 'a list, Shape.t *)
   | Tyarrow of ty * ty
   | Tytuple of ty list
 @
 
-In this type and in the next ones, a name is a string, exactly as it is written in the source. [[t]] and
+An [<id>] is exactly the name as it is written in the source. [[t]] and
 [[Shape.t]] can be the same type, but the parser cannot know it. Finding what the
-names mean is the work of the type checker.
-%yoann: ref to section
+names mean is the work of the type checker (Section~\ref{sec:typing-names}).
+%ydone: ref to section
 
 \section{Patterns}
 
@@ -3831,11 +3854,11 @@ The patterns are the left sides of the cases of a [[match]]:
 <<type [[Tree.pat]]>>=
 type pat =
   | Pany
-  | Pvar of string
+  | Pvar of id
   | Pint of int
   | Pchar of int
   | Pstring of string
-  | Pconstr of string * pat list  (* true, [], ::, Some, C (a, b) *)
+  | Pconstr of id * pat list  (* true, [], ::, Some, C (a, b) *)
   | Ptuple of pat list
   | Por of pat * pat
   | Ptyped of pat * ty
@@ -3853,34 +3876,34 @@ type expr =
   | Int of int
   | Char of int
   | String of string
-  | Var of string
-  | Constr of string * expr list
+  | Id of id  (* x, List.map, or an operator, + *)
+  | Constr of id * expr list
   | Apply of expr * expr list
-  | Fun of string * ty option * expr
-  | Let of (string * expr) list * expr
-  | Letrec of string * expr * expr  (* f, a Fun, in *)
-  | Match of expr * case list * int
-  | Try of expr * case list * int
+  | Fun of id * ty option * expr
+  | Let of (id * expr) list * expr
+  | Letrec of id * expr * expr  (* f, a Fun, in *)
+  | Match of expr * case list * loc  (* its line, for Match_failure *)
+  | Try of expr * case list
   | If of expr * expr * expr
   | Seq of expr * expr
   | Tuple of expr list
-  | Record of (string * expr) list
-  | With of expr * (string * expr) list
-  | Field of expr * string
-  | Setfield of expr * string * expr
+  | Record of (id * expr) list
+  | With of expr * (id * expr) list
+  | Field of expr * id
+  | Setfield of expr * id * expr
   | While of expr * expr
-  | For of string * expr * expr * expr  (* i, from, to, body *)
+  | For of id * expr * expr * expr  (* i, from, to, body *)
   | Annot of expr * ty
 @
-%yoann: should we have an id type alias for string, and have Var of id or Id of id? and should we use a loc type alias for int for those Match and Try int that are unclear? actually are those int for line number of offset number? worth clarifying again
+%ydone: should we have an id type alias for string, and have Var of id or Id of id? and should we use a loc type alias for int for those Match and Try int that are unclear? actually are those int for line number of offset number? worth clarifying again
 
 A function has one parameter, but a call has a list of arguments. This is a compromise. For the types,
 a function of two parameters is a function that returns a function. But for the code, it is much better to
 pass the two arguments at once, so the tree keeps them together.
 
-The integer at the end of [<Match>] and [<Try>] is a line of the source. The tree does not contain other positions
-inside an expression, so an error in the types is reported at the line of the whole definition. This one is needed
-at run time, for the exception [[Match_failure]].
+The [<loc>] at the end of [<Match>] is the number of a line, not a position in the characters of the file. It is needed
+at run time, for the exception [[Match_failure]]. The tree does not contain other positions
+inside an expression, so an error in the types is reported at the line of the whole definition.
 
 A case has a pattern, maybe a condition after [[when]], and a body:
 
@@ -3895,23 +3918,23 @@ u-ML, neither submodules nor [[open]]:
 
 <<type [[Tree.item]]>>=
 type item =
-  | Ilet of bool * (string * expr) list * int
+  | Ilet of bool * (id * expr) list * loc
   | Itype of tydef list
-  | Iexn of string * ty list
-  | Iext of string * ty * string
+  | Iexn of id * ty list
+  | Iext of id * ty * string  (* its name, its type, the primitive *)
 @
-%yoann: again could be id  instead of string below? and loc instead of int?
+%ydone: again could be id  instead of string below? and loc instead of int?
 
 The boolean of [<Ilet>] says if there is a [[rec]]. The list has several elements for definitions separated
-by [[and]], and the integer is the line.
+by [[and]], and the [<loc>] is the line of the definition, for the errors.
 
 <<types [[Tree]] definition of a type>>=
 type tydef_kind =
   | Alias of ty
-  | Variant of (string * ty list) list  (* C of a * b: two arguments *)
-  | Recordty of (string * bool * ty) list  (* a field, mutable, its type *)
+  | Variant of (id * ty list) list  (* C of a * b: two arguments *)
+  | Recordty of (id * bool * ty) list  (* a field, mutable, its type *)
 
-type tydef = { tname : string; tparams : string list; tkind : tydef_kind }
+type tydef = { tname : id; tparams : id list; tkind : tydef_kind }
 @
 
 \section{An example}
@@ -3930,16 +3953,16 @@ follow it in each step of the compiler:
                                 |
       Annot (                   o,  int)
                                 |
-      Match (Var "l", [         o              ;             o ], 2)
+      Match (Id "l", [          o              ;             o ], 2)
                                 |                            |
              { cpat = Pconstr ("[]", []);    { cpat = Pconstr ("::", [Pany;
                cguard = None;                                 Pvar "rest"]);
-               cbody = Var "n" }               cguard = None;
+               cbody = Id "n" }                cguard = None;
                                                cbody = o }
                                                        |
-                                 Apply (Var "length_from_",
-                                    [ Var "rest";
-                                      Apply (Var "+", [ Var "n"; Int 1 ]) ])
+                                 Apply (Id "length_from_",
+                                    [ Id "rest";
+                                      Apply (Id "+", [ Id "n"; Int 1 ]) ])
 \end{vdiagram}
 
 %******************************************************************************
@@ -3978,8 +4001,8 @@ Note that a keyword and a symbol are the same kind of token, [[Kw]]. For the par
 [[->]] play the same role. And as in the tree, a string is used instead of a type with 60
 constructors. This makes the parser pleasant to read, but \ocaml cannot find an error in the spelling of a keyword.
 
-%yoann: maybe say L stands for Lower and U for Upper ?
-The distinction between a name that starts with a small letter ([[Lid]]) and a capital letter ([[Uid]])
+%ydone: maybe say L stands for Lower and U for Upper ?
+The distinction between a name that starts with a small letter ([[Lid]], a lowercase identifier) and a capital letter ([[Uid]], an uppercase one)
 is a part of the grammar of \ocaml. With it, the parser knows that [[Some x]] applies a constructor and [[some x]] a
 function.
 
@@ -3987,15 +4010,16 @@ Each token is stored with its line, for the error messages. All the errors of th
 use the same exception:
 
 <<type [[Lexer.t]]>>=
-(* A token, its line, and where it ends in the text, for the editor
- * (Parser.notes). *)
-type t = { tok : token; tline : int; tend : int }
+(* A token, its line, and the offset in the text where it ends, for the
+ * editor (Parser.notes). *)
+type t = { tok : token; tline : Tree.loc; tend : int }
 @
-%yoann: another use for loc type instead of int for tend? then less confusing with tline
+%ydone: another use for loc type instead of int for tend? then less confusing with tline
+% (tend is an offset and not a line, so it is tline that is now a loc)
 
 <<exception [[Lexer.Error]]>>=
 (* An error: the file, its line, what is wrong. *)
-exception Error of string * int * string
+exception Error of string * Tree.loc * string
 @
 
 Here are the keywords and the symbols:
@@ -4010,7 +4034,11 @@ let keywords : string list =
 let keywords_ : (string, unit) Hashtbl.t = Hashtbl.create 64
 let () = keywords |> List.iter (fun k -> Hashtbl.replace keywords_ k ())
 @
-%yoann: there is no Hashtbl.of_list or something?
+%ydone: there is no Hashtbl.of_list or something?
+
+The table [[keywords_]] is a set: each keyword is a key, and its value, [[()]], says nothing. The list is put in it
+one element at a time, because \ocaml has no function [[Hashtbl.of_list]], and the library of u-ML has only functions of \ocaml.
+Otherwise \ocaml could not compile the compiler, which is how the first one is made.
 
 <<constants [[Lexer]] symbols>>=
 (* The symbols of two characters, tried before those of one. *)
@@ -4034,7 +4062,7 @@ type state = {
   file : string;
   text : string;
   mutable pos : int;
-  mutable line : int;
+  mutable line : Tree.loc;
 }
 @
 
@@ -4127,8 +4155,10 @@ let tokens (file : string) (text : string) : t array =
   Array.of_list (all { file; text; pos = 0; line = 1 } [])
 @
 
-With an array the parser can look one token ahead, or go back, just by changing an index.
-%yoann: can say similar to what we had in lexer, with peek, pos etc.
+With an array the parser can look one token ahead, or go back, just by changing an index. It will
+read this array as the lexer reads the text, with a position and a function [[peek]], but each step is a token and not a
+character.
+%ydone: can say similar to what we had in lexer, with peek, pos etc.
 
 \section{Names and symbols}
 
@@ -4299,9 +4329,9 @@ The {parser} reads the tokens and builds the tree. Its difficulty is the structu
 in [[a + b * c]], nothing in the list of tokens says that [[b]] goes with [[c]] and not with [[a]]. This
 comes from the {grammar} of the language.
 
-%yoann: cite yacc and also principia softwarica book on generators
-There are two families of parsers. The generators, such as Yacc, take a grammar
-and produce tables. The parsers written by hand use \co{recursive descent}: each rule of the grammar
+%ydone: cite yacc and also principia softwarica book on generators
+There are two families of parsers. The generators, such as Yacc~\cite{yacc}, take a grammar
+and produce tables. The \book{CompilerGenerator} explains how. The parsers written by hand use \co{recursive descent}: each rule of the grammar
 is a function, and when a rule mentions another one, the function calls the other. I prefer the second
 family for a small system. There is no other tool, the program can be read
 as any other, and the error messages are better.
@@ -4314,24 +4344,23 @@ Here is an example. The grammar says that the conditional is
 where [[ [ ] ]] means that a part is optional. The code, which you will see later in this chapter, says exactly the same
 thing:
 \begin{vdiagram}
-  let c = expr st in
+  let cond = expr st in
   expect st "then";
   let a = exprnoseq st in
   let b = if accept st "else" then exprnoseq st else unit_expr in
-  Tree.If (c, a, b)
+  Tree.If (cond, a, b)
 \end{vdiagram}
-%yoann: use cond instead of c above?
+%ydone: use cond instead of c above?
 
 Each section starts with its part of the grammar. In this notation, \verb|{ x }| means any number of
 [[x]], and [[|]] separates the choices.
 
-The \book{CompilerGenerator} explains how Yacc makes its tables, and the
-\book{Compiler} contains a complete grammar for it, the one of C.
+The \book{Compiler} contains a complete grammar written for Yacc, the one of C.
 
 \section{The basic operations}
 \label{sec:parser-state}
 
-The state of the parser is the array of tokens and an index in it:
+The state of the parser looks like the one of the lexer. The text is replaced by the array of tokens, and the position [[pos]] by [[p]], an index in this array:
 
 <<type [[Parser.state]]>>=
 type state = {
@@ -4341,13 +4370,13 @@ type state = {
   <<[[Parser.state]] fields for the editor>>
 }
 @
-%yoann: again can say very similar to lexer state, but token granularity, not byte
+%ydone: again can say very similar to lexer state, but token granularity, not byte
 
 <<functions [[Parser]] current token>>=
 let peek (st : state) : Lexer.token = st.toks.(st.p).tok
 let peek2 (st : state) : Lexer.token =
   if st.p + 1 < Array.length st.toks then st.toks.(st.p + 1).tok else Lexer.Eof
-let line (st : state) : int = st.toks.(st.p).tline
+let line (st : state) : Tree.loc = st.toks.(st.p).tline
 let advance (st : state) : unit = st.p <- st.p + 1
 @
 
@@ -4651,14 +4680,14 @@ and exprnoseq (st : state) : Tree.expr =
       advance st;
       let e = expr st in
       expect st "with";
-      Tree.Try (e, cases st, ln)
+      Tree.Try (e, cases st)
   | Lexer.Kw "if" ->
       advance st;
-      let c = expr st in
+      let cond = expr st in
       expect st "then";
       let a = exprnoseq st in
       let b = if accept st "else" then exprnoseq st else unit_expr in
-      Tree.If (c, a, b)
+      Tree.If (cond, a, b)
   | _ -> assign st
 @
 
@@ -4725,7 +4754,7 @@ let rec lambda (params : (Tree.pat * Tree.ty option) list) (body : Tree.expr)
       let x = fresh_name () in
       let body = lambda rest body ln in
       let case : Tree.case = { cpat = p; cguard = None; cbody = body } in
-      Tree.Fun (x, t, Tree.Match (Tree.Var x, [ case ], ln))
+      Tree.Fun (x, t, Tree.Match (Tree.Id x, [ case ], ln))
 @
 
 <<functions [[Parser]] fresh names>>=
@@ -4824,13 +4853,13 @@ it is then followed by [[<-]], it looks at the tree already built to see what mu
 and assign (st : state) : Tree.expr =
   let e = tuple st in
   match () with
-  | _ when accept st ":=" -> Tree.Apply (Tree.Var ":=", [ e; exprnoseq st ])
+  | _ when accept st ":=" -> Tree.Apply (Tree.Id ":=", [ e; exprnoseq st ])
   | _ when accept st "<-" -> (
       let v = exprnoseq st in
       match e with
       | Tree.Field (r, f) -> Tree.Setfield (r, f, v)
-      | Tree.Apply (Tree.Var "Array.get", [ a; i ]) ->
-          Tree.Apply (Tree.Var "Array.set", [ a; i; v ])
+      | Tree.Apply (Tree.Id "Array.get", [ a; i ]) ->
+          Tree.Apply (Tree.Id "Array.set", [ a; i; v ])
       | _ -> error st "<- of what is not a field nor an array's element")
   | _ -> e
 @
@@ -4907,7 +4936,7 @@ let binary (op : string) (a : Tree.expr) (b : Tree.expr) : Tree.expr =
       match b with
       | Tree.Apply (g, args) -> Tree.Apply (g, args @ [ a ])
       | _ -> Tree.Apply (b, [ a ]))
-  | _ -> Tree.Apply (Tree.Var op, [ a; b ])
+  | _ -> Tree.Apply (Tree.Id op, [ a; b ])
 @
 
 An operator is just the call of a function with this name. But [[&&]] and [[||]] cannot be functions, because
@@ -4923,10 +4952,13 @@ and unary (st : state) : Tree.expr =
   if accept st "-" then
     match unary st with
     | Tree.Int n -> Tree.Int (-n)
-    | e -> Tree.Apply (Tree.Var "~-", [ e ])
+    | e -> Tree.Apply (Tree.Id "~-", [ e ])
   else app st
 @
-%yoann: what is this weird ~- operator? again also Var is not a great name, maybe Id better?
+The function \verb|~-| is the unary minus of \ocaml. It needs a name of its own because [[-]] is already the
+subtraction, which has two arguments. Nobody writes it, except to give it to another function: \verb|List.map (~-) l| gives the opposites of a list of
+integers. In Chapter~\ref{chap:library} it was declared with the primitive [[neg]].
+%ydone: what is this weird ~- operator? again also Var is not a great name, maybe Id better?
 
 A call in \ocaml has no symbol at all, just expressions next to each other. The call ends when the next
 token cannot start an argument:
@@ -4966,7 +4998,7 @@ is a loop, which wraps the tree already built at each turn:
 
 <<functions [[Parser]] prefix and dotted>>=
 and prefix (st : state) : Tree.expr =
-  if accept st "!" then Tree.Apply (Tree.Var "!", [ prefix st ]) else dotted st
+  if accept st "!" then Tree.Apply (Tree.Id "!", [ prefix st ]) else dotted st
 
 (* An atom, then its .x, .(i) and .[i]. *)
 and dotted (st : state) : Tree.expr =
@@ -4975,10 +5007,10 @@ and dotted (st : state) : Tree.expr =
     | _ when not (accept st ".") -> e
     | _ when accept st "(" ->
         let i = block st ")" in
-        more (Tree.Apply (Tree.Var "Array.get", [ e; i ]))
+        more (Tree.Apply (Tree.Id "Array.get", [ e; i ]))
     | _ when accept st "[" ->
         let i = block st "]" in
-        more (Tree.Apply (Tree.Var "String.get", [ e; i ]))
+        more (Tree.Apply (Tree.Id "String.get", [ e; i ]))
     | _ -> more (Tree.Field (e, field_name st))
   in
   more (atom st)
@@ -4993,9 +5025,11 @@ and block (st : state) (close : string) : Tree.expr =
 @
 
 \subsection{Atoms}
-%yoann: maybe atoms term confusing? Like in some language like lisp or ruby it means something else
+%ydone: maybe atoms term confusing? Like in some language like lisp or ruby it means something else
 
-At the bottom of the grammar there are the constants, the names, and everything that has a symbol at both ends:
+At the bottom of the grammar there are the {atoms}: the constants, the names, and everything that has a symbol at both ends, such as
+[[(a + b)]]. They are called so because no operator can cut them in two: in [[(a + b) * c]], the multiplication takes the whole parenthesis.
+This is the usual word for the grammars. It is not the atom of Lisp or Ruby, which is a kind of value, a symbol:
 
 <<function [[Parser.atom]]>>=
 and atom (st : state) : Tree.expr =
@@ -5007,7 +5041,7 @@ and atom (st : state) : Tree.expr =
   | Lexer.String s -> Tree.String s
   | Lexer.Lid x ->
       use st x;
-      Tree.Var x
+      Tree.Id x
   | Lexer.Kw "true" -> Tree.Constr ("true", [])
   | Lexer.Kw "false" -> Tree.Constr ("false", [])
   | Lexer.Uid c -> Tree.Constr (c, [])
@@ -5018,7 +5052,7 @@ and atom (st : state) : Tree.expr =
         | Lexer.Kw op, Lexer.Kw ")" when is_operator op ->
             advance st;
             advance st;
-            Tree.Var op
+            Tree.Id op
         | _ ->
             let e = expr st in
             let e = if accept st ":" then Tree.Annot (e, ty st) else e in
@@ -5067,7 +5101,7 @@ and record (st : state) : Tree.expr =
 (* x = e, or x alone for x = x. *)
 and field (st : state) : string * Tree.expr =
   let f = field_name st in
-  if accept st "=" then (f, exprnoseq st) else (f, Tree.Var f)
+  if accept st "=" then (f, exprnoseq st) else (f, Tree.Id f)
 
 and field_name (st : state) : string =
   let f = lid st in
@@ -5257,8 +5291,8 @@ be used with only one type. In 10~000 LOC, this was never a problem.
 The input and the output of the checker are both trees. Here is what changes in the function [[length_from_]] of
 Chapter~\ref{chap:ast}:
 \begin{vdiagram}
-   Var "length_from_"            becomes    Var "List.length_from_"
-   Var "+"                       becomes    Var "Stdlib.+"
+   Id "length_from_"             becomes    Id "List.length_from_"
+   Id "+"                        becomes    Id "Stdlib.+"
    Annot (e, int)                becomes    e
 \end{vdiagram}
 
@@ -5484,6 +5518,7 @@ let rec occurs (v : tvar) (t : ty) : bool =
 @
 
 \section{Names}
+\label{sec:typing-names}
 
 Before checking an expression, one must find what its names mean. A module can say [[length]] for its own function, and
 the others say [<List.length()>]. In the tables, all the names are {qualified} by their module, and [<Types.resolve()>] goes from the
@@ -5657,7 +5692,7 @@ The constants are the easy case:
 | Tree.Int _ -> (int_t, e)
 | Tree.Char _ -> (con "char", e)
 | Tree.String _ -> (con "string", e)
-| Tree.Var x -> var st env x true
+| Tree.Id x -> var st env x true
 @
 
 A name is a local variable or, if it is not in the environment, a global one, whose type is instantiated:
@@ -5667,13 +5702,13 @@ A name is a local variable or, if it is not in the environment, a global one, wh
 and var (st : state) (env : (string * ty) list) (x : string) (give : bool)
     : ty * Tree.expr =
   match List.assoc_opt x env with
-  | Some t -> (t, Tree.Var x)
+  | Some t -> (t, Tree.Id x)
   | None -> (
       let q, t = resolve st st.values x "value" false in
       let t = instantiate st t in
       match head st t with
       <<[[Types.var()]] case of a command>>
-      | _ -> (t, Tree.Var q))
+      | _ -> (t, Tree.Id q))
 @
 
 The second [[match]] and the parameter [[give]] are not useful yet. They are for the commands of the user, which receive their capabilities here, as Section~\ref{sec:phrases} will explain.
@@ -5724,9 +5759,9 @@ an [[r]] such that [[tf]] is [[ta -> r]]:
     in
     let f =
       match (f, args) with
-      | Tree.Var op, [ (_, ta); _ ]
+      | Tree.Id op, [ (_, ta); _ ]
         when List.mem_assoc op int_ops && is_word st ta ->
-          Tree.Var (List.assoc op int_ops)
+          Tree.Id (List.assoc op int_ops)
       | _ -> f
     in
     (tr, Tree.Apply (f, List.map fst args))
@@ -5880,9 +5915,9 @@ The other cases follow the same principle: the condition is a boolean, the two b
     let te, e = expr st env e in
     let r = fresh st in
     (r, Tree.Match (e, cases st env cs te r, ln))
-| Tree.Try (e, cs, ln) ->
+| Tree.Try (e, cs) ->
     let t, e = expr st env e in
-    (t, Tree.Try (e, cases st env cs (con "exn") t, ln))
+    (t, Tree.Try (e, cases st env cs (con "exn") t))
 @
 
 In a [[match]], all the patterns have the type of the value, and all the bodies the type [[r]] of the result. For
@@ -6021,7 +6056,7 @@ let rec signed (e : Tree.expr) : bool =
   match e with
   | Tree.Annot _ -> true
   | Tree.Fun (_, Some _, body) -> signed body
-  | Tree.Match (Tree.Var _, [ c ], _) -> signed c.cbody (* a pattern *)
+  | Tree.Match (Tree.Id _, [ c ], _) -> signed c.cbody (* a pattern *)
   | _ -> false
 @
 
@@ -6075,7 +6110,7 @@ let check_value (st : state) (x : string) (e : Tree.expr) (t : ty) : unit =
  * computes nothing and so makes no ref. *)
 let rec is_value (e : Tree.expr) : bool =
   match e with
-  | Tree.Int _ | Tree.Char _ | Tree.String _ | Tree.Var _ | Tree.Fun _ -> true
+  | Tree.Int _ | Tree.Char _ | Tree.String _ | Tree.Id _ | Tree.Fun _ -> true
   | Tree.Constr (_, es) -> List.for_all is_value es
   | Tree.Tuple es -> List.for_all is_value es
   | Tree.Annot (e, _) -> is_value e
@@ -6227,10 +6262,10 @@ phrase:
  * (Toplevel): the record, or one of its fields. *)
 let capability (st : state) (t : ty) : Tree.expr option =
   match head st t with
-  | Tcon ("Cap.t", []) -> Some (Tree.Var "env")
+  | Tcon ("Cap.t", []) -> Some (Tree.Id "env")
   | Tcon (n, []) when List.mem n [ "Cap.disk"; "Cap.read"; "Cap.screen";
                      "Cap.input"; "Cap.net"; "Cap.clock"; "Cap.audio" ] ->
-      Some (Tree.Field (Tree.Var "env", base n))
+      Some (Tree.Field (Tree.Id "env", base n))
   | _ -> None
 @
 
@@ -6241,14 +6276,14 @@ let capability (st : state) (t : ty) : Tree.expr option =
  * env.read. *)
 | Tcon ("->", [ a; r ]) when give && st.phrase -> (
     match capability st a with
-    | Some c -> (r, Tree.Apply (Tree.Var q, [ snd (expr st env c) ]))
-    | None -> (t, Tree.Var q))
+    | Some c -> (r, Tree.Apply (Tree.Id q, [ snd (expr st env c) ]))
+    | None -> (t, Tree.Id q))
 @
 
 The last line of the figure needs a test. If the user gives a capability, another one must not be added. This can only be seen where the function is applied:
 
 <<[[Types.expr()]] case of a command>>=
-| Tree.Var x, a :: _ when st.phrase ->
+| Tree.Id x, a :: _ when st.phrase ->
     (* a capability given already: none added *)
     var st env x (capability st (fst (expr st env a)) = None)
 @
@@ -6783,10 +6818,10 @@ created, [[fun _e1 _e2 -> _e1 + _e2]], and compiled:
  * as a value. *)
 let rec eta (x : string) (n : int) (i : int) (args : Tree.expr list)
     : Tree.expr =
-  if i > n then Tree.Apply (Tree.Var x, List.rev args)
+  if i > n then Tree.Apply (Tree.Id x, List.rev args)
   else
     let a = "_e" ^ string_of_int i in
-    Tree.Fun (a, None, eta x n (i + 1) (Tree.Var a :: args))
+    Tree.Fun (a, None, eta x n (i + 1) (Tree.Id a :: args))
 @
 
 \section{Expressions}
@@ -6818,7 +6853,7 @@ let rec expr (st : Emit.state) (env : Emit.env) (e : Tree.expr) (tail : bool)
 | Tree.Int n -> Emit.emit_int st Opcode.Const n
 | Tree.Char n -> Emit.emit_int st Opcode.Const n
 | Tree.String s -> Emit.emit_lab st Opcode.Const (Emit.string_block st s)
-| Tree.Var x -> var st env x
+| Tree.Id x -> var st env x
 @
 
 In a sequence, the value of the first expression is removed:
@@ -7219,7 +7254,7 @@ instructions just emitted instead of adding new ones.
 let full_prim (st : Emit.state) (env : Emit.env) (e : Tree.expr)
     : (string * Tree.expr list) option =
   match e with
-  | Tree.Apply (Tree.Var x, es) when find_var x env = None -> (
+  | Tree.Apply (Tree.Id x, es) when find_var x env = None -> (
       match Emit.global_value st x with
       | Emit.Gprim (p, n) when n = List.length es -> Some (p, es)
       | _ -> None)
@@ -7264,7 +7299,7 @@ and simple (st : Emit.state) (env : Emit.env) (e : Tree.expr) : bool =
   match e with
   | Tree.Int _ | Tree.Char _ -> true
   | Tree.Field (e, _) -> simple st env e
-  | Tree.Var x -> (
+  | Tree.Id x -> (
       match find_var x env with
       | Some _ -> true
       | None -> (
@@ -7616,7 +7651,7 @@ and called (st : Emit.state) (env : Emit.env) (f : Tree.expr)
 let known (st : Emit.state) (env : Emit.env) (e : Tree.expr)
     : Emit.known option =
   match e with
-  | Tree.Var x -> (
+  | Tree.Id x -> (
       match find_var x env with
       | Some (Emit.Vknown (k, _)) -> Some k
       | Some _ -> None
@@ -7667,6 +7702,7 @@ and call_global (st : Emit.state) (name : string) : unit =
 @
 
 \subsection{Tail calls}
+\label{sec:tail-calls}
 
 When a function finishes with a call, its own frame is not useful any more. The new arguments can take the place of the old ones, and the call becomes a jump. For \uix, this
 is not only an optimization. Many loops of this book are recursive functions, and without this they would
@@ -7738,7 +7774,7 @@ and apply (st : Emit.state) (env : Emit.env) (f : Tree.expr)
     (args : Tree.expr list) (tail : bool) : unit =
   let n = List.length args in
   match f with
-  | Tree.Var x
+  | Tree.Id x
     when Hashtbl.mem st.inlines x && not (List.mem x st.inlining)
          && List.length (fst (Hashtbl.find st.inlines x)) = n ->
       inline st env x args tail
@@ -7771,7 +7807,7 @@ and inline (st : Emit.state) (env : Emit.env) (x : string)
 let alias (env : Emit.env) ((p, a) : string * Tree.expr)
     : (string * Emit.var) list =
   match a with
-  | Tree.Var y -> (
+  | Tree.Id y -> (
       match List.assoc_opt y env.vars with Some v -> [ (p, v) ] | None -> [])
   | _ -> []
 @
@@ -7789,7 +7825,7 @@ the limit is low.
  * the caller's file). *)
 let rec nodes (e : Tree.expr) : int =
   match e with
-  | Tree.Int _ | Tree.Char _ | Tree.String _ | Tree.Var _ -> 1
+  | Tree.Int _ | Tree.Char _ | Tree.String _ | Tree.Id _ -> 1
   | Tree.Constr (_, es) -> sum es
   | Tree.Tuple es -> sum es
   | Tree.Apply (f, es) -> sum (f :: es)
@@ -7814,7 +7850,7 @@ and sum (l : Tree.expr list) : int = List.fold_left (fun n e -> n + nodes e) 1 l
  * is called would only make the callers bigger (tiny-ml's raises) *)
 let rec raises (e : Tree.expr) : bool =
   match e with
-  | Tree.Apply (Tree.Var f, _) ->
+  | Tree.Apply (Tree.Id f, _) ->
       List.mem f [ "Stdlib.raise"; "Stdlib.failwith"; "Stdlib.invalid_arg" ]
   | Tree.Seq (_, b) -> raises b
   | Tree.Let (_, b) -> raises b
@@ -7834,6 +7870,7 @@ let cost (e : Tree.expr) : int =
 @
 
 \section{Pattern matching}
+\label{sec:codegen-matching}
 
 %yoann: maybe intro paragraph with example of complex pattern and how translated in series of if or something better? to get intuition about algo
 
@@ -7844,7 +7881,7 @@ value, and jumps to the next case if it does not have the right form:
 | Tree.Match (e, cs, ln) ->
     expr st env e false;
     cases st (Emit.push env) env.depth cs tail (fun () ->
-        let raise_it = Tree.Var "Stdlib.match_failure_" in
+        let raise_it = Tree.Id "Stdlib.match_failure_" in
         let where = [ Tree.String st.file; Tree.Int ln ] in
         expr st (Emit.push env) (Tree.Apply (raise_it, where)) false)
 @
@@ -8048,7 +8085,7 @@ The code of the [[try]] has two parts. The first one is the body with the handle
 handler itself. It is a [[match]] on the exception, and if no case matches, the exception is raised again:
 
 <<[[Expr.expr()]] cases, try>>=
-| Tree.Try (e, cs, _) ->
+| Tree.Try (e, cs) ->
     let handler = Emit.new_label st and fin = Emit.new_label st in
     let d = env.depth in
     Emit.push_trap st handler;

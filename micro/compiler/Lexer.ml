@@ -28,14 +28,14 @@ type token =
 (*e: type [[Lexer.token]] *)
 
 (*s: type [[Lexer.t]] *)
-(* A token, its line, and where it ends in the text, for the editor
- * (Parser.notes). *)
-type t = { tok : token; tline : int; tend : int }
+(* A token, its line, and the offset in the text where it ends, for the
+ * editor (Parser.notes). *)
+type t = { tok : token; tline : Tree.loc; tend : int }
 (*e: type [[Lexer.t]] *)
 
 (*s: exception [[Lexer.Error]] *)
 (* An error: the file, its line, what is wrong. *)
-exception Error of string * int * string
+exception Error of string * Tree.loc * string
 (*e: exception [[Lexer.Error]] *)
 
 (*s: constant [[Lexer.keywords]] *)
@@ -102,7 +102,7 @@ type state = {
   file : string;
   text : string;
   mutable pos : int;
-  mutable line : int;
+  mutable line : Tree.loc;
 }
 (*e: type [[Lexer.state]] *)
 

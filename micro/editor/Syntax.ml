@@ -100,6 +100,13 @@ let rec str (s : string) (i : int) : int =
   | '"' -> i + 1
   | '\\' -> str s (i + 2)
   | _ -> str s (i + 1)
+
+(* [quoted s i]: the same for a string between {| and |}. *)
+let rec quoted (s : string) (i : int) : int =
+  match (at s i, at s (i + 1)) with
+  | _ when i >= String.length s -> i
+  | '|', '}' -> i + 2
+  | _ -> quoted s (i + 1)
 (*e: functions [[Syntax]] comments and strings *)
 
 (*****************************************************************************)
@@ -159,6 +166,8 @@ let next (s : string) (out : bytes) (i : int)
           put out i (comment s (i + 2) 1)
             (if is_mark s i then Texts.Mark else Texts.Comment)
       | '"' -> put out i (str s (i + 1)) Texts.Literal
+      | '{' when at s (i + 1) = '|' ->
+          put out i (quoted s (i + 2)) Texts.Literal
       | '\'' when at s (i + 2) = '\'' -> put out i (i + 3) Texts.Literal
       | '\'' when at s (i + 1) = '\\' && at s (i + 3) = '\'' ->
           put out i (i + 4) Texts.Literal

@@ -11,9 +11,12 @@
 
 (*s: constants and functions [[Office]] *)
 let launcher : string =
-  "Word.view \"letter\"\nSheet.view \"micro/system/budget.sheet\"\n"
-  ^ "Chart.view \"micro/system/budget.sheet\" \"b1:b5\" \"a1:a5\"\n"
-  ^ "Slides.view \"micro/docs/pages/Talk.md\"\nPaint.view\n"
+  {|Word.view "letter"
+Sheet.view "micro/system/budget.sheet"
+Chart.view "micro/system/budget.sheet" "b1:b5" "a1:a5"
+Slides.view "micro/docs/pages/Talk.md"
+Paint.view
+|}
 
 (* [view env] opens the suite's launcher. *)
 let view (_ : Cap.t) : unit =

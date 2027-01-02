@@ -9,13 +9,14 @@
 
 (*s: constant [[MicroMLUnix.help]] *)
 let help : string =
-  "usage: micro-ml [-S] -L dir... [-o out] [-map file] file.ml...\n\
-   Compiles a u-ML program (micro/docs/language.md), its modules in the\n\
-   order given, after the libraries' (-L: a directory with its order\n\
-   file, micro/lib, then micro/kernel for the collector), to an image\n\
-   for micro-machine: out (a.img), or its text on stdout with -S.\n\
-   -map: the image's functions written to file, the address of each one's\n\
-   code and its name a line, for micro-machine -profile.\n"
+  {|usage: micro-ml [-S] -L dir... [-o out] [-map file] file.ml...
+Compiles a u-ML program (micro/docs/language.md), its modules in the
+order given, after the libraries' (-L: a directory with its order
+file, micro/lib, then micro/kernel for the collector), to an image
+for micro-machine: out (a.img), or its text on stdout with -S.
+-map: the image's functions written to file, the address of each one's
+code and its name a line, for micro-machine -profile.
+|}
 (*e: constant [[MicroMLUnix.help]] *)
 
 (*s: function [[MicroMLUnix.chars_word]] *)

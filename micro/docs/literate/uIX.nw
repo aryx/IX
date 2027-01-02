@@ -4117,6 +4117,9 @@ let rec next (st : state) : token =
   | '"' ->
       st.pos <- st.pos + 1;
       string_lit st
+  | '{' when peek st 1 = '|' ->
+      st.pos <- st.pos + 2;
+      quoted st
   | '\'' when peek st 2 = '\'' || peek st 1 = '\\' ->
       st.pos <- st.pos + 1;
       let n = char_in st in
@@ -4275,6 +4278,21 @@ let string_lit (st : state) : token =
   done;
   st.pos <- st.pos + 1;
   String (Buffer.contents b)
+@
+
+A string can also be written between [[{|]] and [[|}]]. There are no escapes, and the text contains its lines as they are. It is more readable for a long text, such as the help of a command:
+
+<<function [[Lexer.quoted]]>>=
+(* [quoted st]: {|...|}, its text as it is, with no escape. *)
+let quoted (st : state) : token =
+  let start = st.pos in
+  while not (peek st 0 = '|' && peek st 1 = '}') do
+    if st.pos >= String.length st.text then error st "a string not closed";
+    if peek st 0 = '\n' then st.line <- st.line + 1;
+    st.pos <- st.pos + 1
+  done;
+  st.pos <- st.pos + 2;
+  String (String.sub st.text start (st.pos - 2 - start))
 @
 
 \section{Comments}
@@ -12770,6 +12788,8 @@ let next (s : string) (out : bytes) (i : int)
           put out i (comment s (i + 2) 1)
             (if is_mark s i then Texts.Mark else Texts.Comment)
       | '"' -> put out i (str s (i + 1)) Texts.Literal
+      | '{' when at s (i + 1) = '|' ->
+          put out i (quoted s (i + 2)) Texts.Literal
       | '\'' when at s (i + 2) = '\'' -> put out i (i + 3) Texts.Literal
       | '\'' when at s (i + 1) = '\\' && at s (i + 3) = '\'' ->
           put out i (i + 4) Texts.Literal
@@ -12884,6 +12904,13 @@ let rec str (s : string) (i : int) : int =
   | '"' -> i + 1
   | '\\' -> str s (i + 2)
   | _ -> str s (i + 1)
+
+(* [quoted s i]: the same for a string between {| and |}. *)
+let rec quoted (s : string) (i : int) : int =
+  match (at s i, at s (i + 1)) with
+  | _ when i >= String.length s -> i
+  | '|', '}' -> i + 2
+  | _ -> quoted s (i + 1)
 @
 
 <<function [[Syntax.mark]]>>=
@@ -18531,8 +18558,9 @@ The clock of Figure~\ref{fig:clock} has three hands, and is drawn again each sec
 
 \pane{time}{682 0 1024 192}{The clock.}{fig:clock}
 
-Drawing the hands of a clock needs sines, and we have neither a function for them nor floating point numbers. But there are only 60 positions. A table with a quarter of them is enough, in thousandths:
-%yoann: mention the term "fixed integer" 1000 = 1.0 ?
+Drawing the hands of a clock needs sines, and we have neither a function for them nor floating point numbers. But there are only 60 positions. A table with a quarter of them is enough, in thousandths: the integer 1000 represents 1.0, and 500 represents 0.5. This is called {fixed point} arithmetic, and we will see it again with Mandelbrot and Wolfenstein:
+%ydone: mention the term "fixed integer" 1000 = 1.0 ?
+% The usual term is "fixed point".
 
 <<constant [[Time.quarter]]>>=
 (* sin (6k degrees) in thousandths, for k from 0 to 15 *)
@@ -18597,7 +18625,29 @@ let draw (read : unit -> Clock.date) (b : Graphics.bitmap) (font : Font.t)
     (Text (font, (x - (Graphics.text_width text / 2), y + radius + 6), text))
 @
 
-%yoann: maybe ASCII diagram with see clock and how each element in code before refer to it?
+Here is the clock at 3:00:30. All is placed with [<Time.at_minute()>], from the center, a minute [[k]], and a length:
+\begin{vdiagram}
+                0
+          55    |     5
+                |                 the minutes: k = 0,  4/5 of the radius
+      50        |        10
+                |
+     45       (x,y)----    15     the hours:   k = 15, 1/2 of the radius
+                :
+      40        :        20
+                :                 the seconds: k = 30, 9/10 of the radius
+          35    :    25
+                30
+
+   a hand:       at_minute x y k l
+                       /\
+                      /  \
+                     /    \
+                    /(x,y) \
+   at_minute       +--------+       at_minute
+     x y (k - 15) w                   x y (k + 15) w
+\end{vdiagram}
+%ydone: maybe ASCII diagram with see clock and how each element in code before refer to it?
 
 Each hand is a triangle, drawn by the polygons of Chapter~\ref{chap:graphics}. The hand of the hours also moves with the minutes, as on a real clock.
 
@@ -18653,8 +18703,31 @@ You saw in Chapter~\ref{chap:devices} that a sound is a list of samples, 8000 pe
    .    a silence
 \end{vdiagram}
 
-%yoann: maybe draw piano keyboard for quick intro where see white/black keys (ASCII diagram?) and a b c d letters, and hafl tone etc.
+%ydone: maybe draw piano keyboard for quick intro where see white/black keys (ASCII diagram?) and a b c d letters, and hafl tone etc.
 
+\subsection{A little music theory}
+
+A sound is a vibration, and a note is mostly its {frequency}, the number of vibrations per second, in hertz (Hz). The higher the frequency, the higher the note. When the frequency is multiplied by two, we hear the same note, but higher. This interval is an
+{octave}. It is divided in twelve steps, the {semitones}, which are the keys of a piano, white and black:
+\begin{vdiagram}
+        c#    d#          f#    g#    a#
+        1     3           6     8     10
+   +-----+-----+-----+-----+-----+-----+-----+
+   |   |###| |###|   |   |###| |###| |###|   |
+   |   |###| |###|   |   |###| |###| |###|   |
+   |   +---+ +---+   |   +---+ +---+ +---+   |
+   |  c  |  d  |  e  |  f  |  g  |  a  |  b  |
+   |  0  |  2  |  4  |  5  |  7  |  9  |  11 |
+   +-----+-----+-----+-----+-----+-----+-----+
+\end{vdiagram}
+
+The white keys have the letters from [[a]] to [[g]], but an octave starts at [[c]]. A black key is a semitone above the white key on its left, and has its name with a sharp: [[c#]]. Between [[e]] and [[f]] there is no black key, so they are only one semitone
+apart. The numbers count the semitones from [[c]].
+
+One frequency is a convention: the [[a]] of the octave 4, [[a4]], is 440 Hz. It is the note of the tuning fork, and all the others come from it. The twelve semitones are equal, and together they multiply the frequency by 2, so each one multiplies it by
+the twelfth root of 2, about 1.0595. So [[a#4]] is 466 Hz, [[a5]] is 880 Hz, and [[c4]], nine semitones under [[a4]], is 262 Hz.
+
+Finally, the {beat} is the unit of time, here a fifth of a second.
 
 \subsection{The score}
 
@@ -18669,7 +18742,10 @@ type note = { step : int; key : int; beats : int }
 let steps : int list =
   [ 2143; 2271; 2406; 2549; 2700; 2861; 3031; 3211; 3402; 3604; 3819; 4046 ]
 @
-%yoann: what are those magic numbers?? I remember 440 special hz but what are those?
+%ydone: what are those magic numbers?? I remember 440 special hz but what are those?
+
+These numbers are the frequencies of the twelve notes, in the unit of the synthesizer, that we will see in the next section. The number of [[a4]], 3604, is for its 440 Hz, and each number is the one before multiplied by 1.0595. They were computed in advance, because
+u-ML has no floating point numbers.
 
 <<function [[Music.note_of]]>>=
 let note_of (word : string) : note =
@@ -18719,9 +18795,9 @@ The player uses the square wave of [<Speaker.tone()>], but computes it different
    -loud  ---+        +---------+        +---------+
 \end{vdiagram}
 
-%yoann: should we have before a subsection music theories for dummies or quick intro to explain some concepts?
+%ydone: should we have before a subsection music theories for dummies or quick intro to explain some concepts?
 
-The \co{phase} is a number of 16 bits that says where we are in the period. For each sample, one adds the [[step]] of the note, and the overflow brings it back to the beginning:
+The \co{phase} is a number of 16 bits that says where we are in the period. For each sample, one adds the [[step]] of the note, and the overflow brings it back to the beginning. We can now compute the step of [[a4]]. In one second there are 440 periods of 65536, and 8000 samples, so the step is $440 \times 65536 / 8000$, which is 3604:
 
 <<constants [[Music]] synthesizer>>=
 let beat : int = Speaker.rate / 5  (* a beat's samples *)
@@ -18765,7 +18841,7 @@ This is how the first consoles of video games made their music. An octave higher
 \subsection{Being on time}
 
 The sound cannot wait. If the program is late, one hears a silence. If it gives everything in advance, it is impossible to stop. So at each tick, the player verifies that the speaker has about 0.3 seconds of sound to play, and no more:
-%yoann: why 0.3sec?
+%ydone: why 0.3sec?
 
 <<function [[Music.feed]]>>=
 (* The speaker fed up to 0.3 s ahead; whether the note changed. *)
@@ -18779,6 +18855,9 @@ let feed (t : t) : bool =
   done;
   t.at <> before
 @
+
+Why 0.3? It is a compromise. A tick comes every 0.05 seconds, but it can be late, when a phrase or the analysis of a program in the editor occupies the machine for a moment. With 0.3 seconds of sound, the player can miss about five ticks before one hears a silence. But what
+was given to the speaker cannot be taken back, so when you press the space to stop, the music continues during this time. With one second, it would be unpleasant.
 
 \subsection{Its interface}
 
@@ -18884,8 +18963,8 @@ But remark what is {\em not} missing. These applications do not contain a loop f
 Many people use a computer mostly for an {office suite}, a word processor, a spreadsheet, and some slides. They are known as very big programs. In this chapter I will present those of \uix, which are small, because the document model, the panes, and the compiler
 already do most of the work.
 
-\tix has the same applications in about 2~500 LOC, three times more than here, and still very far from the commercial ones.
-%yoann: cite tix book then
+\tix~\cite{tix} has the same applications in about 2~500 LOC, three times more than here, and still very far from the commercial ones.
+%ydone: cite tix book then
 
 \section{Overview}
 
@@ -18912,15 +18991,21 @@ The launcher of Figure~\ref{fig:office} is only a text, with a phrase for each p
 
 <<constants and functions [[Office]]>>=
 let launcher : string =
-  "Word.view \"letter\"\nSheet.view \"micro/system/budget.sheet\"\n"
-  ^ "Chart.view \"micro/system/budget.sheet\" \"b1:b5\" \"a1:a5\"\n"
-  ^ "Slides.view \"micro/docs/pages/Talk.md\"\nPaint.view\n"
+  {|Word.view "letter"
+Sheet.view "micro/system/budget.sheet"
+Chart.view "micro/system/budget.sheet" "b1:b5" "a1:a5"
+Slides.view "micro/docs/pages/Talk.md"
+Paint.view
+|}
 
 (* [view env] opens the suite's launcher. *)
 let view (_ : Cap.t) : unit =
   ignore (Panes.open_text "Office" (Texts.create launcher) Panes.Right)
 @
-%yoann: is it worth to add {| |} feature to micro-ml? those launcher string would read better?
+%ydone: is it worth to add {| |} feature to micro-ml? those launcher string would read better?
+% Added (Lexer.quoted), and used here, in Word, and for the help of
+% micro-ml. Not in Cave: a line of Markdown is a paragraph, so its texts
+% cannot be cut in lines.
 
 This pane is a list of phrases. There is no icon, and nothing to register.
 
@@ -18937,8 +19022,11 @@ The editor of texts with styles already exists. It is the one of the desktop. Wh
 
 <<constant [[Word.commands]]>>=
 let commands : string =
-  "Word.bold () | Word.italic ()\nWord.title () | Word.code ()\n"
-  ^ "Word.bullets () | Word.numbers ()\nWord.words ()\n"
+  {|Word.bold () | Word.italic ()
+Word.title () | Word.code ()
+Word.bullets () | Word.numbers ()
+Word.words ()
+|}
 @
 
 <<function [[Word.view]]>>=
@@ -19099,8 +19187,11 @@ The table of Figure~\ref{fig:sheet} is a small budget. The line above it shows w
 
 \pane{sheet}{0 448 500 768}{The spreadsheet. The cell {\tt b4} contains a formula.}{fig:sheet}
 
-VisiCalc, in 1979, was the first program for which people bought a computer. The invention of Dan Bricklin is a table where a cell can contain a \co{formula}, computed again when the others change. It is also, without saying it, a programming language used by hundreds of millions of people.
-%yoann: cite VisiCalc, and maybe can say like DB and relation model, still there after 50 years! unchanged in 2026, other things like that?
+VisiCalc\furl{http://www.bricklin.com/visicalc.htm}, in 1979, was the first program for which people bought a computer. The invention of Dan Bricklin and Bob Frankston is a table where a cell can contain a \co{formula}, computed again when the others change. It is also, without saying it, a programming language used by hundreds of millions of people.
+%ydone: cite VisiCalc, and maybe can say like DB and relation model, still there after 50 years! unchanged in 2026, other things like that?
+
+After almost fifty years, a spreadsheet is still the same table, with the same formulas. Few ideas of computer science are so stable. The relational model of the databases~\cite{codd-relational}, from 1970, is another one, and like the spreadsheet it is made of
+tables. The pipes of \unix and TCP are of the same age. Maybe what they have in common is a small idea that one can explain in a page, and that says nothing about the machine below.
 
 <<type [[Sheet.value]]>>=
 (* A cell's value. An empty cell is the text "", 0 in a sum. An error
@@ -19145,7 +19236,9 @@ let formula (s : string) (fetch : string -> value) : value =
     if p.pos < String.length s then Err "SYNTAX" else Num v
   with Bad e -> Err e
 @
-%yoann: was worth put Formula.ml in separate file?
+%ydone: was worth put Formula.ml in separate file?
+% No: only the spreadsheet uses the formulas, they are about a quarter of
+% Sheet.ml, and this subsection separates them already in the book.
 
 <<type [[Sheet.reader]]>>=
 (* A formula is read and computed in one pass, by recursive descent: an
@@ -20013,7 +20106,9 @@ snake, a game of bricks, a platform game, a maze in three dimensions,
 and an adventure made only of words. Between them there is also a
 demo, which is not a game but prepares the maze.
 
-%yoann: can maybe say games also good test for u-IX, to test its "expressivity", whether it's complete enough to allow to program certain complex games, and also fast enough
+Games are also a good test for \uix. Is u-ML, without floating point numbers, enough to write a game in three dimensions? Is the library complete enough, when the programs do not only show texts? And is the code of a simple compiler, on a machine that is itself
+simulated, fast enough to draw a whole picture many times per second? Nothing in the system was made for one of these games, and a game that is too slow shows it immediately.
+%ydone: can maybe say games also good test for u-IX, to test its "expressivity", whether it's complete enough to allow to program certain complex games, and also fast enough
 
 \section{Overview}
 
@@ -20201,8 +20296,9 @@ Figure~\ref{fig:breakout} shows the bricks, the ball, and the paddle that the pl
 
 \pane{breakout}{0 438 420 768}{Breakout, with three bricks less.}{fig:breakout}
 
-In this game of Atari, from 1976, a ball destroys a wall of bricks. The field is now measured in pixels, and not in cells:
-%yoann: why not Pong instead of Breakout? Pong more famous maybe? but maybe less interesting for code?
+In this game of Atari, from 1976, a ball destroys a wall of bricks. Pong, from 1972, is more famous, but it needs two players, or a program that plays well enough, and not too well. Breakout was designed as a Pong for one player, where the wall replaces the
+other one. The code for the ball and the paddle is the same, and the bricks add a state to the game, and an end. The field is now measured in pixels, and not in cells:
+%ydone: why not Pong instead of Breakout? Pong more famous maybe? but maybe less interesting for code?
 
 <<constants [[Breakout]]>>=
 let width : int = 384  (* the field's, in pixels *)
@@ -22817,15 +22913,16 @@ let () =
 
 <<constant [[MicroMLUnix.help]]>>=
 let help : string =
-  "usage: micro-ml [-S] -L dir... [-o out] [-map file] file.ml...\n\
-   Compiles a u-ML program (micro/docs/language.md), its modules in the\n\
-   order given, after the libraries' (-L: a directory with its order\n\
-   file, micro/lib, then micro/kernel for the collector), to an image\n\
-   for micro-machine: out (a.img), or its text on stdout with -S.\n\
-   -map: the image's functions written to file, the address of each one's\n\
-   code and its name a line, for micro-machine -profile.\n"
+  {|usage: micro-ml [-S] -L dir... [-o out] [-map file] file.ml...
+Compiles a u-ML program (micro/docs/language.md), its modules in the
+order given, after the libraries' (-L: a directory with its order
+file, micro/lib, then micro/kernel for the collector), to an image
+for micro-machine: out (a.img), or its text on stdout with -S.
+-map: the image's functions written to file, the address of each one's
+code and its name a line, for micro-machine -profile.
+|}
 @
-%yoann: again maybe {| |} more readable
+%ydone: again maybe {| |} more readable
 
 <<function [[MicroMLUnix.module_name]]>>=
 let module_name (file : string) : string =

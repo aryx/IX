@@ -91,8 +91,11 @@ let words () : int =
 
 (*s: constant [[Word.commands]] *)
 let commands : string =
-  "Word.bold () | Word.italic ()\nWord.title () | Word.code ()\n"
-  ^ "Word.bullets () | Word.numbers ()\nWord.words ()\n"
+  {|Word.bold () | Word.italic ()
+Word.title () | Word.code ()
+Word.bullets () | Word.numbers ()
+Word.words ()
+|}
 (*e: constant [[Word.commands]] *)
 
 (*s: function [[Word.view]] *)

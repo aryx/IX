@@ -8,10 +8,11 @@
 module TSys = TinyLibSystem
 
 let help : string =
-  "usage: micro-ml -L dir... [-o out] file.ml...\n\
-   Compiles a u-ML program (micro/docs/language.md), its modules in the\n\
-   order given, after the libraries' (-L: a directory with its order\n\
-   file), to an image for micro-machine, out (a.img).\n"
+  {|usage: micro-ml -L dir... [-o out] file.ml...
+Compiles a u-ML program (micro/docs/language.md), its modules in the
+order given, after the libraries' (-L: a directory with its order
+file), to an image for micro-machine, out (a.img).
+|}
 
 type caps = < Cap.open_in; Cap.open_out; Cap.stdout; Cap.stderr >
 

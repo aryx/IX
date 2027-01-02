@@ -787,6 +787,8 @@ module Word = MachineWord
 
 <<function [[Lexer.string_lit]]>>
 
+<<function [[Lexer.quoted]]>>
+
 <<function [[Lexer.number]]>>
 
 <<function [[Lexer.ident]]>>

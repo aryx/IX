@@ -105,7 +105,8 @@ The binary operators, from the loosest to the tightest, as in OCaml:
 
 Comments are `(* ... *)`, nested, as in OCaml. A string has the
 escapes `\n`, `\t`, `\\`, `\"`, `\'` and `\ddd` (a byte in decimal); a
-char the same. An integer is decimal, or hexadecimal after `0x`, and
+char the same. `{|...|}` is a string without escapes, on one line or more.
+An integer is decimal, or hexadecimal after `0x`, and
 fits in 30 bits (536870911 at most, else an error).
 
 ## The rules beyond the grammar

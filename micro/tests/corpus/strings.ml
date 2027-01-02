@@ -39,3 +39,10 @@ let () =
 (* the smallest integer, whose opposite does not fit in 30 bits *)
 let () = print_endline (string_of_int (-536870911 - 1))
 let () = print_int (int_of_string "-536870912" + 1); print_newline ()
+
+(* between {| and |}: no escape, a quote, a bar, a new line *)
+let () =
+  print_endline {|a "quote", a \n that is not one, a | bar
+and a second line|};
+  print_int (String.length {||});
+  print_newline ()

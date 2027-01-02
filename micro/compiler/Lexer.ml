@@ -168,6 +168,19 @@ let string_lit (st : state) : token =
   String (Buffer.contents b)
 (*e: function [[Lexer.string_lit]] *)
 
+(*s: function [[Lexer.quoted]] *)
+(* [quoted st]: {|...|}, its text as it is, with no escape. *)
+let quoted (st : state) : token =
+  let start = st.pos in
+  while not (peek st 0 = '|' && peek st 1 = '}') do
+    if st.pos >= String.length st.text then error st "a string not closed";
+    if peek st 0 = '\n' then st.line <- st.line + 1;
+    st.pos <- st.pos + 1
+  done;
+  st.pos <- st.pos + 2;
+  String (String.sub st.text start (st.pos - 2 - start))
+(*e: function [[Lexer.quoted]] *)
+
 (*s: function [[Lexer.number]] *)
 let number (st : state) : token =
   let start = st.pos in
@@ -243,6 +256,9 @@ let rec next (st : state) : token =
   | '"' ->
       st.pos <- st.pos + 1;
       string_lit st
+  | '{' when peek st 1 = '|' ->
+      st.pos <- st.pos + 2;
+      quoted st
   | '\'' when peek st 2 = '\'' || peek st 1 = '\\' ->
       st.pos <- st.pos + 1;
       let n = char_in st in

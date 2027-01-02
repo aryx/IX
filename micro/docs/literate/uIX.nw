@@ -384,6 +384,8 @@ Part~\ref{part:ui} first and accept that the rest works.
 
 #include "../../../docs/latex/About.nw"
 
+Section~\ref{sec:literate} explains, with a small example, how to read the code in such a document.
+
 Most chapters have a section ``What is missing'', which says what a real
 system has and \uix does not, and sometimes how it could be added. Some
 of them also point to the book of \principia that presents the same layer
@@ -518,6 +520,22 @@ u-ML also leaves out what this system can live without: functors, objects, label
 the formats of [[printf]], and the interfaces. It does not check that a [[match]] covers all the cases. A missing case
 raises an exception, with the file and the line. Still, since every file is also an \ocaml
 file, \ocaml can do this check for us.
+
+There is one important point where u-ML is closer to \ocaml than to Caml. Without [[open]], a name of another module must come with
+its module, as in [[List.map]]. In Caml this is also true for the fields of the records, so one would have to write [[c.Tcp.failed]]. This
+is heavy, and you will never see it in this book. Here is what we write instead:
+\begin{vdiagram}
+  (* Tcp.ml *)
+  type conn = { ...; mutable failed : bool; ... }
+
+  (* in another module *)
+  let works (c : Tcp.conn) : bool = not c.failed
+\end{vdiagram}
+The compiler knows that [[c]] is a [<Tcp.conn>], so it knows which [[failed]] this is, even if ten other modules have a field of the same
+name. \ocaml does the same since its version 4.01, in 2013, and calls it {type-directed disambiguation}. You see that the first rule helps
+here. Since the parameters of the functions have their types written, the type of a record is almost always known when one of its fields is
+used. Section~\ref{sec:typing-fields} shows how the checker does it, in a few lines.
+%ydone: (asked in the chat) we have no open, but use x.foo, not x.Module.foo which might be needed in Caml; type-directed disambiguation of fields? helped by typing all the parameters? deserves a paragraph early on, and can repeat in the typechecker chapter
 
 The second rule looks like a detail, but all the security of \uix
 depends on it. Here is how the kernel defines the right to use the disk:
@@ -828,6 +846,80 @@ the third device, the screen (Chapter~\ref{chap:graphics}).
 All of this takes less than two million instructions, so a
 fraction of a second even on an emulated machine. And you now know the main
 modules of \uix.
+
+\section{How to read the code}
+\label{sec:literate}
+
+From the next section, you will see code. It is not shown as in an editor, because this book is a literate program.
+Donald Knuth invented \co{literate programming}~\cite{lp-book} to write a program in the order that is the best for its reader, and not the one that the
+compiler wants\furl{https://principia-softwarica.org/literate-programming.html}. The code is cut in pieces, the {chunks}. Each chunk has a name, and a
+chunk can contain the names of others.
+
+Here is an example, which is not a part of \uix, a function that counts the lines of a text:
+
+<<function [[Count.count]]>>=
+let count (text : string) : unit =
+  <<[[Count.count()]] counters>>
+  text |> String.iter (fun (c : char) ->
+    <<[[Count.count()]] look at one character>>
+  );
+  <<[[Count.count()]] print the counters>>
+  print_endline "That is all."
+@
+
+The first line gives the name of the chunk and its definition starts after the sign $\equiv$. The number in the name is the page where the
+chunk is. If there are several chunks on this page, a letter follows, [[a]] for the first one, [[b]] for the second one, and so on. The names inside the code are
+other chunks, and their numbers say where to find them. Imagine their code at the place of their names. You see already how the function works, without its details. Here they are:
+
+<<[[Count.count()]] counters>>=
+let lines = ref 0 in
+@
+
+<<[[Count.count()]] look at one character>>=
+if c = '\n' then incr lines;
+@
+
+<<[[Count.count()]] print the counters>>=
+print_endline (string_of_int !lines ^ " lines");
+@
+
+On the right of these names, the number in parentheses is the chunk that uses this one, so you can go in the other direction too.
+
+The function is complete, and I can stop here. But later, maybe in another chapter, I may want to count the words. A word starts at a letter that comes after a space.
+So I add some code to the three chunks:
+
+<<[[Count.count()]] counters>>=
+let words = ref 0 and inside = ref false in
+@
+
+<<[[Count.count()]] look at one character>>=
+let letter = c <> ' ' && c <> '\n' in
+if letter && not !inside then incr words;
+inside := letter;
+@
+
+<<[[Count.count()]] print the counters>>=
+print_endline (string_of_int !words ^ " words");
+@
+
+The sign is now $+\!\equiv$, which means that this code comes after the one already given under the same name. The small triangles on the right give the previous piece and the next one. The compiler sees only one
+function, with all the pieces in order. But you have read the simple version first, and then only what the words add to it. I use this a lot in this book, for the big
+types and functions where each feature of the system adds a few lines.
+
+There are also links to help you to find a definition:
+\begin{itemize}
+\item In the text, a name such as [<Files.list()>] has the number of the chunk that defines it.
+
+\item Under a chunk, a line that starts with {\em Uses} gives the same numbers for the names that its code uses.
+
+\item At the end of the book, an index gives for each name the chunks where it is defined or used.
+\end{itemize}
+All these numbers are links in the PDF, and many readers of PDF go back to where you were with {\tt Alt} and the left arrow. You can ignore them during a first reading.
+
+Finally, a tool, [[syncweb]]~\cite{syncweb}, extracts the source files from this book, and brings back in the book what was modified in the files. So the code that you
+read here is exactly the one that runs. In the files, the chunks are between comments such as [[(*s: ... *)]] and [[(*e: ... *)]], which you can ignore.
+%ydone: (asked in the chat) a quick intro to literate programming, with an example, lighter than the appendix on ed of Principia.nw, just enough so the reader is not lost with those weird numbers and symbols and index; reference the page of the principia website
+% The module Count is only for this section: no file has its chunks.
 
 \section{Four small programs}
 \label{sec:overview-examples}
@@ -5811,6 +5903,7 @@ let is_word (st : state) (t : ty) : bool =
 @
 
 \subsection{Constructors and fields}
+\label{sec:typing-fields}
 
 A constructor is similar to a function, except that the number of its arguments must be
 exact:
@@ -5867,7 +5960,25 @@ let field (st : state) (t : ty) (f : string) : string * fdecl * ty list =
       (q, d, params)
 @
 
-This is why the parameters of the functions of \uix have their types written, and why you never see [[r.Module.pos]] in this book.
+This is the {type-directed disambiguation} announced in Section~\ref{sec:uml}, and why you never see [[r.Module.pos]] in this book. It
+works because the parameters of the functions have their types written. The variables defined with a [[let]] do not need it, since the type
+of their value is already known when the checker arrives at the [[in]].
+
+The case that remains is a function inside another one, often the argument of an iterator. The checker goes through an expression in one direction, and a type
+found later does not help what comes before. Suppose that two modules, [[A]] and [[B]], have a type [[t]] with a field [[pos]]:
+\begin{vdiagram}
+  let f (l : A.t list) : int list = List.map (fun y -> y.pos) l
+       the field pos is of several modules: say which
+
+  let f (l : A.t list) : int list = List.map (fun (y : A.t) -> y.pos) l
+       accepted
+\end{vdiagram}
+When the checker reads [[y.pos]], it has not seen [[l]] yet, and [[y]] can be anything. This is why many small functions of this book also give the type of their
+parameter, as in [[fun (y : A.t) -> ...]]. If only one module had a field [[pos]], [<Types.resolve()>] would find it without the type. \ocaml would
+still refuse it, because a name of another module is not visible without its module or the type.
+
+Nothing like this is done for the constructors. They are found only by their names. If only one module has a constructor, it can be written without its module, as
+[[Box]] and [[Color]] in the examples of Chapter~\ref{chap:overview}. Otherwise the module is necessary.
 
 <<[[Types.expr()]] cases, tuples and records>>=
 | Tree.Tuple es ->

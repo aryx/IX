@@ -210,7 +210,7 @@ processor all show the same kind of text.
 
 The language is a subset of \ocaml, called u-ML. This is where \uix departs the most
 from Oberon. With closures, variants, pattern matching, and
-type inference, the compiler is bigger, almost a third of the
+type inference, the compiler is bigger, more than a quarter of the
 system, but everything else is shorter. And any file of \uix
 is also a valid \ocaml file.
 
@@ -232,9 +232,9 @@ protection of the memory and the devices, and whose toplevel is the shell.
 This combination has a consequence that I did not expect when I started. Because the parts of \uix are few, and each is general, a new feature is often a few lines of glue between
 parts that already work. Everything is in one address space, where the toplevel compiles any phrase, knows the types of every module, and prints any value. Any
 text is shown in a pane, any phrase or place in it can be clicked, and the Log keeps the answers. A document can hold live elements, kept as the phrases that made
-them. So an IDE that colours the names of a module by what they are and finds their definitions needs no language server: it asks the compiler, which is already
-there (Chapter~\ref{chap:ide}). A notebook is a document whose lines of code get their answers, and a profiler shows where the time goes by colouring the code
-itself (Appendix~\ref{chap:profiling}). The IDE takes about 350 lines, the profiler 100, and the notebook 50, and none needs a window, no file format, no protocol, and no parser of its own. In a
+them. So an IDE that colors the names of a module by what they are and finds their definitions needs no language server: it asks the compiler, which is already
+there (Chapter~\ref{chap:ide}). A notebook is a document whose lines of code get their answers, and a profiler shows where the time goes by coloring the code
+itself (Appendix~\ref{chap:profiling}). The IDE takes about 300 lines, the profiler and the notebook 80 each, and none needs a window, no file format, no protocol, and no parser of its own. In a
 system of separate programs, each of these would be a program, and most of its code would be the interfaces with the others.
 
 Finally, \uix does not run on an existing processor but on a machine
@@ -544,8 +544,7 @@ integers have 31 bits on a 32-bit processor, and 63 bits on the 64-bit
 processors of today's machines.}
 \end{enumerate}
 
-u-ML also leaves out what this system can live without: functors, objects, labels, [[open]],
-the formats of [[printf]], and the interfaces. It does not check that a [[match]] covers all the cases. A missing case
+u-ML also leaves out [[open]] and the formats of [[printf]]. It does not check that a [[match]] covers all the cases. A missing case
 raises an exception, with the file and the line. Still, since every file is also an \ocaml
 file, \ocaml can do this check for us.
 
@@ -819,7 +818,7 @@ bottom left.
 \label{fig:trace}
 \end{figure}
 
-Here are the steps in more details:
+Here are the steps in more detail:
 \begin{enumerate}
 \item The machine has a device for the keyboard and the mouse. The
 function [<Desktop.loop()>] spends its life waiting for the next event of this device, with
@@ -1259,17 +1258,17 @@ The files that \uix compiles itself are also on its disk, under the same
 names, such as [[micro/kernel/Files.ml]]. The number of
 lines does not include the comment at the top of each file.\footnote{This
 comment is an explanation of the whole module, sometimes with a figure, for those who read the source without this book. It can have
-one line or fifty, and this says nothing about the size of the program. If it was counted, the easiest way to make \uix smaller would be
-to explain it less. There are about 1~400 lines of them, and they are not in this book, because its
+one line or seventy, and this says nothing about the size of the program. If it was counted, the easiest way to make \uix smaller would be
+to explain it less. There are about 1~500 lines of them, and they are not in this book, because its
 chapters say the same things. The other comments and the empty lines are counted.}
 %ydone: maybe explain in footnote why we don't code this top comment?
 
 The total is more than the 10~000 LOC of the
-Introduction because the table also counts the games, the demos, and the examples, which the system does not need. Without them,
-there are about 11~700 LOC, of which 8~100 contain code. The others are comments and empty lines.
+Introduction. The table also counts the games, the demos, and the examples, which the system does not need. Without them,
+there are about 11~700 LOC, and only 8~100 of them contain code. The others are comments and empty lines.
 
 % The numbers are those of 2027-01-02, file by file, counted as make loc does
-% (scripts/stats/loc.py). Without the games, the demos and the examples: 11,737
+% (scripts/stats/loc.py). Without the games, the demos and the examples: 11,745
 % lines, 8,142 of them with code. On 2026-12-26 they were about 10,200.
 \begin{table}[!ht]\centering
 {\small
@@ -1299,7 +1298,7 @@ boot & \ref{chap:boot} & [[kernel/image/]] [[Boot]] & 49 \\
 \midrule
 drawing, font & \ref{chap:graphics} & [[graphics/]] [[Font]] [[Graphics]] & 290 \\
 texts, their formats & \ref{chap:documents} & [[ui/]] [[Texts]] [[Markdown]] [[editor/]] [[Syntax]] & 522 \\
-a text on the screen & \ref{chap:textview} & [[ui/]] [[TextView]] & 377 \\
+a text on the screen & \ref{chap:textview} & [[ui/]] [[TextView]] & 385 \\
 panes, editing & \ref{chap:panes} & [[ui/]] [[UI]] [[Panes]] [[editor/]] [[Edit]] & 430 \\
 main loop & \ref{chap:desktop} & [[system/]] [[Desktop]] & 634 \\
 \midrule
@@ -1319,7 +1318,7 @@ a demo & \ref{chap:games} & [[demos/]] [[Mandelbrot]] & 120 \\
 \midrule
 debugging, profiling & \ref{chap:profiling} & [[debugger/]] [[Usage]] [[Profile]] [[Memory]] [[Watch]] [[Trace]] & 514 \\
 \otoprule
-Total & & & 13769 \\
+Total & & & 13777 \\
 \bottomrule
 \end{tabular}
 }
@@ -1599,8 +1598,8 @@ host writes in its own way, [[MachineWord]] (Appendix~\ref{chap:hosts}), which t
 computation to 31 bits.
 %ydone: add \ref for chapter discussinng the runtime?
 
-All the accesses to the memory go through two functions that
-check the address. This is the only protection that this machine has:
+All the accesses to a word of the memory go through two functions that
+check the address. (For a byte, the check is the one of the [[Bytes]] of the host.) This is the only protection that this machine has:
 
 <<functions [[Machine]] get and set>>=
 (* A word, its address checked (Word does not). *)
@@ -1662,7 +1661,7 @@ one, and a jump just modifies it again.
 
 \subsection{Decoding}
 
-An operand has 23 bits, because of the size of a word. This is enough for most
+An operand has 23 bits and not 24, because only 31 bits of a word are used. This is enough for most
 constants, but not for an address at the end of a big memory or for a big
 integer. In this case the instruction is preceded by an [[EXT]], whose own operand
 contains the missing bits. The two are executed as one instruction, never
@@ -2371,7 +2370,7 @@ processors. In these cases the machine
 stops following the program and calls the kernel. This is a {trap}.
 
 The machine tells the kernel the cause of the trap. The first one comes from the
-timer, and the others from an instruction that failed, a {fault}:
+timer, the last one from a breakpoint of the debugger, and the others from an instruction that failed, a {fault}:
 
 <<type [[Machine.cause]]>>=
 (* The traps' causes, as the handler is given them. *)
@@ -2498,7 +2497,7 @@ let step (m : t) : unit =
 
 After the timer comes the breakpoint, the debugger's (Section~\ref{sec:trace}). The kernel gives the machine a list of addresses, and the trap comes when the next
 instruction is at one of them. The handler returns to this instruction, so it must say first to pass it once, or the same trap would come again. The machine also
-keeps the instruction that brought it there, which says whether a function was called, or reached by a tail call's jump. While there is a breakpoint, a JIT runs nothing
+keeps the instruction that brought it there, which says whether a function was called, or reached by a tail call's jump. While there is a breakpoint, the JIT compiler of Section~\ref{sec:jit}, which translates the instructions instead of executing them one by one, runs nothing
 ([<Machine.most()>]): it would run past the addresses without looking at them.
 
 A real timer counts time. Counting instructions has a great
@@ -2518,7 +2517,7 @@ compiler. Its first words are a header, followed by the code and the data:
      4      the address of the first instruction
      8      the function to call when the memory is full
     12, 16  the start and the end of the global variables
-    20, 24  the exception handlers
+    20, 24  the exception handlers, and the exception raised
     28, 32  hp and hl, the free part of the heap
     36      the function that allocates
     40      the code, then the data
@@ -2650,7 +2649,8 @@ invisible. And nobody builds such a processor today. Here is what became of thes
 arithmetic on tagged integers & arithmetic on words, and the compiler adds or removes the tag \\
 [[ALLOC]] & a call to a small function in the image, then stores \\
 [[FIELD]], [[SETFIELD]] & [[LOAD]], [[STORE]] \\
-[[TAG]], [[SIZE]], [[ISINT]] & a load of the header, then a shift or an [[AND]] \\
+[[TAG]], [[SIZE]] & a load of the header, then an [[AND]] or a shift \\
+[[ISINT]] & an [[AND]] with 1 \\
 [[ENV]] (a variable of the closure) & [[LOCAL -3]], then [[LOAD]] \\
 [[PUSHTRAP]], [[RAISE]] & a word of memory, [[SETSP]], [[SETFP]], and [[JUMPI]] \\
 [[IO]] & a store in the mailbox \\
@@ -2717,26 +2717,9 @@ other modules uses only [[Stdlib]] and the modules before it:
               instructions of the machine
 \end{vdiagram}
 
-To understand the code of this chapter, one must know how the values of u-ML are
-represented in memory. Chapter~\ref{chap:codegen} explains this in detail, but
-here are the principles. A \co{value} is one word. If its lowest bit is 1, it
-is an {integer}, stored in the other bits. Characters, booleans, [[()]], [[[]]], and
-[[None]] are also integers. If its lowest bit is 0, it is the address of a \co{block} in the
-heap:
-\begin{vdiagram}
-   42          85  (= 2 * 42 + 1)
-
-   (1, "hey!") +--------+--------+--------+
-               | header |   3    |   o----|---+         3 = 2 * 1 + 1
-               +--------+--------+--------+   |
-                        ^                     |
-                        | the value           v
-                                   +--------+--------+--------+
-                                   | header |   9    |  hey!  |    9 = 2 * 4 + 1
-                                   +--------+--------+--------+
-\end{vdiagram}
-
-The \co{header} is a word just before the block. It contains the number of its words, and a \co{tag} that
+To understand the code of this chapter, one must remember how the values of u-ML are
+represented in memory (Section~\ref{sec:overview-values}). An integer, a character, or a constant such as [[None]] is a word whose lowest bit is 1. The rest is the
+address of a \co{block} in the heap. The \co{header}, just before the block, contains the number of its words, and a \co{tag} that
 says what the block is. The tag 252 means a string, 247 a closure, and the small
 numbers are for the constructors of a type. Here are all the kinds of blocks:
 \begin{center}
@@ -3319,14 +3302,14 @@ let uncaught_ (e : exn) : unit =
   exit 2
 @
 
-Later the kernel will replace the first one by its garbage collector (Chapter~\ref{chap:memory}).
+Later the kernel will replace [<Stdlib.out_of_memory_()>] by its garbage collector (Chapter~\ref{chap:memory}).
 
 \section{Lists}
 
 The list is the main data structure of \uix: the tokens of the compiler, the threads of
 the kernel, the panes of the desktop, and the files of the disk are all lists. The module
 [[List]] is the only big one of this chapter, but each function takes only a few lines. No
-builtin is used here, only pattern matching.
+unsafe primitive is used here, only pattern matching.
 
 \subsection{Basic functions}
 
@@ -3904,7 +3887,7 @@ prefers fewer lines.
 
 \section{What is missing}
 
-The library of \ocaml has many more modules. What misses the most is
+The library of \ocaml has many more modules. What I miss the most is
 [[Printf]], whose formats need a special support in the type checker,
 and [[Map]] and [[Set]], which are functors. The programs of \uix use [[^]], association
 lists, and hash tables instead. The library is not meant to be complete: a function was added when
@@ -3939,7 +3922,7 @@ types, what protects the devices.
 
 We now have a machine and a library written in u-ML, but the machine knows nothing about u-ML. The
 program in between is the {compiler}. This part explains it in five
-chapters. It is by far the biggest part of the book, since the compiler is almost a third of \uix.
+chapters. It is the biggest part of the book, since the compiler is more than a quarter of \uix.
 
 Here are the steps from a source file to the instructions of the machine. The data between two steps is on the
 left, and the modules on the right:
@@ -4168,7 +4151,7 @@ type token =
 @
 
 Note that a keyword and a symbol are the same kind of token, [[Kw]]. For the parser, [[let]] and
-[[->]] play the same role. And as in the tree, a string is used instead of a type with 60
+[[->]] play the same role. And as in the tree, a string is used instead of a type with 70
 constructors. This makes the parser pleasant to read, but \ocaml cannot find an error in the spelling of a keyword.
 
 %ydone: maybe say L stands for Lower and U for Upper ?
@@ -4548,7 +4531,9 @@ The \book{Compiler} contains a complete grammar written for Yacc, the one of C.
 \section{The basic operations}
 \label{sec:parser-state}
 
-The state of the parser looks like the one of the lexer. The text is replaced by the array of tokens, and the position [[pos]] by [[p]], an index in this array:
+The state of the parser looks like the one of the lexer. The text is replaced by the array of tokens, and the position [[pos]] by [[p]], an index in this array. The other fields are for the editor, which wants to know
+the role of each name. You will meet in this chapter the functions [[note]], [[use]], [[bind]], [[bind_at]], and [[scoped]]. They only fill these fields, and they note nothing when a module is compiled, so
+you can ignore them until Chapter~\ref{chap:ide}:
 
 <<type [[Parser.state]]>>=
 type state = {
@@ -4905,7 +4890,7 @@ you see parentheses around the inner ones in the code of \uix.
 
 \subsection{Functions and definitions}
 
-A parameter is a pattern without parentheses, followed by another one, until the arrow or the equal sign:
+The parameters are patterns such as [[x]] or [[(x : int)]], one after the other, until the arrow, the equal sign, or the colon before the type of the result:
 
 <<function [[Parser.fun_params]]>>=
 and fun_params (st : state) : (Tree.pat * Tree.ty option) list =
@@ -4986,7 +4971,7 @@ and let_body (st : state) (ln : int) : Tree.expr =
       Tree.Match (e, [ case ], ln)
 @
 
-This is the only place where one token is not enough to decide. [[let x, y = e]] starts like [[let x y = e]], and
+Here one token is not enough to decide. [[let x, y = e]] starts like [[let x y = e]], and
 one must look at the second token:
 
 <<function [[Parser.binds_name]]>>=
@@ -5760,7 +5745,7 @@ let rec resolve (st : state) (l : (string, 'a) Hashtbl.t) (name : string)
   (q, x)
 @
 
-A name without a dot is searched in three places: the current module, [[Stdlib]], and the types known by the compiler. The parameter [[any]] is for the
+A name without a dot is searched in three places: the current module, [[Stdlib]], and the constructors known by the compiler, such as [[true]] and [[::]]. The parameter [[any]] is for the
 constructors and the fields. If only one module has a constructor [[Leaf]], there is no ambiguity,
 and it can be used without its module.
 
@@ -6457,8 +6442,8 @@ First, a phrase does not need a signature:
 Second, it is guarded, as [<Types.resolve()>] has shown: it has no right to use the private names of the
 kernel, or to declare a new primitive. A module that is loaded again while the system runs is guarded too, but it is not a phrase. This is why there are two fields.
 
-The third difference is the most original one. Remember that the function to save
-the text of a pane, [<Edit.save>], has the type [[Cap.disk -> int]]. A program that calls it must have received a capability. But a user who
+The third difference is the most original one. The function to save
+the text of a pane, [<Edit.save>], has the type [[Cap.disk -> int]], since it writes on the disk. A program that calls it must have received a capability. But a user who
 clicks on [<Edit.save>] expects it to work.
 
 So when a phrase uses a function whose first parameter is a capability, the checker adds the argument. This is a new case in [<Types.var()>]. The capabilities come from [[env]], the parameter of the function that contains the
@@ -6606,7 +6591,7 @@ Here are the questions of this chapter:
 \item What does a function become when it uses the variables of another one, which has already returned?
 \item How is a [[match]] translated to tests and jumps?
 \item How can an exception leave ten functions at the same time?
-\item Where are the integers, the lists, and the strings in the memory, and how can the collector distinguish them?
+\item How are the integers computed and the blocks made, without ever confusing the collector?
 \end{itemize}
 
 A machine with registers makes this work more difficult, because one must choose
@@ -7007,7 +6992,7 @@ let ret_slot : int = -2
 let fp_slot : int = -1
 @
 
-The last case is a name defined outside the function that uses it, and so a field of the closure. But which names must be put in the closure? One could
+The case [<Venv>] is a name defined outside the function that uses it, and so a field of the closure. But which names must be put in the closure? One could
 compute them before, with a pass on the body of the function. There is a simpler way: generate the code first, and note the
 names from outside when they are met:
 
@@ -7233,7 +7218,7 @@ let jump_if (st : Emit.state) (on : bool) (l : string) : unit =
 @
 
 The second case is the nicest one. Remember that the parser translates [[a && b]] to [[if a then b else false]]. With the rule for
-[<If>] and the one for the constants, [[if a && b then x else y]] becomes two jumps, without any special code for [[&&]].
+[<If>] and the one for the constants, [[if a && b then x else y]] becomes only tests and jumps, without any special code for [[&&]], and without making a boolean.
 
 \subsection{Blocks}
 
@@ -8649,7 +8634,7 @@ let size_of (i : Emit.item) : int =
   | Emit.Word _ -> 4
 @
 
-An instruction takes two words when its operand is too big, or when it is a label. For the labels, the size cannot depend on the address, since it is not known
+An instruction takes two words when its operand is too big, or when it is a label, except for the jumps, whose operand is a distance. For the labels, the size cannot depend on the address, since it is not known
 in this pass.
 
 The second pass writes the bytes:
@@ -8773,8 +8758,8 @@ let link (st : Emit.state) : Emit.item list * string * string * string =
   (items, clo, gl, gl_end)
 @
 
-The items are then placed at their address. Two fields of the state survive from one module to the next. [[addrs]] contains the labels of the modules
-placed before, and [[exports]] the few of them that another module can name, the only ones that the loader will
+The items are then placed at their address. Two fields of the state are for the loader. [[addrs]] contains the labels of the modules
+placed before, and [[exports]] the few labels of the current one that another module can name, the only ones that the loader will
 keep (Chapter~\ref{chap:loader}):
 
 <<[[Emit.state]] loader fields>>=
@@ -8798,8 +8783,7 @@ let place (st : Emit.state) (at : int) (items : Emit.item list) : string =
   Buffer.contents b
 @
 
-The module becomes a function without parameter. The loader calls it to compute the toplevel values. And [<Compile.place()>] uses the table [[addrs]]
-of the state, which contains the labels of the modules placed before. This is all that remains of the linker.
+The module becomes a function without parameter. The loader calls it to compute the toplevel values. And [<Compile.place()>] finds the labels of the other modules in [[addrs]]. This is all that remains of the linker.
 
 \section{What is missing}
 
@@ -10070,7 +10054,7 @@ the next chapter.
 \section{The traps}
 
 We come now to the functions that do not cooperate. In Chapter~\ref{chap:machine} you saw the {traps}: when an instruction cannot be
-done, or when the timer reaches 0, the machine calls a function of the kernel. The kernel uses them for one thing only, to raise an exception in the
+done, or when the timer reaches 0, the machine calls a function of the kernel. The kernel uses them mostly for one thing, to raise an exception in the
 code that was running:
 \begin{vdiagram}
    a command               the machine             Trap.handler
@@ -10247,7 +10231,7 @@ let handler (cause : 'a) : unit =
   end
 @
 
-Outside a critical section, the timer's trap is also a sample of the profiler, which notes where the code it stopped was (Section~\ref{sec:sampling}).
+Outside a critical section, the timer's trap is also a sample of the profiler, which notes where the code it stopped was (Section~\ref{sec:sampling}). The first case, a breakpoint, is for the debugger, which traces the calls of a function (Section~\ref{sec:trace}).
 
 <<function [[Trap.renew_]]>>=
 let renew_ () : unit =
@@ -10562,8 +10546,8 @@ There is a trap in these two questions. If midnight comes between them, one coul
 seconds that it gives later are those of the same moment.
 
 It remains to transform a number of days into a year, a month, and a day. The difficulty is February, with its 29 days in some years. The trick is to start the
-year on March 1st. The special day is then the last one of the year, and does not move the other months. The numbers 146097, 36524, and 1460
-are the days in 400 years, in 100 years, and in 4 years.
+year on March 1st. The special day is then the last one of the year, and does not move the other months. The numbers 146097 and 36524
+are the days in 400 years and in 100 years, and 1460 the days in 4 years without the February 29th.
 \furl{http://howardhinnant.github.io/date_algorithms.html} explains this algorithm in detail.
 
 <<function [[Clock.millis]]>>=
@@ -10703,8 +10687,8 @@ So to read a file, one finds its name in the directory, and reads its sectors, f
 several levels for the big files. With this a file can grow without moving. In \uix, a file that grows
 goes to another place. This is acceptable because the files are small, and always written as a whole.
 
-There are no real directories. A name can contain the character [[/]], as in [[lib/List.ml]], and this is just a convention
-between the user and the commands.
+There are no real directories. A name can contain the character [[/]], as in [[micro/lib/List.ml]], and this is just a convention
+between the user and the commands. In the figures, I leave out the [[micro/]] at the beginning of the names.
 
 <<constants [[Files]] layout>>=
 let size : int = Disk.sector_size
@@ -11032,7 +11016,7 @@ copies it in the memory of a new process. The \book{Linker} explains the first o
 On \unix, five programs are necessary to go from a source to a running program: the compiler, the assembler, the linker, the shell that asks for the execution, and the kernel that reads the executable. They
 communicate with files whose formats must be specified: assembly, object files, archives, and executables. In \uix, everything happens in the same memory:
 \begin{vdiagram}
-    "editor/Edit.ml", its text
+    "micro/editor/Edit.ml", its text
         |  Parser.parse
         |  Types.check_module      with the types of the modules loaded before
         |  Compile.compile_module  with their addresses
@@ -11256,7 +11240,7 @@ If something fails, [<Load.again()>] puts the old states back. The cost is a cop
 
 The loader compiles everything from the sources at each start. A system that has to start quickly would keep the compiled modules on the disk. One must then
 remember on which versions of the other modules each one depends, and put the right addresses at load time. This is how Oberon works, with its symbol files and object files. But
-a full start takes only some seconds, and without compiled files there is never an old file that does not correspond to its source.
+a full start takes less than a minute, or some seconds with the JIT compiler of Chapter~\ref{chap:advanced}, and without compiled files there is never an old file that does not correspond to its source.
 
 %******************************************************************************
 \chapter{The Toplevel}
@@ -11268,7 +11252,7 @@ The user of \unix gives commands to a shell, a program with its own language. In
 its value, is the {toplevel}. The name comes from the similar program of \ocaml:
 \begin{vdiagram}
    1 + 2                     - : int = 3
-   Files.list env.read       - : string list = ["init"; "lib/List.ml"; ...]
+   Files.list env.read       - : string list = ["micro/lib/Stdlib.ml"; ...]
    Utils.ls                  the same names, one per line, in a pane
 \end{vdiagram}
 
@@ -11565,8 +11549,8 @@ in a place known by both sides is enough:
                                        |
                                        v
         code area:                   +---+
-                                     | o-|--> (eval, value, answer, names, load)
-                                     +---+        a tuple of closures
+                                     | o-|--> (eval, value, answer, names,
+                                     +---+     load, notes, trace), closures
 \end{vdiagram}
 
 <<function [[Toplevel.serve]]>>=
@@ -11613,10 +11597,10 @@ let toplevel ()
 @
 
 The two functions [<Toplevel.serve()>] and [[toplevel]] must have exactly the same type, and nobody verifies it. The comment is the only specification of this
-system call. But the two sides agree on the representation of a tuple, a string, or a closure, since the same compiler made them. This is why one can call the function
+system call. The last two functions, [[notes]] and [[trace]], are for the IDE (Chapter~\ref{chap:ide}) and for the debugger (Section~\ref{sec:trace}). But the two sides agree on the representation of a tuple, a string, or a closure, since the same compiler made them. This is why one can call the function
 directly, without any conversion of the arguments.
 
-The other functions of [[Command]] use this tuple, and add the limit of time of Chapter~\ref{chap:threads}:
+The other functions of [[Command]] use this tuple, and most of them add the limit of time of Chapter~\ref{chap:threads}:
 
 <<function [[Command.run]]>>=
 (* [run phrase]: the phrase, an expression of u-ML in which env is the
@@ -11745,13 +11729,13 @@ needs a bit more than the console, since the pixels of its screen take 768 kilob
 The first time, the disk is empty. How do the files arrive? The host has its own files, but the machine has no device to read them. The only entrance is the
 console, that is the standard input of micro-machine. So a script of the host sends all the sources as one long text:
 \begin{vdiagram}
-   lib/List.ml              the name of a file
+   micro/lib/List.ml        the name of a file
    162                      its number of lines
    (* Claude Code           the lines
    ...
    init                     a file as the others
-   52
-   lib/Stdlib.ml
+   70
+   micro/lib/Stdlib.ml
    ...
                             an empty line: the end
 \end{vdiagram}
@@ -11861,18 +11845,18 @@ let rec last (s : string) (c : char) (i : int) : int =
 
 The file [[init]] is a list of names, for example:
 \begin{vdiagram}
-   lib/Stdlib.ml
-   lib/Char.ml
+   micro/lib/Stdlib.ml
+   micro/lib/Char.ml
    ...
-   kernel/Mem.ml
-   kernel/Cap.ml
+   micro/kernel/Mem.ml
+   micro/kernel/Trap.ml
    ...
-   apps/Calc.ml
+   micro/apps/Calc.ml
    ...
-   system/Desktop.ml
+   micro/system/Desktop.ml
 \end{vdiagram}
 
-If you want a system without games, remove some lines. If you want another kind of system, replace the last one. With [[system/Console.ml]] in place of [[system/Desktop.ml]], \uix reads its commands
+If you want a system without games, remove some lines. If you want another kind of system, replace the last one. With [[micro/system/Console.ml]] in place of [[micro/system/Desktop.ml]], \uix reads its commands
 on the terminal of the host, without any window. And with the modules of the compiler and a small main program, we get a system whose only job is to compile itself (Chapter~\ref{chap:advanced}).
 
 The last module never ends. Its initialization is the loop of the desktop, so [<List.iter()>] never returns, and [[Boot]] stays for ever at the bottom of the
@@ -13017,7 +13001,7 @@ gives a byte for each character, in the same string of styles as a document's:
 
 The colors are the ones of the editor that I use for my own programs, efuns: keywords in orange, strings in green, numbers in yellow, and so on. Efuns
 parses the program, and so it can also color a parameter differently from a local variable, or a field where its record is defined. Here only the
-characters are scanned, which gives most of the kinds, but not those.
+characters are scanned, which gives most of the kinds, but not those. They are added by the IDE of Chapter~\ref{chap:ide}, which asks the parser.
 
 <<function [[Syntax.styles]]>>=
 let styles (s : string) : string =
@@ -13187,7 +13171,7 @@ let put (out : bytes) (a : int) (b : int) (l : Texts.style) : int =
   b
 @
 
-The marks of the literate programming tool used for this book are also in the sources, as comments such as [[(*s: ... *)]]. They are shown in a light grey, so that the eye can skip them.
+The marks of the literate programming tool used for this book are also in the sources, as comments such as [[(*s: ... *)]]. They are shown in a light gray, so that the eye can skip them.
 
 \section{What is missing}
 
@@ -13244,7 +13228,7 @@ for the first row of the figure above, it makes these calls, if the view is at t
                             ...
 \end{vdiagram}
 
-The layout itself draws nothing and remembers nothing. Four functions of the module use it, and each one gives its own [[each]], which waits for
+The layout itself draws nothing and remembers nothing. Here are four of the functions that use it. Each one gives its own [[each]], which waits for
 what it is looking for:
 \begin{vdiagram}
    function       the question                       what its each does
@@ -13578,7 +13562,7 @@ let ink (l : Texts.style) : int * bool =
 \label{sec:look}
 
 Each style has two colors, one for each {look} of the desktop. The light one is a pale paper with black ink, as the paper of Oberon. The dark one is the
-look of the editor that I use, efuns: wheat characters on a dark slate grey, as in Figure~\ref{fig:dark}. On the dark paper, the colors of a program are the ones of efuns. On the light
+look of the editor that I use, efuns: wheat characters on a dark slate gray, as in Figure~\ref{fig:dark}. On the dark paper, the colors of a program are the ones of efuns. On the light
 paper, they are darker, or yellow would not be read on yellow.
 
 \pane{dark}{0 384 1024 768}{The desktop in the dark look, after the command Panes.dark true.}{fig:dark}
@@ -13877,7 +13861,7 @@ one also expects from an editor today, are in Chapter~\ref{chap:ide}.
 
 The window system of \plan, rio, has 8~800 LOC, and gives to each program its own virtual screen, keyboard, and
 mouse. The \book{Windows} explains it. The one of \tix does the same in about 800 LOC. The panes of this
-chapter, with the editor, have about 300, because there are no other processes to deceive.
+chapter, with the editor, have about 430, because there are no other processes to deceive.
 
 \section{Overview}
 
@@ -13897,8 +13881,8 @@ There are two columns, and each column is divided in panes:
    +---------------------------------+------------------+
 \end{vdiagram}
 
-The first row of each pane, the {toolbar}, is a text as the others. It starts with some commands separated by bars, but you can write others and click on them. There are no
-menus and no buttons to program.
+The first row of each pane, the {toolbar}, is a text as the others. It starts with some commands separated by bars, but you can write others and click on them. So there are
+no buttons to program.
 
 \section{The elements: [[UI]]}
 
@@ -15301,7 +15285,7 @@ finally arrives, and where it will stay.
 When a command runs, nothing else happens on the screen until its end. For a long command, a thread is a solution, and we will see an example with the Web. But this must be decided by who writes the
 command.
 
-You now know how the system works, from the instruction to the click. The next two parts use it, first to talk to other computers, then for the applications.
+You now know how the system works, from the instruction to the click. The next three parts use it, first to talk to other computers, then for the tools, such as the shell and the IDE, and finally for the applications.
 
 \section{Exercises}
 
@@ -15622,7 +15606,7 @@ let pseudo (proto : int) (src : addr) (dst : addr) (n : int) : int =
   sum (proto + n) (src ^ dst) 0 8
 @
 
-When a datagram arrives, the stack puts it in a list, and the function that waits for it takes it there:
+When a datagram arrives, it is put in a list of the record [<Tcp.stack>], the state of the network, presented in the next chapter. The function that waits for it takes it there:
 
 <<function [[Udp.take]]>>=
 (* [take st port]: the datagrams that came for port, taken from the
@@ -16090,8 +16074,8 @@ type seg = {
 }
 @
 
-Look at the condition for the data: only the segment that starts exactly at [[rcv]] is accepted. The ones that arrive too early are thrown away, even if they are correct. The sender will send them again. The data must also fit in the window that we announced. A real implementation keeps them, which avoids
-some work for the network but needs a list of holes. In both cases, a confirmation is sent, to say again what we expect.
+Look at the condition for the data: only the segment that starts exactly at [[rcv]] is accepted. The ones that arrive too early are thrown away, even if they are correct. The sender will send them again. A real implementation keeps them, which avoids
+some work for the network but needs a list of holes. The data must also fit in the window that we announced. Accepted or not, a confirmation is sent, to say again what we expect.
 
 \section{The end of a connection}
 
@@ -17275,7 +17259,7 @@ let name_ (url : string) : string =
     | _ -> s
 @
 
-The function returns immediately, and the desktop continues. When the page is ready, the thread puts it in the text of the pane. Here you can see the comfort of the cooperative threads. The thread modifies a text that the desktop also uses, without a lock, because the desktop cannot run in the middle of [<Http.show()>].
+The function returns immediately, and the desktop continues. When the page is ready, the thread puts it in the text of the pane. Here you can see the comfort of the cooperative threads. The thread modifies a text that the desktop also uses, without a lock, because the desktop cannot run in the middle of the local function [[show]].
 
 There is still a problem, a more subtle one. The user can click on another link before the end. There are then two threads for the same pane, and the first page could arrive last. So each request has a number, and only the last one can write its result.
 
@@ -18017,20 +18001,20 @@ to add it to [[Vcs]].
 \label{chap:ide}
 %files: editor/Ide.ml, and the notes of compiler/Parser.ml
 
-An editor for programmers colours the words of a program, says the type of a name, and jumps to its definition. Today this is the work of a {language server}, a
+An editor for programmers colors the words of a program, says the type of a name, and jumps to its definition. Today this is the work of a {language server}, a
 separate program that the editor talks to by a protocol, LSP~\cite{lsp}. For \ocaml, this server has its own copy of the parser and the type checker, reads the
 compiled interfaces of the other modules from the disk, and keeps all this up to date while the user types. It has tens of thousands of lines.
 
 In \uix, all this is already there. The compiler is in the same address space as the editor, and the toplevel has the types of every module loaded
-(Chapter~\ref{chap:toplevel}). In this chapter I will present an IDE of less than 400 lines that uses them: the names of a module coloured by what they are,
+(Chapter~\ref{chap:toplevel}). In this chapter I will present an IDE of less than 400 lines that uses them: the names of a module colored by what they are,
 five items in the menu of the right button, Type, Value, Definition, Uses and Trace, and places, such as an error's file and line, that the middle button opens.
 
 \section{Overview}
 
-[[Syntax]] colours a program from its characters (Section~\ref{sec:syntax}). It sees that [[v]] is a name, but not whether it is a parameter, a local, or a function of
+[[Syntax]] colors a program from its characters (Section~\ref{sec:syntax}). It sees that [[v]] is a name, but not whether it is a parameter, a local, or a function of
 another module. The parser knows it, with a little help: the names bound around each name it reads. The work is divided as follows:
 \begin{vdiagram}
-   a key typed              the text changes       Syntax's colours, at once
+   a key typed              the text changes       Syntax's colors, at once
        |
    6 ticks later, the text the same (0.3 s)
        |
@@ -18040,14 +18024,14 @@ another module. The parser knows it, with a little help: the names bound around 
        |  Parser.notes       each name: its role, where it is bound
        |  Types.check_module the first error, against the other modules
        v
-   Ide.analyse              the roles laid over Syntax's colours
+   Ide.analyse              the roles laid over Syntax's colors
 
    the right button         Type        Ide.type_of     the Log
                             Definition  Ide.definition  a caret, a pane
 \end{vdiagram}
 
-The analysis is not made at each key. Parsing and checking Desktop.ml costs about 12 million instructions, about a tenth of a second on the machine. This would
-be too long between two keys, but it is nothing when the user stops typing. The text keeps the colours of [[Syntax]] meanwhile, and they are almost the same.
+The analysis is not made at each key. Parsing and checking Desktop.ml costs about 12 million instructions, about a third of a second on the machine of Section~\ref{sec:mips}. This would
+be too long between two keys, but it is nothing when the user stops typing. The text keeps the colors of [[Syntax]] meanwhile, and they are almost the same.
 
 \section{The notes of the parser}
 
@@ -18120,7 +18104,7 @@ name, [[scoped]] is around a [[fun]], a [[for]], a case of a [[match]], and the 
 In [[fun_params]] they are parameters, in a [[let]] or a case they are locals. Rather than give this role to every function that parses a pattern, the state
 remembers it, in [[binder]].
 
-The editor wants to colour a module that does not parse yet, while the user writes it. The parser of the compiler stops at the first error. This one parses the
+The editor wants to color a module that does not parse yet, while the user writes it. The parser of the compiler stops at the first error. This one parses the
 items one by one, and after an error it skips to the next keyword that starts a line, as each item of \uix does:
 
 <<function [[Parser.notes]]>>=
@@ -18236,7 +18220,7 @@ let watch (v : TextView.t) (file : string) : unit =
     :: !watched_
 @
 
-At each tick, a text that changed starts to count again, and a text that stayed the same for six ticks is analysed once. A pane that was closed is forgotten:
+At each tick, a text that changed starts to count again, and a text that stayed the same for six ticks is analyzed once. A pane that was closed is forgotten:
 
 <<function [[Ide.tick]]>>=
 (* [tick ()]: each text that stayed the same for long enough analysed,
@@ -18260,7 +18244,7 @@ let tick () : TextView.t list =
   |> List.map (fun (w : watched) -> w.view)
 @
 
-The desktop waits without limit when no pane wants the ticks (Section~\ref{sec:desktop-loop}). But then the text would never be analysed. So the loop asks
+The desktop waits without limit when no pane wants the ticks (Section~\ref{sec:desktop-loop}). But then the text would never be analyzed. So the loop asks
 [[due]] too:
 
 <<function [[Ide.due]]>>=
@@ -18272,10 +18256,10 @@ let due () : bool =
     !watched_
 @
 
-\section{The colours}
+\section{The colors}
 
-The analysis takes the colours of [[Syntax]], the ones the view had, and puts the role's colour over each name that has one. A global keeps the colour of
-[[Syntax]]: there are too many of them, and a text where everything has a colour is not easier to read. The colours are given to the view as if [[Syntax]]
+The analysis takes the colors of [[Syntax]], the ones the view had, and puts the role's color over each name that has one. A global keeps the color of
+[[Syntax]]: there are too many of them, and a text where everything has a color is not easier to read. The colors are given to the view as if [[Syntax]]
 had computed them ([<TextView.styles()>]), so the drawing does not change:
 
 <<function [[Ide.style]]>>=
@@ -18289,6 +18273,9 @@ let style (r : char) : Texts.style option =
   | 'd' -> Some Texts.Defined
   | _ -> None
 @
+
+The lines about [[heat]] and [[shares]] color the functions where a profile found much time. You can skip them until Appendix~\ref{chap:profiling}.
+
 <<function [[Ide.analyse]]>>=
 (* [analyse w]: its text's names and error, and the view's styles,
  * Syntax's with the names' laid over and the error's line (flag), but
@@ -18319,7 +18306,7 @@ let analyse (w : watched) : unit =
   w.view.colored <- (w.seen, Bytes.to_string out)
 @
 
-A name with a module, like [[TextView.t]], is one token. Only its last part takes the colour, since the module's keeps the colour of a module:
+A name with a module, like [[TextView.t]], is one token. Only its last part takes the color, since the module's keeps the color of a module:
 
 <<function [[Ide.dot]]>>=
 (* Where the last part of the name at a, n long, starts in s: after
@@ -18387,7 +18374,7 @@ let name_at (v : TextView.t) (i : int)
       | [] -> None)
 @
 
-For a global, the toplevel already knows its type: it is what it prints for the completion of the shell ([<Command.names()>]). For a parameter or a local, it
+For a global, the toplevel already knows its type: it is what the shell prints for [[help List]] ([<Command.names()>]). For a parameter or a local, it
 does not, since the type checker forgets the types of the locals once a function is checked. So the IDE says where the name is bound:
 
 <<function [[Ide.defines]]>>=
@@ -18397,6 +18384,8 @@ let defines (text : string) (r : char) (x : string)
     ((b, k, q, at) : int * int * char * int) : bool =
   q = r && at = b && String.sub text b k = x
 @
+
+A name without a module is the module's own when it defines it, and else one of [[Stdlib]], which every module sees:
 
 <<function [[Ide.split]]>>=
 (* [split w name]: the module and the value of a global name: List.map;
@@ -18432,7 +18421,7 @@ let type_of (v : TextView.t) (i : int) : string =
           | None -> name ^ ": no type known"))
 @
 
-The definition of a local or a parameter is in the notes, where it is bound. For a global, the IDE looks for its module's file, and analyses it too. A definition
+The definition of a local or a parameter is in the notes, where it is bound. For a global, the IDE looks for its module's file, and analyzes it too. A definition
 is a note bound to itself: for a value, the note of its name with the role [[Defined]], and for a type or a field, the one where the type definition names it:
 
 <<function [[Ide.file_of]]>>=
@@ -18542,7 +18531,7 @@ let uses (v : TextView.t) (i : int) : string list =
       places w.file w.seen (fun (k : int) _ -> List.mem k lines)
 @
 
-The places are written by one function, from the lines that a test keeps; the menu's Grep, further on, uses it too:
+The places are written by one function, from the lines that a test keeps; the menu's Grep (Section~\ref{sec:desktop-menu}) uses it too:
 
 <<function [[Ide.line_of]]>>=
 (* The line (from 1) of s where the offset i is. *)
@@ -18568,7 +18557,7 @@ let places (file : string) (text : string) (keep : int -> string -> bool)
 Two more features come almost for free once [[show]] exists. The first one is the {place}. The compiler's errors start with a file and a line, such as
 [[micro/ui/Panes.ml:42]], and the middle button on such a word opens the file at this line. It is a small version of the plumber of \plan, which decides what
 to do with a word by its shape. A place is a word like the others in a text, so anything that prints places can be navigated: the errors in the Log, but
-also a phrase typed in the Launcher, or a list of the uses of a name if a command printed one:
+also a phrase typed in the Launcher, or the list of the uses of a name:
 
 <<function [[Desktop.run]]>>=
 (* [run p v at]: what a click of the middle button does at at: the file
@@ -18638,7 +18627,7 @@ let global (v : TextView.t) (i : int) : string option =
   | _ -> None
 @
 
-A name without a module is the module's own when it defines it, and else one of [[Stdlib]], which every module sees:
+The name of a module is the one of its file, without the directory and the [[.ml]]:
 
 <<function [[Ide.module_of]]>>=
 (* The module of a file: Panes for micro/ui/Panes.ml. *)
@@ -18772,8 +18761,8 @@ let check () : string list =
 
 \section{What is missing}
 
-A language server does more. The type of a local is not known, because the type checker keeps only the types of the globals. The error found by the analysis is
-kept but not shown in the text. There is no renaming, and no completion in the editor. The first one would be easy:
+A language server does more. The type of a local is not known, because the type checker keeps only the types of the globals.
+There is no renaming, and no completion in the editor. The first one would be easy:
 the notes already say where each name is bound, so the places to change are the notes that point to the same place, as for Uses.
 
 %##############################################################################
@@ -18791,7 +18780,7 @@ done there. This is why these programs are so short, and why they can be read in
 \label{chap:calc}
 %files: apps/Calc.ml Time.ml Music.ml
 
-We already saw programs that one uses every day: the editor, the browser, and the shell. But they all show a text. The applications of this part draw what they want in their pane. How to write such a {graphical application} for \uix? In this chapter I will present three small ones, a calculator, a clock, and a music player. The first one shows how a user interface is made, the second one reacts to the
+We already saw programs that one uses every day: the editor, the browser, and the shell. But they all show a text. Most applications of this part draw what they want in their pane. How to write such a {graphical application} for \uix? In this chapter I will present three small ones, a calculator, a clock, and a music player. The first one shows how a user interface is made, the second one reacts to the
 time, and the third one must also be on time.
 %ydone: should we say "graphical application" or just "application" is fine? also can maybe add a trans: saying we already saw some applications with the shell, web browser
 
@@ -19073,7 +19062,7 @@ Here is the clock at 3:00:30. All is placed with [<Time.at_minute()>], from the 
 \end{vdiagram}
 %ydone: maybe ASCII diagram with see clock and how each element in code before refer to it?
 
-Each hand is a triangle, drawn by the polygons of Chapter~\ref{chap:graphics}. The hand of the hours also moves with the minutes, as on a real clock.
+The hands of the hours and of the minutes are triangles, drawn by the polygons of Chapter~\ref{chap:graphics}. The one of the seconds is only a line. The hand of the hours also moves with the minutes, as on a real clock.
 
 <<function [[Time.clock]]>>=
 (* The clock that read gives, drawn again when its second changes. *)
@@ -19607,7 +19596,7 @@ let view (r : Cap.read) (file : string) : unit =
 \section{The spreadsheet}
 \label{sec:sheet}
 
-The table of Figure~\ref{fig:sheet} is a small budget. The line above it shows what the selected cell really contains, here a formula. The third column has all the errors that a formula can make.
+The table of Figure~\ref{fig:sheet} is a small budget. The line above it shows what the selected cell really contains, here a formula. The third column has two correct formulas, and four of the five errors that a formula can make.
 
 \pane{sheet}{0 448 500 768}{The spreadsheet. The cell {\tt b4} contains a formula.}{fig:sheet}
 
@@ -20091,11 +20080,11 @@ let view (r : Cap.read) (file : string) (values : string) (labels : string)
 \section{The paint program}
 \label{sec:paint}
 
-Figure~\ref{fig:paint} shows one drawing with all the tools: the colors and the tools are at the top, and the selected tool is in grey.
+Figure~\ref{fig:paint} shows one drawing with all the tools: the colors and the tools are at the top, and the selected tool is in gray.
 
 \pane{paint}{0 0 682 768}{The paint program.}{fig:paint}
 
-The last application is of another kind. The user produces {shapes}, which are kept in a list. It is then possible to undo any of them, which a grid of pixels does not permit:
+The last application is of another kind. The user produces {shapes}, which are kept in a list. It is then possible to undo the last one, then the one before, and so on, which a grid of pixels does not permit:
 
 <<type [[Paint.shape]]>>=
 (* A stroke, a line, a polygon, a frame or an arrow: a stroke's hexagons
@@ -20240,6 +20229,8 @@ let arrow (t : t) (a : Graphics.point) (b : Graphics.point) : unit =
     [ b; (bx - ux - (uy / 2), by - uy + (ux / 2));
       (bx - ux + (uy / 2), by - uy - (ux / 2)) ]
 @
+
+The head of the arrow needs the length of the line, so a square root. The method of Newton computes it with integers. It starts from a number too big, and takes the average of [[x]] and [[n / x]] until it does not go down anymore:
 
 <<function [[Paint.isqrt]]>>=
 let rec isqrt (n : int) (x : int) : int =
@@ -20536,7 +20527,7 @@ simulated, fast enough to draw a whole picture many times per second? Nothing in
 
 \section{Overview}
 
-A game has the structure of the applications of Chapter~\ref{chap:calc}, with one difference. The world changes even if the user does nothing:
+A game has the structure of the applications of Chapter~\ref{chap:calc}, and as for the clock, the world changes even if the user does nothing:
 \begin{vdiagram}
    Tick     (20 times per second)  --> the world advances by one step
    Key      an arrow is pressed    --> changes a direction, or a speed
@@ -20546,7 +20537,7 @@ A game has the structure of the applications of Chapter~\ref{chap:calc}, with on
                                    draw: the whole field again
 \end{vdiagram}
 
-The keys do not move the objects directly. They modify the state, and the next tick uses it. Everything then moves at a constant speed, no matter how the keys are pressed. And since the only source of time is the tick, the tests can
+In general, the keys do not move the objects directly. They modify the state, and the next tick uses it. Everything then moves at a constant speed, no matter how the keys are pressed. And since the only source of time is the tick, the tests can
 replay a whole game and obtain the same picture.
 
 \section{Snake}
@@ -20653,7 +20644,7 @@ let rec place_food (s : t) : unit =
   if List.mem f s.body then place_food s else s.food <- f
 @
 
-The first number, the {seed}, is always 1, so each game has the same sequence. This is not very fun for the player, but it is good for the tests.
+The first number, the {seed}, is always 1, so the first game of each pane has the same sequence. This is not very fun for the player, but it is good for the tests.
 
 <<constants [[Snake]] colors>>=
 let night : int = Graphics.rgb 32 32 64  (* the field's *)
@@ -20991,7 +20982,7 @@ In the next game, a character runs and jumps in a world much larger than the scr
 
 \subsection{The world}
 
-The world is made of {tiles}, squares of 16 pixels. It is drawn in the program itself, with characters:
+The world is made of {tiles}, squares of 16 pixels. It is drawn in the program itself, with characters: [[#]] is the ground, [[B]] a block, [[o]] a coin, [[c]] an enemy, and [[F]] the flag at the end:
 
 <<constants [[Platformer]] sizes>>=
 let tile : int = 16
@@ -21182,7 +21173,7 @@ let move (t : t) : unit =
 @
 
 The positions are in quarters of pixels, which gives slow movements without floating point numbers. The horizontal and the vertical moves are done one after the other. If the character arrives in a wall, it is
-put back exactly against it. By doing the two directions separately, one knows which side was touched, and so whether the character is on the ground, or if it must slide along a wall.
+put back exactly against it. By doing the two directions separately, one knows which side was touched, and a character stopped by a wall can still fall or jump along it. To know if it is on the ground, one looks one pixel under its feet.
 
 <<function [[Platformer.take]]>>=
 (* The coins the runner is on, taken. *)
@@ -21399,7 +21390,7 @@ black. For the others, $z$ goes away, and the color says after how many turns. A
 
 \subsection{Numbers with a fraction}
 
-The coordinates are numbers such as -0.5 or 1.25. The usual program would use floating point numbers, but u-ML does not have them. The solution is {fixed point} numbers. A number is represented by an integer that counts very small parts of the unit, here 8192ths:
+The coordinates are numbers such as -0.5 or 1.25. The usual program would use floating point numbers, but u-ML does not have them. The solution is again the fixed point numbers, as for the clock (Chapter~\ref{chap:calc}). A number is represented by an integer that counts very small parts of the unit, here 8192ths:
 \begin{vdiagram}
        1.25    is    10240                        1.25 * 8192
        1.25 + 0.5    10240 + 4096                 the same addition
@@ -22897,7 +22888,7 @@ let things : (string * int * string) list =
     ("pointer", 4, "a pointer, a long thread with a hook at its end") ]
 @
 
-This is almost all the game. To make the cave bigger, one adds rooms to this array, and the functions below do not change.
+This is almost all the game. To make the cave bigger, one adds rooms to this array. In the functions below, only the size of the map changes.
 
 \subsection{The state}
 
@@ -22929,7 +22920,7 @@ let playing () : t =
       t
 @
 
-All the commands call [[playing]] first. The exceptions are shown by the toplevel, as for any command that fails, so there is nothing to do for the errors.
+All the commands except [[start]] call [[playing]] first. The exceptions are shown by the toplevel, as for any command that fails, so there is nothing to do for the errors.
 
 \subsection{Telling the story}
 
@@ -23627,7 +23618,7 @@ let run_jit (m : Machine.t) (check : bool) (count : bool) : int =
 
 \subsection{Two translators}
 
-There are two JITs, in [[machine/jit/]]. They are bigger than the machine itself, and I will only describe their ideas.
+There are two JITs, in [[machine/jit/]]. Together they are three times bigger than the machine itself, and I will only describe their ideas.
 
 The first one produces instructions of the 32-bit ARM. A stack machine moves words a lot, and [[LOCAL]] and [[SETLOCAL]] alone are a third of the instructions executed. So during the translation of a block, the JIT remembers which register contains which
 word of the stack, and avoids most of the accesses to the memory:
@@ -23700,7 +23691,7 @@ would be more work, since ours do in one instruction what a real disk does in th
 %******************************************************************************
 \label{chap:conclusion}
 
-You now know how a whole computer system works: its machine, its compiler, its kernel, its windows, its network, and its applications. There is no line of \uix that you have not seen, or that you could not find in the appendices, except a small demo, [[Life]]. Of the machine, only the JIT compilers and the programs for \tix and for the Web were left out.
+You now know how a whole computer system works: its machine, its compiler, its kernel, its windows, its network, and its applications. There is no line of \uix that you have not seen, or that you could not find in the appendices, except a small demo, [[Life]]. Of the machine and the compiler, only the JIT compilers and the programs for \tix and for the Web were left out.
 
 Come back to the click on [<Utils.ls>] of Section~\ref{sec:overview-trace}. When you read it the first time, each step was a name. You can now open each of these steps, and go down to the instruction: the device that
 reports the event, the layout that finds the character, the tokens, the tree, the types with their capability, the stack code, the directory in its sixteen sectors, the string of the answer, the spans, and the pixels. It is rare to be able to follow such a trace without meeting a box that one cannot open.
@@ -24030,7 +24021,7 @@ It would be natural to keep a list of u-ML. But the collector moves the blocks o
         +-----------------------------------+
 \end{vdiagram}
 
-The machine must find the first record. It keeps its address in a word, that the kernel reads and writes with the first device:
+The machine must find the first record. It keeps its address in a word, that the kernel reads and writes with the device of the memory, the number 1:
 
 <<functions [[Mem]] table of names>>=
 (* The loader's table of names (Load), another word the machine keeps,
@@ -24219,14 +24210,14 @@ let map = ref "" and addresses = ref "" in
 
 Here is the beginning of the profile of the start of \uix:
 \begin{vdiagram}
-  micro-machine: 838371832 instructions, by function (3689 names)
-    80247101   9.6% Stdlib.=
-    51295480   6.1% (main)
-    40546269   4.8% Hashtbl.hash_value_
-    32996650   3.9% Stdlib.blit_bytes_
-    29844435   3.6% Stdlib.differ_
-    27739633   3.3% Lexer.peek
-    23398380   2.8% List.mem
+  micro-machine: 970861776 instructions, by function (4126 names)
+    93374186   9.6% Stdlib.=
+    59183358   6.1% (main)
+    46914253   4.8% Hashtbl.hash_value_
+    38606404   4.0% Stdlib.blit_bytes_
+    34725307   3.6% Stdlib.differ_
+    31743326   3.3% Lexer.peek
+    27105845   2.8% List.mem
 \end{vdiagram}
 
 The start is the compilation of 70 modules, and a compiler spends its time looking for names in tables. This is what you see here: strings are hashed and compared. There is no function to optimize that would change everything. Now a game, [[games/Wolfenstein.ml]], while the player turns for two seconds in the labyrinth, before the machine could fill a box (see [<Bytes.fill_rows()>]):
@@ -24362,8 +24353,8 @@ Here is a session, on the demo of Mandelbrot's set:
 
 \subsection{The heat in the editor}
 
-A list of names is still far from the code. The IDE of Chapter~\ref{chap:ide} already colours the definitions of a module, so it can also colour them by their heat. After
-each [[stop]], it analyses its modules again, and a function that took much of the time is shown in red (Figure~\ref{fig:heat}):
+A list of names is still far from the code. The IDE of Chapter~\ref{chap:ide} already colors the definitions of a module, so it can also color them by their heat. After
+each [[stop]], it analyzes its modules again, and a function that took much of the time is shown in red (Figure~\ref{fig:heat}):
 
 <<function [[Ide.heat]]>>=
 (* The style of a function of the module m by its share of the last
@@ -24391,7 +24382,7 @@ let share (f : string) : string =
 
 \pane{profile}{0 0 682 384}{The demo's module after a profile: [[escape]], where most of the time went, is hot.}{fig:heat}
 
-Each piece was already there: the timer for the commands, the names for the machine's profile, the colours for the IDE, and the places, with which the figure's pane was
+Each piece was already there: the timer for the commands, the names for the machine's profile, the colors for the IDE, and the places, with which the figure's pane was
 opened at the right line. The profiler itself is less than a hundred lines.
 
 \section{The heap, seen from inside}

@@ -12,7 +12,9 @@ code, and syncweb will keep them and the sources of `micro/` the same.
 **Status: steps 1 to 4 are done (2026-12-26): every chapter is written,
 and the book has all of `micro/`'s sources but the front ends for t-IX
 and the web and the JITs. The author's two reviews (step 5) are
-answered (2027-01-02), the second one of the whole book.**
+answered (2027-01-02), the second one of the whole book. Claude then
+read the whole book against the code (2027-01-02), and corrected 86
+places.**
 
 ## Decided
 
@@ -198,6 +200,9 @@ paragraph of "What is missing" in eight chapters.
 - How much of the hosts' code goes in the book is for the author to
   confirm. `Peer` and the small Unix host are in it, whole; the JITs and
   the front ends for t-IX and the web are only described.
+- `String.index_from` does not check its index, so a program can read the
+  memory outside the string with it, and the chapter on the library says
+  that no function without an underscore permits this.
 
 ## Appendix: the trial of syncweb (2026-12-26)
 

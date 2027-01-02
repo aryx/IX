@@ -5,9 +5,10 @@
 % outside the kernel. Rules 5 and 6 check how the capabilities are used:
 % a driver asks for one at each way to its device, and a function takes
 % no capability that it does not use. Rule 7 keeps Stdlib's primitives
-% that go around the types (magic_) to the units listed. micro/tests/analyze.sh runs them
-% on the system the boot loads, and on tests/analyze/, modules that
-% break each.
+% that go around the types (magic_) to the units listed, and rules 8
+% and 9 check that these units are safe for any index. micro/tests/analyze.sh
+% runs them on the library and the system that the boot loads, and on
+% tests/analyze/, modules that break each.
 %
 % (No kernel.dl, the table of analyzers/datalog/bugs/kernel.dl: its rules
 % follow a user's values into a kernel through its system calls, and u-IX
@@ -25,6 +26,8 @@ may_declare('Mem.peek'). may_declare('Mem.poke'). may_declare('Mem.peek_byte').
 may_declare('Mem.poke_byte'). may_declare('Mem.sp'). may_declare('Mem.obj').
 may_declare('Mem.addr'). may_declare('Mem.switch').
 may_declare('Mem.resume').
+% (the library's own two, for a block's address and its last word)
+may_declare('Stdlib.addr_'). may_declare('Stdlib.poke_').
 
 kernel_unit('Mem'). kernel_unit('Heap'). kernel_unit('Thread'). kernel_unit('Cap').
 kernel_unit('Trap').
@@ -33,6 +36,8 @@ kernel_unit('Disk'). kernel_unit('Files'). kernel_unit('Screen').
 kernel_unit('Input'). kernel_unit('Command'). kernel_unit('Load').
 kernel_unit('Toplevel'). kernel_unit('Boot'). kernel_unit('Net').
 kernel_unit('Speaker').
+% (the library's, which give addresses to the machine's copier)
+kernel_unit('Stdlib'). kernel_unit('Bytes').
 
 % The debugger's units, which read the machine as the kernel does: the
 % heap's words (Usage), the loader's names (Profile), a traced call's
@@ -40,9 +45,9 @@ kernel_unit('Speaker').
 debugger_unit('Usage'). debugger_unit('Profile'). debugger_unit('Trace').
 
 % The devices' drivers, which may use the instruction io (Stdlib's io_):
-% Stdlib for the console, Mem for the heap's registers, Trap for the
-% timer.
-driver('Stdlib'). driver('Mem'). driver('Trap').
+% Stdlib for the console and the copier, Bytes for the copier, Mem for
+% the heap's registers, Trap for the timer.
+driver('Stdlib'). driver('Bytes'). driver('Mem'). driver('Trap').
 driver('Disk'). driver('Screen').
 driver('Input'). driver('Net'). driver('Clock'). driver('Speaker').
 
@@ -158,3 +163,56 @@ goes_around(F) :- external_arg(_, F, P, 1, _), unsafe_prim(P).
 goes_around(F) :- read_global(G, F), external_prim(G, P), unsafe_prim(P).
 rule_broken(F, 'a primitive around the types outside the units that may') :-
   goes_around(F), fun_unit(F, U), not may_go_around(U).
+
+% 8. A function that gives one of its parameters as an index to a
+% primitive that checks nothing compares it first: String.index_from did
+% not, and read the memory past the string (2027-01-02). An index is
+% followed back through sums, loops, and calls; an order comparison
+% anywhere in a function it goes through excuses it, whatever the other
+% side is. What is seen is a check forgotten, not a check that is wrong.
+order('<'). order('<='). order('>'). order('>=').
+compared(V) :- int_op(_, _, _, C, V, _), order(C).
+compared(V) :- int_op(_, _, _, C, _, V), order(C).
+value_of(V, G) :- assign(V, P), parameter(G, 1, P).
+compared(V) :- argument(I, 1, V), target(I, G), value_of(W, G), compared(W).
+% (Array's own function for it)
+checks(F) :- in_function(I, F), call_indirect(I, 'Array.check_').
+
+index_prim('getidx'). index_prim('setidx').
+index_prim('getbyte'). index_prim('setbyte').
+index(V) :- external_arg(_, _, P, 2, V), index_prim(P).
+index(V) :- index(W), assign(W, V).
+index(V) :- index(R), int_op(_, _, R, '+', V, _).
+index(V) :- index(R), int_op(_, _, R, '+', _, V).
+index(V) :- index(R), int_op(_, _, R, '-', V, _).
+index(V) :- argument(I, 1, V), target(I, G), value_of(W, G), index(W),
+  not compared(W).
+
+% The functions whose callers check, as their last _ says.
+callers_check('Stdlib.blit_bytes_'). callers_check('Stdlib.fill_bytes_').
+callers_check('Stdlib.differ_'). callers_check('Stdlib.compare_fields_').
+callers_check('Stdlib.fill_').
+callers_check(G) :- inner(G, F), callers_check(F).
+% A toplevel function or a stage of it: what a local one is given comes
+% from there, and is followed through its calls.
+toplevel_stage(F) :- toplevel_fun(F).
+toplevel_stage(G) :- inner(G, F), toplevel_stage(F).
+rule_broken(G, 'an index given to an unchecked primitive, never compared') :-
+  toplevel_stage(G), value_of(V, G), index(V), not compared(V), not checks(G),
+  not callers_check(G).
+
+% 9. In a function that goes around the types, or in a unit that may, no
+% check compares a sum of a parameter and of another number: start + n >
+% length s is false when the sum is past the biggest integer, and
+% Bytes.fill_rows then wrote in other values. start > length s - n says
+% the same and cannot overflow, n being at least 0.
+of_param(V) :- value_of(V, _).
+of_param(R) :- of_param(A), int_op(_, _, R, '+', A, _).
+of_param(R) :- of_param(B), int_op(_, _, R, '+', _, B).
+number(V) :- of_param(V).
+number(R) :- int_op(_, _, R, _, _, _).
+rule_broken(F, 'a check of a sum, which may overflow: a > n - b, not a + b > n') :-
+  int_op(_, F, R, '+', A, B), of_param(R), number(A), number(B), compared(R),
+  careful(F).
+careful(F) :- goes_around(F).
+careful(F) :- fun_unit(F, U), may_go_around(U).

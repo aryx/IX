@@ -3046,13 +3046,13 @@ let rec compare (a : 'a) (b : 'a) : int =
   | _ when is_closure_ a -> invalid_arg "compare: functional value"
   | _ when tag_ a != tag_ b -> if lt_ (tag_ a) (tag_ b) then -1 else 1
   | _ when size_ a != size_ b -> if lt_ (size_ a) (size_ b) then -1 else 1
-  | _ -> compare_fields a b 0
+  | _ -> compare_fields_ a b 0
 
-and compare_fields (a : 'a) (b : 'a) (i : int) : int =
+and compare_fields_ (a : 'a) (b : 'a) (i : int) : int =
   if i == size_ a then 0
   else
     let c = compare (field_ a i) (field_ b i) in
-    if c == 0 then compare_fields a b (i + 1) else c
+    if c == 0 then compare_fields_ a b (i + 1) else c
 @
 %ydone: should use match () with ... when instead of all those nested ifs above?
 
@@ -3550,7 +3550,7 @@ let init (n : int) (f : int -> char) : string =
   s
 
 let sub (s : string) (start : int) (n : int) : string =
-  if start < 0 || n < 0 || start + n > length s then
+  if start < 0 || n < 0 || start > length s - n then
     invalid_arg "String.sub"
   else
     let t = make_string_ n in
@@ -3572,7 +3572,7 @@ kernel to analyze texts:
 <<functions [[String]] searching>>=
 let rec index_from (s : string) (i : int) (c : char) : int =
   if i == length s then raise Not_found
-  else if byte_ s i == magic_ c then i
+  else if get s i == c then i
   else index_from s (i + 1) c
 
 let index (s : string) (c : char) : int = index_from s 0 c
@@ -3638,7 +3638,7 @@ let set (b : bytes) (i : int) (c : char) : unit =
 <<functions [[Bytes]] fill and blit>>=
 (* The n bytes from at become c. *)
 let fill (b : bytes) (at : int) (n : int) (c : char) : unit =
-  if at < 0 || n < 0 || at + n > length b then
+  if at < 0 || n < 0 || at > length b - n then
     invalid_arg "Bytes.fill"
   else fill_bytes_ (magic_ b) at n (magic_ c)
 
@@ -3646,7 +3646,7 @@ let fill (b : bytes) (at : int) (n : int) (c : char) : unit =
 
 (* The n bytes of a from i copied to b from j; a may be b. *)
 let blit (a : bytes) (i : int) (b : bytes) (j : int) (n : int) : unit =
-  if i < 0 || j < 0 || n < 0 || i + n > length a || j + n > length b then
+  if i < 0 || j < 0 || n < 0 || i > length a - n || j > length b - n then
     invalid_arg "Bytes.blit"
   else blit_bytes_ (magic_ a) i (magic_ b) j n
 @
@@ -3664,6 +3664,41 @@ let blit_string (a : string) (i : int) (b : bytes) (j : int) (n : int) : unit =
 let sub_string (b : bytes) (i : int) (n : int) : string =
   String.sub (magic_ b) i n
 @
+
+\subsection{A check that checks nothing}
+\label{sec:bounds}
+%ydone: (asked in the chat) discuss the checks of the library
+
+I said that a function without underscore must be safe for any argument. \ocaml has the same rule, with another name: a function that does not check, such as
+[[String.unsafe_get]], says it at the beginning. In \uix it is the last character that says it, and the compiler
+refuses the name to the other modules. But nobody verifies that the functions with a normal name really check. When I read this chapter again, six of them
+did not.
+
+Two had no check. [<String.index_from()>] stopped when [[i]] was equal to the length, which is enough if [[i]] starts inside the string. With
+[[String.index_from "abc" 4 'z']], it never met the end, and searched in the whole memory. It now reads
+the characters with [<String.get()>]. The start of \uix, where the compiler cuts all the sources in lines, needs only 0.1\% more instructions. The other one was
+[<Stdlib.compare_fields_()>], which only missed its underscore.
+
+The four others had a check, but a wrong one. Here is the one of [<String.sub()>], before and after:
+\begin{vdiagram}
+   start < 0 || n < 0 || start + n > length s        before
+   start < 0 || n < 0 || start > length s - n        after
+\end{vdiagram}
+
+For a mathematician, the two lines are the same. But an integer has 30 bits. If [[start]] is 536870911, the biggest one, and [[n]] is 1, the sum is $-536870912$. This is not greater than the
+length, so the check accepts it. The subtraction cannot have this problem: when it is computed, we know that [[n]] is not negative, and a length is not either,
+so the result is between them.
+
+With [<String.sub()>], [<Bytes.fill()>], and [<Bytes.blit()>], the consequence was small. An index so big is outside the memory, and the machine stops the function with a trap. But
+[<Bytes.fill_rows()>], in Chapter~\ref{chap:graphics}, multiplies two of its arguments. With a good choice of the numbers, its check accepted a box much bigger than the bytes, and
+the machine wrote in the value of somebody else. On \unix, a program can only destroy its own memory with such a bug. Here there is one address space, and the types are
+the only protection (Chapter~\ref{chap:capabilities}), so a wrong check in the library is a hole in the whole system.
+
+This bug is a classic. The binary search of the library of Java had it for years, in \verb|(low + high) / 2|, and the same line was in a famous
+book where the program was proved
+correct\furl{https://research.google/blog/extra-extra-read-all-about-it-nearly-all-binary-searches-and-mergesorts-are-broken/}. A reader does not see it, because
+we read [[+]] as the one of mathematics. So a program must look for it: two rules of Section~\ref{sec:analyze-rules} now verify the library.
+
 
 \section{Arrays}
 
@@ -8941,9 +8976,19 @@ can talk to a device:
 \end{vdiagram}
 
 It reads as follows: the rule is broken by a function [[F]] if [[F]] uses the primitive [[io]], belongs to the module [[U]], and [[U]] is not
-in the list of the drivers. There are seven rules of this kind. One of them verifies the opposite problem, a function
+in the list of the drivers. There are nine rules of this kind. One of them verifies the opposite problem, a function
 that asks for a capability and does not use it. A type that asks for too much is a type
 that says nothing.
+
+The last two verify the library (Section~\ref{sec:bounds}). One says that a function which gives its parameter as an index to a primitive without a check, such as [[byte_]], must compare it with something before. It is
+not a proof, since any comparison is enough for the rule, but it finds the check that one forgot. The other one refuses a check that compares a sum:
+\begin{vdiagram}
+  rule_broken(F, 'a check of a sum, which may overflow: ...') :-
+    int_op(_, F, R, '+', A, B), of_param(R), number(A), number(B),
+    compared(R), careful(F).
+\end{vdiagram}
+
+Here [[R]] is the sum of [[A]] and [[B]], which comes from a parameter, and is compared. [[careful(F)]] says that [[F]] goes around the types, or is in a module that has the right to do it.
 
 The rule about [[Mem]] lists the modules that may use it: the kernel's, and three of the debugger's, which read the heap, the names of the functions, and the stack of a function traced
 (Appendix~\ref{chap:profiling}). They give sizes, kinds, names and values printed, never an address, so they ask for no capability.
@@ -12104,7 +12149,8 @@ The rows are filled by the machine, with one message for the whole box:
 let fill_rows (b : bytes) (at : int) (n : int) (rows : int) (stride : int)
     (c : char) : unit =
   if at < 0 || n < 0 || n > 0xfff || rows < 1 || stride < n
-     || at + ((rows - 1) * stride) + n > length b then
+     || at > length b - n
+     || rows - 1 > (length b - n - at) / max 1 stride then
     invalid_arg "Bytes.fill_rows"
   else
     let _ =

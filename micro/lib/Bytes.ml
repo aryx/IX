@@ -20,7 +20,7 @@ let set (b : bytes) (i : int) (c : char) : unit =
 (*s: functions [[Bytes]] fill and blit *)
 (* The n bytes from at become c. *)
 let fill (b : bytes) (at : int) (n : int) (c : char) : unit =
-  if at < 0 || n < 0 || at + n > length b then
+  if at < 0 || n < 0 || at > length b - n then
     invalid_arg "Bytes.fill"
   else fill_bytes_ (magic_ b) at n (magic_ c)
 
@@ -31,7 +31,8 @@ let fill (b : bytes) (at : int) (n : int) (c : char) : unit =
 let fill_rows (b : bytes) (at : int) (n : int) (rows : int) (stride : int)
     (c : char) : unit =
   if at < 0 || n < 0 || n > 0xfff || rows < 1 || stride < n
-     || at + ((rows - 1) * stride) + n > length b then
+     || at > length b - n
+     || rows - 1 > (length b - n - at) / max 1 stride then
     invalid_arg "Bytes.fill_rows"
   else
     let _ =
@@ -43,7 +44,7 @@ let fill_rows (b : bytes) (at : int) (n : int) (rows : int) (stride : int)
 
 (* The n bytes of a from i copied to b from j; a may be b. *)
 let blit (a : bytes) (i : int) (b : bytes) (j : int) (n : int) : unit =
-  if i < 0 || j < 0 || n < 0 || i + n > length a || j + n > length b then
+  if i < 0 || j < 0 || n < 0 || i > length a - n || j > length b - n then
     invalid_arg "Bytes.blit"
   else blit_bytes_ (magic_ a) i (magic_ b) j n
 (*e: functions [[Bytes]] fill and blit *)

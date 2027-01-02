@@ -1,0 +1,12 @@
+get: Invalid_argument
+index_from, the end: no exception
+index_from, past it: Invalid_argument
+index_from, before: Invalid_argument
+sub, all: no exception
+sub, the end: no exception
+sub, past it: Invalid_argument
+sub, max: Invalid_argument
+fill, max: Invalid_argument
+blit, from max: Invalid_argument
+blit, to max: Invalid_argument
+xxxxxxxx

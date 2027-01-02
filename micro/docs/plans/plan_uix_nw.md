@@ -200,9 +200,6 @@ paragraph of "What is missing" in eight chapters.
 - How much of the hosts' code goes in the book is for the author to
   confirm. `Peer` and the small Unix host are in it, whole; the JITs and
   the front ends for t-IX and the web are only described.
-- `String.index_from` does not check its index, so a program can read the
-  memory outside the string with it, and the chapter on the library says
-  that no function without an underscore permits this.
 
 ## Appendix: the trial of syncweb (2026-12-26)
 

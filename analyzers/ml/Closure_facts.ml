@@ -800,13 +800,14 @@ let is_int (x : expr) : bool =
  * number's flow, which the facts above leave (a scalar), for
  * bugs/kernel.dl (a user's value through arithmetic, a sum compared).
  * The primitives are OCaml's (%addint, %lessthan) and tiny-ml's, whose
- * library is TinyLibCore (%add, %lt: TinyML/Compile.ml) *)
+ * library is TinyLibCore (%add, %lt: TinyML/Compile.ml), and micro-ml's
+ * add and sub, its machine's instructions *)
 let int_op (site : string) (p : string) (args : expr list) (ret : string)
     (given : string array) : unit =
   let op =
     match p, args with
-    | ("%addint" | "%add"), _ -> Some "+"
-    | ("%subint" | "%sub"), _ -> Some "-"
+    | ("%addint" | "%add" | "add"), _ -> Some "+"
+    | ("%subint" | "%sub" | "sub"), _ -> Some "-"
     | ("%lessthan" | "%lt"), a :: _ when is_int a -> Some "<"
     | ("%lessequal" | "%le"), a :: _ when is_int a -> Some "<="
     | ("%greaterthan" | "%gt"), a :: _ when is_int a -> Some ">"
@@ -1085,7 +1086,9 @@ let rec flow (name : string option) (x : expr) (dst : string) : unit =
       flow None c (junk ());
       flow None body (junk ());
       in_loop := old
-  | Efor (_, lo, hi, _, body) -> scalar dst; flow None lo (junk ()); flow None hi (junk ()); flow None body (junk ())
+  | Efor (v, lo, hi, _, body) ->
+      (* (the counter starts as lo, a number's flow as int_op's) *)
+      scalar dst; flow None lo (local v); flow None hi (junk ()); flow None body (junk ())
   | Eassert e -> scalar dst; flow None e (junk ())
 
 (* x |> g a and g a @@ x: the call g a x, as mini-ml's Lower compiles it,

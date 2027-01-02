@@ -1,2 +1,3 @@
+bug? lib/List.ml:93: stack: List.map2 calls itself, not a tail call, over a list
 bug? tests/analyze/driver/Disk.ml: rule: Disk.size, a device reached by a function that takes no capability
-1 bugs? (rule 1)
+2 bugs? (stack 1, rule 1)

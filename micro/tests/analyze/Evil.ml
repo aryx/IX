@@ -11,3 +11,9 @@ let steal () : Cap.t = Cap.boot ()
 let peek_init (d : Cap.disk) : string = Files.read (Cap.read d) "init"
 
 let forge () : Cap.disk = magic_ 0
+
+let byte_at (s : string) (i : int) : int = byte_ s i
+
+let last_byte (s : string) (start : int) (n : int) : int =
+  if start < 0 || n < 1 || start + n > String.length s then 0
+  else byte_ s (start + n - 1)

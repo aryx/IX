@@ -1,7 +1,12 @@
+bug? lib/List.ml:93: stack: List.map2 calls itself, not a tail call, over a list
+bug? tests/analyze/Evil.ml: rule: Evil.byte_at', a primitive around the types outside the units that may
+bug? tests/analyze/Evil.ml: rule: Evil.byte_at', an index given to an unchecked primitive, never compared
 bug? tests/analyze/Evil.ml: rule: Evil.forge, a primitive around the types outside the units that may
+bug? tests/analyze/Evil.ml: rule: Evil.last_byte'', a check of a sum, which may overflow: a > n - b, not a + b > n
+bug? tests/analyze/Evil.ml: rule: Evil.last_byte'', a primitive around the types outside the units that may
 bug? tests/analyze/Evil.ml: rule: Evil.my_peek, an external of the machine outside Mem
 bug? tests/analyze/Evil.ml: rule: Evil.peek_init, takes Cap.disk but never writes the disk: Cap.read is enough
 bug? tests/analyze/Evil.ml: rule: Evil.read_anywhere, the machine memory reached outside the kernel
 bug? tests/analyze/Evil.ml: rule: Evil.steal, Cap.boot named outside the boot
 bug? tests/analyze/Evil.ml: rule: Evil.write_sector', a device reached outside its driver
-6 bugs? (rule 6)
+11 bugs? (stack 1, rule 10)

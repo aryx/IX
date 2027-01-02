@@ -149,7 +149,8 @@ scalar('Toy.inc:ret').
 **A number's flow.** An int's `+`, `-` and comparison say their operands, the one
 thing of a number that the facts follow (`bugs/kernel.dl`: a user's value through
 arithmetic): at the site, in the function, the result is the first operand by
-the second. `add`'s `a + b`, and `lookup`'s `k < 2`, whose result an `if` reads:
+the second. (A `for`'s counter is also assigned its first value, `assign`.)
+`add`'s `a + b`, and `lookup`'s `k < 2`, whose result an `if` reads:
 
 ```
 int_op('Toy:6:c2', 'Toy.add\'', 'Toy.add\':ret', '+', 'Toy:a/3', 'Toy:b/4').

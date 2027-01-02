@@ -27,7 +27,7 @@ let init (n : int) (f : int -> char) : string =
   s
 
 let sub (s : string) (start : int) (n : int) : string =
-  if start < 0 || n < 0 || start + n > length s then
+  if start < 0 || n < 0 || start > length s - n then
     invalid_arg "String.sub"
   else
     let t = make_string_ n in
@@ -46,7 +46,7 @@ let iter (f : char -> unit) (s : string) : unit =
 (*s: functions [[String]] searching *)
 let rec index_from (s : string) (i : int) (c : char) : int =
   if i == length s then raise Not_found
-  else if byte_ s i == magic_ c then i
+  else if get s i == c then i
   else index_from s (i + 1) c
 
 let index (s : string) (c : char) : int = index_from s 0 c

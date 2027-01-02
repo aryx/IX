@@ -235,13 +235,13 @@ let rec compare (a : 'a) (b : 'a) : int =
   | _ when is_closure_ a -> invalid_arg "compare: functional value"
   | _ when tag_ a != tag_ b -> if lt_ (tag_ a) (tag_ b) then -1 else 1
   | _ when size_ a != size_ b -> if lt_ (size_ a) (size_ b) then -1 else 1
-  | _ -> compare_fields a b 0
+  | _ -> compare_fields_ a b 0
 
-and compare_fields (a : 'a) (b : 'a) (i : int) : int =
+and compare_fields_ (a : 'a) (b : 'a) (i : int) : int =
   if i == size_ a then 0
   else
     let c = compare (field_ a i) (field_ b i) in
-    if c == 0 then compare_fields a b (i + 1) else c
+    if c == 0 then compare_fields_ a b (i + 1) else c
 (*e: functions [[Stdlib.compare]] *)
 
 (*s: function [[Stdlib.(=)]] *)

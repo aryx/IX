@@ -98,7 +98,11 @@ Four things make this hold:
   7. only the library and three of the kernel's units (Toplevel,
      Thread, Boot) may use Stdlib's primitives that go around the
      types: `magic_`, a block's fields, its tag and size, a string's
-     bytes unchecked.
+     bytes unchecked;
+  8. a function that gives its parameter as an index to a primitive
+     that checks nothing compares it first;
+  9. no check in those units compares a sum, which may overflow:
+     `start > length s - n`, and not `start + n > length s`.
 
   `tests/analyze/` has modules that break each rule, and the test
   checks that each one is reported. Those rules run on the host, on

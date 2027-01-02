@@ -11,8 +11,8 @@ code, and syncweb will keep them and the sources of `micro/` the same.
 
 **Status: steps 1 to 4 are done (2026-12-26): every chapter is written,
 and the book has all of `micro/`'s sources but the front ends for t-IX
-and the web and the JITs. The author read the Introduction to Part I;
-a review of Parts II to VII is next.**
+and the web and the JITs. The author's two reviews (step 5) are
+answered (2027-01-02), the second one of the whole book.**
 
 ## Decided
 
@@ -187,7 +187,11 @@ when the author asks.
 
 The first review (2026-12-29) had 30 notes, on the Introduction, the
 Overview and Chapter 3, The Machine, up to its devices. All are answered.
-The author reads the rest next, from the traps of Chapter 3.
+
+The second review (2027-01-01 to 2027-01-02) had 138 notes, on the whole
+book and on `uIX_extra.nw`. All are answered.
+One of them asked for pointers to more advanced material: they are the last
+paragraph of "What is missing" in eight chapters.
 
 ## Still open
 

@@ -1097,59 +1097,60 @@ chapters say the same things. The other comments and the empty lines are counted
 
 The total is more than the 10~000 LOC of the
 Introduction because the table also counts the games, the demos, and the examples, which the system does not need. Without them,
-there are about 10~200 LOC.
+there are about 11~700 LOC, of which 8~100 contain code. The others are comments and empty lines.
 
-% The numbers are those of make loc on 2026-12-26, file by file, and
-% Ide's and Notebook's of 2026-12-30.
+% The numbers are those of 2027-01-02, file by file, counted as make loc does
+% (scripts/stats/loc.py). Without the games, the demos and the examples: 11,737
+% lines, 8,142 of them with code. On 2026-12-26 they were about 10,200.
 \begin{table}[!ht]\centering
 {\small
 \begin{tabular}{lclr}
 \toprule
 {\bf Function} & {\bf Ch.} & {\bf Files} & {\bf LOC} \\
 \otoprule
-examples & \ref{chap:overview} & [[examples/]] [[Hello]] [[Counter]] [[Ball]] [[Echo]] & 95 \\
+examples & \ref{chap:overview} & [[examples/]] [[Hello]] [[Counter]] [[Ball]] [[Echo]] & 111 \\
 \midrule
-the machine & \ref{chap:machine} & [[machine/]] [[Opcode]] [[Machine]] & 588 \\
-core library & \ref{chap:library} & [[lib/]] [[Stdlib]] [[Char]] [[List]] [[String]] [[Bytes]] [[Array]] [[Buffer]] [[Hashtbl]] & 682 \\
+the machine & \ref{chap:machine} & [[machine/]] [[Opcode]] [[Machine]] & 627 \\
+core library & \ref{chap:library} & [[lib/]] [[Stdlib]] [[Char]] [[List]] [[String]] [[Bytes]] [[Array]] [[Buffer]] [[Hashtbl]] & 686 \\
 \midrule
-syntax trees & \ref{chap:ast} & [[compiler/]] [[Tree]] & 63 \\
-lexer & \ref{chap:lexing} & [[compiler/]] [[Lexer]] & 215 \\
-parser & \ref{chap:parsing} & [[compiler/]] [[Parser]] & 540 \\
+syntax trees & \ref{chap:ast} & [[compiler/]] [[Tree]] & 66 \\
+lexer & \ref{chap:lexing} & [[compiler/]] [[Lexer]] & 231 \\
+parser & \ref{chap:parsing} & [[compiler/]] [[Parser]] & 653 \\
 type inference & \ref{chap:typing} & [[compiler/]] [[Types]] & 729 \\
-code generation & \ref{chap:codegen} & [[compiler/]] [[Emit]] [[Prims]] [[Expr]] [[Compile]] & 1396 \\
+code generation & \ref{chap:codegen} & [[compiler/]] [[Emit]] [[Prims]] [[Expr]] [[Compile]] & 1411 \\
 \midrule
 capabilities & \ref{chap:capabilities} & [[kernel/]] [[Cap]] & 36 \\
-memory, collector & \ref{chap:memory} & [[kernel/]] [[Mem]] [[kernel/image/]] [[Heap]] & 342 \\
-threads, traps & \ref{chap:threads} & [[kernel/]] [[Thread]] [[Trap]] & 263 \\
+memory, collector & \ref{chap:memory} & [[kernel/]] [[Mem]] [[kernel/image/]] [[Heap]] & 368 \\
+threads, traps & \ref{chap:threads} & [[kernel/]] [[Thread]] [[Trap]] & 288 \\
 device drivers & \ref{chap:devices} & [[kernel/devices/]] [[Disk]] [[Screen]] [[Input]] [[Clock]] [[Speaker]] & 170 \\
 file system & \ref{chap:files} & [[kernel/]] [[Files]] & 178 \\
-loader & \ref{chap:loader} & [[compiler/]] [[Sources]] [[kernel/image/]] [[Load]] & 121 \\
-running a phrase & \ref{chap:toplevel} & [[kernel/image/]] [[Toplevel]] [[kernel/]] [[Command]] & 210 \\
+loader & \ref{chap:loader} & [[compiler/]] [[Sources]] [[kernel/image/]] [[Load]] & 125 \\
+running a phrase & \ref{chap:toplevel} & [[kernel/image/]] [[Toplevel]] [[kernel/]] [[Command]] & 350 \\
 boot & \ref{chap:boot} & [[kernel/image/]] [[Boot]] & 49 \\
 \midrule
-drawing, font & \ref{chap:graphics} & [[graphics/]] [[Font]] [[Graphics]] & 291 \\
-texts, their formats & \ref{chap:documents} & [[ui/]] [[Texts]] [[Markdown]] [[editor/]] [[Syntax]] & 386 \\
-a text on the screen & \ref{chap:textview} & [[ui/]] [[TextView]] & 350 \\
-panes, editing & \ref{chap:panes} & [[ui/]] [[UI]] [[Panes]] [[editor/]] [[Edit]] & 297 \\
-main loop & \ref{chap:desktop} & [[system/]] [[Desktop]] & 412 \\
+drawing, font & \ref{chap:graphics} & [[graphics/]] [[Font]] [[Graphics]] & 290 \\
+texts, their formats & \ref{chap:documents} & [[ui/]] [[Texts]] [[Markdown]] [[editor/]] [[Syntax]] & 522 \\
+a text on the screen & \ref{chap:textview} & [[ui/]] [[TextView]] & 377 \\
+panes, editing & \ref{chap:panes} & [[ui/]] [[UI]] [[Panes]] [[editor/]] [[Edit]] & 430 \\
+main loop & \ref{chap:desktop} & [[system/]] [[Desktop]] & 634 \\
 \midrule
-IP, UDP, names & \ref{chap:ip} & [[kernel/net/]] [[Ip]] [[Udp]] [[Dns]] & 212 \\
-TCP & \ref{chap:tcp} & [[kernel/net/]] [[Tcp]] & 331 \\
+IP, UDP, names & \ref{chap:ip} & [[kernel/net/]] [[Ip]] [[Udp]] [[Dns]] & 214 \\
+TCP & \ref{chap:tcp} & [[kernel/net/]] [[Tcp]] & 334 \\
 packets, connections & \ref{chap:net} & [[kernel/net/]] [[Net]] & 82 \\
 web pages & \ref{chap:web} & [[browser/]] [[Http]] [[Html]] [[Web]] & 481 \\
 \midrule
-shell, commands & \ref{chap:shell} & [[tools/]] [[Shell]] [[Utils]] [[NetUtils]] [[system/]] [[Console]] & 267 \\
+shell, commands & \ref{chap:shell} & [[tools/]] [[Shell]] [[Utils]] [[NetUtils]] [[system/]] [[Console]] & 275 \\
 version control & \ref{chap:vcs} & [[tools/]] [[Vcs]] & 108 \\
-an IDE & \ref{chap:ide} & [[editor/]] [[Ide]] & 190 \\
-a notebook & \ref{chap:ide} & [[demos/]] [[Notebook]] & 55 \\
-small applications & \ref{chap:calc} & [[apps/]] [[Calc]] [[Time]] [[Music]] & 355 \\
-office & \ref{chap:office} & [[office/]] [[Sheet]] [[Chart]] [[Paint]] [[Word]] [[Slides]] [[Office]] & 846 \\
-games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wolfenstein]] [[WolfensteinArt]] [[Cave]] & 1737 \\
-a demo & \ref{chap:games} & [[demos/]] [[Mandelbrot]] & 123 \\
+an IDE & \ref{chap:ide} & [[editor/]] [[Ide]] & 298 \\
+a notebook & \ref{chap:ide} & [[demos/]] [[Notebook]] & 78 \\
+small applications & \ref{chap:calc} & [[apps/]] [[Calc]] [[Time]] [[Music]] & 356 \\
+office & \ref{chap:office} & [[office/]] [[Sheet]] [[Chart]] [[Paint]] [[Word]] [[Slides]] [[Office]] & 855 \\
+games & \ref{chap:games} & [[games/]] [[Snake]] [[Breakout]] [[Platformer]] [[Wolfenstein]] [[WolfensteinArt]] [[Cave]] & 1723 \\
+a demo & \ref{chap:games} & [[demos/]] [[Mandelbrot]] & 120 \\
 \midrule
-debugging, profiling & \ref{chap:profiling} & [[debugger/]] [[Usage]] [[Profile]] [[Memory]] [[Watch]] [[Trace]] & 355 \\
+debugging, profiling & \ref{chap:profiling} & [[debugger/]] [[Usage]] [[Profile]] [[Memory]] [[Watch]] [[Trace]] & 514 \\
 \otoprule
-Total & & & 12555 \\
+Total & & & 13769 \\
 \bottomrule
 \end{tabular}
 }
@@ -6372,6 +6373,15 @@ let unzip (l : ('a * 'b) list) : 'a list * 'b list =
   (List.map fst l, List.map snd l)
 @
 
+\section{What is missing}
+
+The checker of \ocaml does much more. It infers the types of the toplevel functions, and it generalizes the local ones. It also has labels, objects, modules that are parameters of other modules, and types more precise than ours. Another
+useful check, that a [[match]] covers all the cases, is not really a question of types, but \ocaml does it at the same time.
+
+To know more, the book of Benjamin Pierce~\cite{tapl} starts from a language with only booleans and numbers, and adds one feature of types at a time, with the proofs. Its chapter on type reconstruction presents the algorithm of this chapter. To generalize the local
+functions, one must know which variables are still used outside of the function. Didier R\'emy found how to know it without looking at the whole environment, with a number on each variable, its {level}~\cite{remy-levels}. \ocaml still does this today.
+%ydone: (asked in the chat) the pointers to more advanced material go at the end of What is missing (note on the compilation of patterns)
+
 \section{Exercises}
 
 \begin{enumerate}
@@ -8568,6 +8578,9 @@ on a real machine, and the check that a [[match]] is complete.
 The \book{Compiler} explains the C compiler of \plan, which allocates registers and has two more programs behind it, an assembler and a linker. It is a
 good complement to this part.
 
+To know more about the registers, Appel~\cite{modern-compiler-ml} explains the classic method, where two variables used at the same time cannot be in the same register, so one colors a graph. The {linear scan} of Poletto and Sarkar~\cite{linear-scan} is a
+much simpler method. It looks at the variables only once, in the order of the program, and the code is almost as good. This is why many JIT compilers use it.
+
 %trans:
 We have now a machine, a language, and its compiler. We can start to write the kernel.
 
@@ -9511,6 +9524,9 @@ The halves also have a fixed size, decided when the kernel starts,
 where the runtime of a \unix program would ask for more memory. In
 \uix there is nobody to ask.
 
+To know more, the survey of Paul Wilson~\cite{wilson-gc} is short and very clear, and presents all the classic collectors, with the generations. {\em The Garbage Collection Handbook}~\cite{gc-handbook} is the reference today. It also explains the collectors that work while the program runs, on
+several processors.
+
 \section{Exercises}
 
 \begin{enumerate}
@@ -10084,6 +10100,8 @@ a command stopped in the middle of a change leaves its own data as they are. The
 think about them for itself.
 
 \book{Kernel} describes the other approach, with its processes, its scheduler, its interrupts, and its locks.
+
+To know more, Andrew Birrell wrote in 1989 an introduction to the programming with threads and locks~\cite{birrell-threads}. The language of its examples, Modula-2+, has disappeared, but the mistakes that it describes have not.
 
 \section{Exercises}
 
@@ -10749,6 +10767,9 @@ could be full of small holes, and refuse a file for which there is space in tota
 
 But a file system is not only for the files. On \unix, and even more on \plan, the devices and the processes are also in the tree of the files, because it is the
 common language of programs that do not know each other. In \uix, this role belongs to the types of u-ML.
+
+To know more, two articles changed the file systems of \unix. The one of McKusick and others~\cite{ffs} explains that a disk is not an array, and that the blocks of a file should be near each other. The one of Rosenblum and Ousterhout~\cite{lfs} goes to the
+other extreme. The whole disk is a journal, and nothing is ever written at the place of something else.
 
 \section{Exercises}
 
@@ -12197,6 +12218,9 @@ pixels at the border of a shape are painted with an intermediate color, so that 
 would contain the part of each pixel that is covered. This is what Nile does.
 
 \book{Graphics} explains the graphics of \plan, with images stacked above each other, masks, and programs that draw through a file.
+
+To know more about these masks, Porter and Duff~\cite{porter-duff} showed in 1984 that a picture needs a fourth number for each pixel, in addition to its three colors, which says how much of the pixel is covered. Their article gives the rules to combine two such pictures, and they are still those of all
+the graphics libraries.
 
 \section{Exercises}
 
@@ -17591,6 +17615,9 @@ let restore (d : Cap.disk) (n : int) (f : string) : unit =
 The history is linear. There are no \co{branches}, and thus nothing to \co{merge}, which is the most difficult part of the real tools. One cannot see which lines changed either. This program is for one person and one
 machine.
 
+To know more about the last problem, [[git diff]] uses by default the algorithm of Eugene Myers~\cite{myers-diff}. To find the smallest list of changes between two texts is the same problem as to find the shortest path in a grid. It would be a good exercise
+to add it to [[Vcs]].
+
 %******************************************************************************
 \chapter{An IDE}
 %******************************************************************************
@@ -22808,6 +22835,8 @@ let view (env : Cap.t) : unit =
 
 There are no levels, and no music during the game. [[Wolfenstein]] has no doors, one weapon, and guards that are always seen from the front. Its limits also show what was so clever in the original. The walls all have the same height, the angles are all right angles, and the ground has no
 picture, because each of these restrictions allows a computation by column. Doom, which id Software wrote the next year, has stairs, windows, and rooms of any shape, and needs a completely different algorithm. That one would really be a lot of work for our bytecode.
+
+Fabien Sanglard also wrote a book on Doom~\cite{black-book-doom}, a good continuation of his book on Wolfenstein. It explains how the map is cut in advance in simple pieces, organized in a tree, to know in which order to draw the walls.
 
 \section{Exercises}
 

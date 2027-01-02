@@ -434,21 +434,29 @@ let hit (v : t) (x : int) (y : int) : (UI.element * Graphics.rect) option =
 (*e: function [[TextView.hit]] *)
 
 (*s: function [[TextView.shows]] *)
-(* Whether the view shows the position at. *)
-let shows (v : t) (at : int) : bool =
-  let s = ref false in
-  layout v (fun i _ _ -> if i = at then s := true);
-  !s
+(* Whether the view shows the position at, and where its second row
+ * starts, -1 when it has one row. *)
+let shows (v : t) (at : int) : bool * int =
+  let shown = ref false and second = ref (-1) in
+  layout v (fun (i : int) _ (y : int) ->
+    if i = at then shown := true;
+    if !second < 0 && y > v.rect.top + margin then second := i
+  );
+  (!shown, !second)
 (*e: function [[TextView.shows]] *)
 
 (*s: function [[TextView.reveal]] *)
-(* [reveal v at]: the origin moved down, a line at a time, until at is
- * shown. *)
-let reveal (v : t) (at : int) : unit =
-  while (not (shows v at)) && v.org < at do
-    let _, e = Texts.line v.text v.org in
-    v.org <- min (e + 1) at
-  done
+(* [reveal v at]: the origin moved down, a row at a time, until at is
+ * shown. Not a line at a time: a line can be longer than the view (the
+ * list of all the files, in the Log), which would jump over it. *)
+let rec reveal (v : t) (at : int) : unit =
+  let shown, second = shows v at in
+  if (not shown) && v.org < at then begin
+    let next =
+      if second >= 0 then second else snd (Texts.line v.text v.org) + 1 in
+    v.org <- min next at;
+    reveal v at
+  end
 (*e: function [[TextView.reveal]] *)
 
 (*s: function [[TextView.scroll]] *)

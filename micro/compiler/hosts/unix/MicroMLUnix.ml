@@ -41,14 +41,13 @@ let show_operand (o : Emit.operand) : string =
 (*s: function [[MicroMLUnix.listing]] *)
 (* The items as micro-machine's text. *)
 let listing (items : Emit.item list) : string =
-  String.concat ""
-    (List.map
-       (fun i ->
-         match i with
-         | Emit.Label l -> l ^ ":\n"
-         | Ins (op, o) -> "  " ^ Opcode.name op ^ " " ^ show_operand o ^ "\n"
-         | Word o -> "  .word " ^ show_operand o ^ "\n")
-       items)
+  items
+  |> List.map (fun i ->
+       match i with
+       | Emit.Label l -> l ^ ":\n"
+       | Ins (op, o) -> "  " ^ Opcode.name op ^ " " ^ show_operand o ^ "\n"
+       | Word o -> "  .word " ^ show_operand o ^ "\n")
+  |> String.concat ""
 (*e: function [[MicroMLUnix.listing]] *)
 
 (*s: functions [[MicroMLUnix]] files *)
@@ -100,28 +99,26 @@ let () =
   args (List.tl (Array.to_list Sys.argv));
   if !files = [] || !libs = [] then begin print_string help; exit 1 end;
   let lib_files =
-    List.concat_map
-      (fun lib ->
-        let order = read_file (Filename.concat lib "order") in
-        List.map
-          (fun m -> Filename.concat lib (m ^ ".ml"))
-          (String.split_on_char ' ' (String.trim order)))
-      (List.rev !libs)
+    List.rev !libs |> List.concat_map (fun lib ->
+      read_file (Filename.concat lib "order")
+      |> String.trim
+      |> String.split_on_char ' '
+      |> List.map (fun m -> Filename.concat lib (m ^ ".ml"))
+    )
   in
   let ts = Types.create () and st = Emit.create () in
   try
-    List.iter
-      (fun f ->
-        let m = module_name f in
-        let items = Parser.parse f (read_file f) in
-        Compile.compile_module st f m (Types.check_module ts f m items))
-      (lib_files @ List.rev !files);
+    (lib_files @ List.rev !files) |> List.iter (fun f ->
+      let m = module_name f in
+      let items = Parser.parse f (read_file f) in
+      Compile.compile_module st f m (Types.check_module ts f m items)
+    );
     let items = Compile.finish st in
     if !map <> "" then
-      write_image !map
-        (String.concat ""
-           (List.map (fun (a, n) -> string_of_int a ^ " " ^ n ^ "\n")
-              (image_names st items)));
+      image_names st items
+      |> List.map (fun (a, n) -> string_of_int a ^ " " ^ n ^ "\n")
+      |> String.concat ""
+      |> write_image !map;
     if !text then print_string (listing items)
     else write_image !out (Compile.assemble items)
   with

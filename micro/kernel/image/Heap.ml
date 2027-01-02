@@ -339,5 +339,7 @@ let init () : unit =
   Mem.set_collector refill
 (*e: function [[Heap.init]] *)
 
+(*s: toplevel [[Heap._1]] *)
 let () = init ()
+(*e: toplevel [[Heap._1]] *)
 (*e: micro/kernel/image/Heap.ml *)

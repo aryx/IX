@@ -1,222 +1,108 @@
 % The code of u-IX that no chapter of uIX.nw presents: each file's
 % skeleton with its header comment.
+%
+% The sections follow the chapters of the book, and in a section the files
+% come in the order in which the chapter presents them.
+%ydone: the order of the section and subsection seems random; maybe it should mimic the order of the book chapters?
 
-\section{[[micro/kernel/]]}
+%******************************************************************************
+\section{Overview}
+%******************************************************************************
 
-%yoann: the order of the section and subsection seems random; maybe it should mimic the order of the book chapters?
+\subsection*{[[micro/examples/Hello.ml]]}
 
-\subsection*{[[micro/kernel/Mem.ml]]}
-
-<<micro/kernel/Mem.ml>>=
+<<micro/examples/Hello.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The machine's memory, word by word and byte by byte, and its heap's
- * words: the one module through which u-IX reads and writes memory
- * without the types' help. Only the kernel's modules use it: the
- * collector (Heap), the loader (Load), the drivers (Disk, Screen).
+ * The first of the examples: the smallest thing that u-IX can show in a
+ * pane. It is drawn, and does nothing with the events.
  *
- * peek, poke, peek_byte, poke_byte, sp, obj and addr are primitives
- * micro-ml compiles to the machine's loads and stores and its SP
- * (Stdlib says what an external is); blit asks its copier, devices 8
- * and 9. The heap's words are the image's header's, its limit device
- * 1's (micro/docs/machine.md). Each of those functions takes one argument,
- * so that the collector can call them without allocating (Heap).
+ *     Hello.view
  *
- * A word has 31 bits and an int 30 (one bit is the int's tag). So
- * peek() gives the word's low 30 bits, read as a signed int, and
- * poke() writes an int sign-extended. That is enough for the collector:
- * an address is under 512 MiB, a header's 30 bits are read with lsr
- * and land, and of a word that is not an address only bit 0 is looked
- * at.
- *
- * Stage 1's trial, removed since, wrote the same module for the host,
- * its memory a Bytes.
+ * To try a change: Edit.view "micro/examples/Hello.ml", edit the text,
+ * click Edit.load, and then Hello.view again.
  *)
 
-(*****************************************************************************)
-(* The primitives *)
-(*****************************************************************************)
+<<function [[Hello.draw]]>>
 
-<<externals [[Mem]] peek and poke>>
-
-<<external [[Mem.sp]]>>
-
-<<external [[Mem.switch]]>>
-
-<<externals [[Mem]] obj and addr>>
-
-<<function [[Mem.blit]]>>
-
-(*****************************************************************************)
-(* The machine's words *)
-(*****************************************************************************)
-
-<<functions [[Mem]] heap words>>
-
-<<function [[Mem.size]]>>
-
-<<functions [[Mem]] kernel entry>>
-
-<<functions [[Mem]] table of names>>
-
-(*****************************************************************************)
-(* The threads' table *)
-(*****************************************************************************)
-
-<<functions [[Mem]] threads table>>
-
-<<function [[Mem.top]]>>
-
-(*****************************************************************************)
-(* The traps *)
-(*****************************************************************************)
-
-(* What Trap asks of the machine (micro/docs/machine.md). *)
-
-<<function [[Mem.floor]]>>
-
-<<constant [[Mem.reserve]]>>
-
-<<function [[Mem.floor_of]]>>
-
-<<functions [[Mem]] trap handler>>
-
-<<functions [[Mem]] critical sections>>
+<<functions [[Hello]] element and view>>
 @
 
-\section{[[micro/kernel/image/]]}
+\subsection*{[[micro/examples/Counter.ml]]}
 
-\subsection*{[[micro/kernel/image/Heap.ml]]}
-
-<<micro/kernel/image/Heap.ml>>=
+<<micro/examples/Counter.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The collector: Cheney's copying collector, written in u-ML over Mem,
- * with no C under it. micro-ml's code allocates by itself, a bump of hp
- * up to hl (micro/docs/machine.md); when a block does not fit, it calls
- * refill() below, which init() made the collector, and which collects.
+ * The second example: a button that counts its clicks, the first task
+ * of 7GUIs (https://eugenkiss.github.io/7guis/). After Hello, it has a
+ * state, and an update that changes it.
  *
- * A value is a word. An int has its bit 0 set (n is 2n+1); any other
- * word is the address of a block's first field, its header one word
- * before:
- *
- *     a - 4     a         a + 4           a + 4 (n-1)
- *     +-------+---------+---------+ ... +---------+
- *     | header| field 0 | field 1 |     | field n |      a: the value
- *     +-------+---------+---------+ ... +---------+
- *
- *     header:  size (n, 20 bits) | color (2 bits) | tag (8 bits)
- *
- * A block whose tag is no_scan or more (a string) holds no values, and
- * the collector does not look inside it.
- *
- * The heap is two halves, from the image's end to the code area. The
- * machine allocates in one, from; a collection copies the blocks that
- * the roots reach into the other, to, one after the other, then the
- * halves swap and the machine allocates after the copies. So the free
- * space is always one range, however the live blocks were spread, and
- * a collection costs what is live, not the heap's size. The price is
- * half the heap, and that a block moves: an address that Mem.addr()
- * gives holds until the next allocation only.
- *
- *     from:  [ a | dead | b | dead dead | c |  ...  ]  hp
- *     to:    [ a | b | c ]  next                         after a collection
- *
- * A block copied keeps its old header marked (its color bits set) and
- * the copy's address in its field 0, so the other words that point to
- * it are given the same copy. The copies are scanned in turn, their
- * fields copied, until the scan reaches next: to is its own queue, and
- * nothing recurses.
- *
- * A word outside from is no block of the heap: the image's code and
- * static data, the code area, the stack's own words (a return address,
- * a frame's), so they need no special case. The roots are the image's
- * globals, the slots between the labels globals and globals_end
- * (Compile.finish()), the loaded modules' globals (add_roots()), and
- * the stacks, each thread's (Thread) from its sp to its top. A stack
- * holds only words that were pushed, values or words outside the heap,
- * so the roots are exact, which a collector that moves blocks needs.
- *
- * The collector must not allocate: refill() stops the machine when it
- * is called again before it returns, which an allocation of the
- * collector's would do once past hl. In u-ML that rules out what
- * allocates without saying so: a local ref, a tuple, and a call with
- * two arguments of a function the compiler does not know, f a b being
- * (f a) b, the closure of f a made on the way. Its functions take one
- * argument all the same, which is safe whatever calls them, and its
- * loops are while and for loops. Nor can its variables be refs: a ref
- * is a block of the heap, which a collection moves while the collector
- * writes it. They are words at the start of the code area, read and
- * written by Mem.
- *
- * dropped:
- * Against tiny-ml's collector (runtime/ml/ml.c, Cheney's too, in C): a
- * heap that grows, ml.c doubling it when a collection leaves less than
- * half free, where the halves here are fixed at the boot; and the area
- * of big strings, marked and swept rather than copied, so a big string
- * here is copied at every collection. It costs little, a copy each: the
- * screen's 768 KB are 0.06 ms of a pause of some 200 (on a machine of 34
- * million instructions a second). The pause is the small blocks, most of
- * them the compiler's tables (Compile.forget()).
+ *     Counter.view
  *)
 
-(*****************************************************************************)
-(* The layout *)
-(*****************************************************************************)
+<<function [[Counter.button]]>>
 
-<<constant [[Heap.no_scan]]>>
+<<function [[Counter.draw]]>>
 
-<<constant [[Heap.copied]]>>
+<<function [[Counter.update]]>>
 
-<<constants [[Heap]] layout>>
-
-(*****************************************************************************)
-(* The collector's variables *)
-(*****************************************************************************)
-
-<<constants [[Heap]] variables>>
-
-(*****************************************************************************)
-(* Copying *)
-(*****************************************************************************)
-
-<<function [[Heap.copy]]>>
-
-<<function [[Heap.copy_range]]>>
-
-<<function [[Heap.scan]]>>
-
-<<function [[Heap.copy_roots]]>>
-
-<<function [[Heap.copy_stacks]]>>
-
-<<function [[Heap.collect]]>>
-
-<<function [[Heap.refill]]>>
-
-(*****************************************************************************)
-(* The code area *)
-(*****************************************************************************)
-
-<<exception [[Heap.Code_full]]>>
-
-<<function [[Heap.code]]>>
-
-<<function [[Heap.add_roots]]>>
-
-(*****************************************************************************)
-(* The start *)
-(*****************************************************************************)
-
-<<function [[Heap.init]]>>
-
-let () = init ()
+<<functions [[Counter]] element and view>>
 @
-%yoann: this let() = init() seems worth a chunk and moved to uIX.nw
 
-\section{[[micro/machine/]]}
+\subsection*{[[micro/examples/Ball.ml]]}
+
+<<micro/examples/Ball.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The third example: a ball that bounces, and that the space stops.
+ * After Counter, it moves by itself, a little at each tick (20 a
+ * second), as the games do: there is no loop and no thread here.
+ *
+ *     Ball.view
+ *)
+
+<<constants [[Ball]]>>
+
+<<type [[Ball.t]]>>
+
+<<function [[Ball.move]]>>
+
+<<function [[Ball.draw]]>>
+
+<<function [[Ball.update]]>>
+
+<<functions [[Ball]] element and view>>
+@
+
+\subsection*{[[micro/examples/Echo.ml]]}
+
+<<micro/examples/Echo.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The fourth example: a pane that answers what is typed in it. It draws
+ * nothing: its body is a text, as a page's or a file's, and Return gives
+ * its last line to a function, whose result is put after it. The Shell
+ * and the text adventure (Cave) are made this way.
+ *
+ *     Echo.view
+ *)
+
+<<constant [[Echo.prompt]]>>
+
+<<function [[Echo.answer]]>>
+
+<<function [[Echo.view]]>>
+@
+
+%******************************************************************************
+
+%******************************************************************************
+\section{The Machine}
+%******************************************************************************
 
 \subsection*{[[micro/machine/Opcode.ml]]}
 
@@ -383,8 +269,9 @@ module Word = MachineWord
 <<function [[Machine.counted]]>>
 @
 
-
-\section{[[micro/lib/]]}
+%******************************************************************************
+\section{The Core Library}
+%******************************************************************************
 
 \subsection*{[[micro/lib/Stdlib.ml]]}
 
@@ -527,18 +414,6 @@ module Word = MachineWord
 <<function [[Stdlib.uncaught_]]>>
 @
 
-\subsection*{[[micro/lib/Char.ml]]}
-
-<<micro/lib/Char.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * Chars: ints from 0 to 255, as words.
- *)
-
-<<functions [[Char]]>>
-@
-
 \subsection*{[[micro/lib/List.ml]]}
 
 <<micro/lib/List.ml>>=
@@ -575,6 +450,18 @@ module Word = MachineWord
 <<function [[List.split_]]>>
 
 <<function [[List.sort]]>>
+@
+
+\subsection*{[[micro/lib/Char.ml]]}
+
+<<micro/lib/Char.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Chars: ints from 0 to 255, as words.
+ *)
+
+<<functions [[Char]]>>
 @
 
 \subsection*{[[micro/lib/String.ml]]}
@@ -685,8 +572,9 @@ module Word = MachineWord
 <<function [[Hashtbl.fold]]>>
 @
 
-
-\section{[[micro/compiler/]]}
+%******************************************************************************
+\section{Abstract Syntax Tree}
+%******************************************************************************
 
 \subsection*{[[micro/compiler/Tree.ml]]}
 
@@ -731,6 +619,9 @@ module Word = MachineWord
 <<type [[Tree.item]]>>
 @
 
+%******************************************************************************
+\section{Lexing}
+%******************************************************************************
 
 \subsection*{[[micro/compiler/Lexer.ml]]}
 
@@ -802,6 +693,9 @@ module Word = MachineWord
 <<functions [[Lexer]] all the tokens>>
 @
 
+%******************************************************************************
+\section{Parsing}
+%******************************************************************************
 
 \subsection*{[[micro/compiler/Parser.ml]]}
 
@@ -936,6 +830,9 @@ module Word = MachineWord
 <<function [[Parser.notes]]>>
 @
 
+%******************************************************************************
+\section{Typechecking}
+%******************************************************************************
 
 \subsection*{[[micro/compiler/Types.ml]]}
 
@@ -1107,6 +1004,9 @@ module Word = MachineWord
 <<functions [[Types]] for the toplevel>>
 @
 
+%******************************************************************************
+\section{Code Generation}
+%******************************************************************************
 
 \subsection*{[[micro/compiler/Emit.ml]]}
 
@@ -1181,42 +1081,6 @@ module Word = MachineWord
 <<functions [[Emit]] looking up a global name>>
 
 <<functions [[Emit]] declarations>>
-@
-
-\subsection*{[[micro/compiler/Prims.ml]]}
-
-<<micro/compiler/Prims.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The code generator's primitives (Compile): an external is its
- * instructions, inline, each argument made the word it wants; and the
- * code that allocates a block.
- *)
-
-(*****************************************************************************)
-(* The primitives *)
-(*****************************************************************************)
-
-<<type [[Prims.word]]>>
-
-<<constant [[Prims.prims]]>>
-
-<<functions [[Prims]] untag and tag>>
-
-<<constants [[Prims]] words of the header>>
-
-<<function [[Prims.allocate]]>>
-
-<<constant [[Prims.bump]]>>
-
-<<function [[Prims.alloc]]>>
-
-<<function [[Prims.prim_row]]>>
-
-<<function [[Prims.prim]]>>
-
-<<function [[Prims.arity]]>>
 @
 
 \subsection*{[[micro/compiler/Expr.ml]]}
@@ -1301,6 +1165,42 @@ module Word = MachineWord
 <<function [[Expr.lambda]]>>
 
 <<function [[Expr.cases]]>>
+@
+
+\subsection*{[[micro/compiler/Prims.ml]]}
+
+<<micro/compiler/Prims.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The code generator's primitives (Compile): an external is its
+ * instructions, inline, each argument made the word it wants; and the
+ * code that allocates a block.
+ *)
+
+(*****************************************************************************)
+(* The primitives *)
+(*****************************************************************************)
+
+<<type [[Prims.word]]>>
+
+<<constant [[Prims.prims]]>>
+
+<<functions [[Prims]] untag and tag>>
+
+<<constants [[Prims]] words of the header>>
+
+<<function [[Prims.allocate]]>>
+
+<<constant [[Prims.bump]]>>
+
+<<function [[Prims.alloc]]>>
+
+<<function [[Prims.prim_row]]>>
+
+<<function [[Prims.prim]]>>
+
+<<function [[Prims.arity]]>>
 @
 
 \subsection*{[[micro/compiler/Compile.ml]]}
@@ -1402,6 +1302,10 @@ module Word = MachineWord
 <<function [[Compile.global]]>>
 @
 
+%******************************************************************************
+\section{Capabilities}
+%******************************************************************************
+
 \subsection*{[[micro/kernel/Cap.ml]]}
 
 <<micro/kernel/Cap.ml>>=
@@ -1449,6 +1353,223 @@ module Word = MachineWord
 
 <<function [[Cap.boot]]>>
 @
+
+%******************************************************************************
+\section{Memory and Garbage Collection}
+%******************************************************************************
+
+\subsection*{[[micro/kernel/Mem.ml]]}
+
+<<micro/kernel/Mem.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The machine's memory, word by word and byte by byte, and its heap's
+ * words: the one module through which u-IX reads and writes memory
+ * without the types' help. Only the kernel's modules use it: the
+ * collector (Heap), the loader (Load), the drivers (Disk, Screen).
+ *
+ * peek, poke, peek_byte, poke_byte, sp, obj and addr are primitives
+ * micro-ml compiles to the machine's loads and stores and its SP
+ * (Stdlib says what an external is); blit asks its copier, devices 8
+ * and 9. The heap's words are the image's header's, its limit device
+ * 1's (micro/docs/machine.md). Each of those functions takes one argument,
+ * so that the collector can call them without allocating (Heap).
+ *
+ * A word has 31 bits and an int 30 (one bit is the int's tag). So
+ * peek() gives the word's low 30 bits, read as a signed int, and
+ * poke() writes an int sign-extended. That is enough for the collector:
+ * an address is under 512 MiB, a header's 30 bits are read with lsr
+ * and land, and of a word that is not an address only bit 0 is looked
+ * at.
+ *
+ * Stage 1's trial, removed since, wrote the same module for the host,
+ * its memory a Bytes.
+ *)
+
+(*****************************************************************************)
+(* The primitives *)
+(*****************************************************************************)
+
+<<externals [[Mem]] peek and poke>>
+
+<<external [[Mem.sp]]>>
+
+<<external [[Mem.switch]]>>
+
+<<externals [[Mem]] obj and addr>>
+
+<<function [[Mem.blit]]>>
+
+(*****************************************************************************)
+(* The machine's words *)
+(*****************************************************************************)
+
+<<functions [[Mem]] heap words>>
+
+<<function [[Mem.size]]>>
+
+<<functions [[Mem]] kernel entry>>
+
+<<functions [[Mem]] table of names>>
+
+(*****************************************************************************)
+(* The threads' table *)
+(*****************************************************************************)
+
+<<functions [[Mem]] threads table>>
+
+<<function [[Mem.top]]>>
+
+(*****************************************************************************)
+(* The traps *)
+(*****************************************************************************)
+
+(* What Trap asks of the machine (micro/docs/machine.md). *)
+
+<<function [[Mem.floor]]>>
+
+<<constant [[Mem.reserve]]>>
+
+<<function [[Mem.floor_of]]>>
+
+<<functions [[Mem]] trap handler>>
+
+<<functions [[Mem]] critical sections>>
+@
+
+\subsection*{[[micro/kernel/image/Heap.ml]]}
+
+<<micro/kernel/image/Heap.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The collector: Cheney's copying collector, written in u-ML over Mem,
+ * with no C under it. micro-ml's code allocates by itself, a bump of hp
+ * up to hl (micro/docs/machine.md); when a block does not fit, it calls
+ * refill() below, which init() made the collector, and which collects.
+ *
+ * A value is a word. An int has its bit 0 set (n is 2n+1); any other
+ * word is the address of a block's first field, its header one word
+ * before:
+ *
+ *     a - 4     a         a + 4           a + 4 (n-1)
+ *     +-------+---------+---------+ ... +---------+
+ *     | header| field 0 | field 1 |     | field n |      a: the value
+ *     +-------+---------+---------+ ... +---------+
+ *
+ *     header:  size (n, 20 bits) | color (2 bits) | tag (8 bits)
+ *
+ * A block whose tag is no_scan or more (a string) holds no values, and
+ * the collector does not look inside it.
+ *
+ * The heap is two halves, from the image's end to the code area. The
+ * machine allocates in one, from; a collection copies the blocks that
+ * the roots reach into the other, to, one after the other, then the
+ * halves swap and the machine allocates after the copies. So the free
+ * space is always one range, however the live blocks were spread, and
+ * a collection costs what is live, not the heap's size. The price is
+ * half the heap, and that a block moves: an address that Mem.addr()
+ * gives holds until the next allocation only.
+ *
+ *     from:  [ a | dead | b | dead dead | c |  ...  ]  hp
+ *     to:    [ a | b | c ]  next                         after a collection
+ *
+ * A block copied keeps its old header marked (its color bits set) and
+ * the copy's address in its field 0, so the other words that point to
+ * it are given the same copy. The copies are scanned in turn, their
+ * fields copied, until the scan reaches next: to is its own queue, and
+ * nothing recurses.
+ *
+ * A word outside from is no block of the heap: the image's code and
+ * static data, the code area, the stack's own words (a return address,
+ * a frame's), so they need no special case. The roots are the image's
+ * globals, the slots between the labels globals and globals_end
+ * (Compile.finish()), the loaded modules' globals (add_roots()), and
+ * the stacks, each thread's (Thread) from its sp to its top. A stack
+ * holds only words that were pushed, values or words outside the heap,
+ * so the roots are exact, which a collector that moves blocks needs.
+ *
+ * The collector must not allocate: refill() stops the machine when it
+ * is called again before it returns, which an allocation of the
+ * collector's would do once past hl. In u-ML that rules out what
+ * allocates without saying so: a local ref, a tuple, and a call with
+ * two arguments of a function the compiler does not know, f a b being
+ * (f a) b, the closure of f a made on the way. Its functions take one
+ * argument all the same, which is safe whatever calls them, and its
+ * loops are while and for loops. Nor can its variables be refs: a ref
+ * is a block of the heap, which a collection moves while the collector
+ * writes it. They are words at the start of the code area, read and
+ * written by Mem.
+ *
+ * dropped:
+ * Against tiny-ml's collector (runtime/ml/ml.c, Cheney's too, in C): a
+ * heap that grows, ml.c doubling it when a collection leaves less than
+ * half free, where the halves here are fixed at the boot; and the area
+ * of big strings, marked and swept rather than copied, so a big string
+ * here is copied at every collection. It costs little, a copy each: the
+ * screen's 768 KB are 0.06 ms of a pause of some 200 (on a machine of 34
+ * million instructions a second). The pause is the small blocks, most of
+ * them the compiler's tables (Compile.forget()).
+ *)
+
+(*****************************************************************************)
+(* The layout *)
+(*****************************************************************************)
+
+<<constant [[Heap.no_scan]]>>
+
+<<constant [[Heap.copied]]>>
+
+<<constants [[Heap]] layout>>
+
+(*****************************************************************************)
+(* The collector's variables *)
+(*****************************************************************************)
+
+<<constants [[Heap]] variables>>
+
+(*****************************************************************************)
+(* Copying *)
+(*****************************************************************************)
+
+<<function [[Heap.copy]]>>
+
+<<function [[Heap.copy_range]]>>
+
+<<function [[Heap.scan]]>>
+
+<<function [[Heap.copy_roots]]>>
+
+<<function [[Heap.copy_stacks]]>>
+
+<<function [[Heap.collect]]>>
+
+<<function [[Heap.refill]]>>
+
+(*****************************************************************************)
+(* The code area *)
+(*****************************************************************************)
+
+<<exception [[Heap.Code_full]]>>
+
+<<function [[Heap.code]]>>
+
+<<function [[Heap.add_roots]]>>
+
+(*****************************************************************************)
+(* The start *)
+(*****************************************************************************)
+
+<<function [[Heap.init]]>>
+
+<<toplevel [[Heap._1]]>>
+@
+%ydone: this let() = init() seems worth a chunk and moved to uIX.nw
+
+%******************************************************************************
+\section{Threads}
+%******************************************************************************
 
 \subsection*{[[micro/kernel/Thread.ml]]}
 
@@ -1626,360 +1747,8 @@ module Word = MachineWord
 <<function [[Trap.start]]>>
 @
 
-\subsection*{[[micro/kernel/Files.ml]]}
-
-<<micro/kernel/Files.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The files: a flat directory of names, where a name may hold '/'
- * ("lib/List.ml"), which gives directories without their code, as
- * Plan 9's archives and Oberon's first file system did. A file is its
- * bytes in sectors one after the other, so it is read and written
- * whole, by sectors, and its place is found first fit.
- *
- *     sector 0       the magic "uIX1"
- *     sectors 1-16   the directory: 256 entries of 64 bytes,
- *                    a name (56 bytes, NUL padded), the first sector,
- *                    the length in bytes (little-endian words)
- *     sectors 17-    the files' bytes
- *
- * No B-tree, no sector table, no cache: the directory is read from the
- * disk at each call, so two modules using Files at once (the image's
- * and a loaded one) see the same files. A file rewritten bigger moves,
- * and the holes it leaves are filled by the next files that fit; a
- * disk full of holes would want them moved together, not done.
- *
- * dropped:
- * Against t-IX's file system (KFS, in tiny-kernel): the inodes and
- * their direct and indirect blocks, a file here being one run of
- * sectors; directories, links and dates; writing nothing in place, so a
- * machine stopped in the middle of a write can leave the directory and
- * the bytes apart, where KFS commits by one block; the collector of
- * free blocks, first fit finding them here; and the snapshots of
- * /dump, which Vcs keeps instead, as files.
- *)
-
-(*****************************************************************************)
-(* The layout *)
-(*****************************************************************************)
-
-<<exceptions [[Files]]>>
-
-<<constants [[Files]] layout>>
-
-(*****************************************************************************)
-(* The directory *)
-(*****************************************************************************)
-
-<<function [[Files.get_byte_]]>>
-
-<<function [[Files.get_word]]>>
-
-<<function [[Files.set_word]]>>
-
-<<function [[Files.get_sectors_]]>>
-<<function [[Files.put_sectors_]]>>
-
-<<function [[Files.directory]]>>
-
-<<function [[Files.save]]>>
-
-<<function [[Files.name_end_]]>>
-
-<<function [[Files.name]]>>
-
-<<function [[Files.set_name]]>>
-
-<<functions [[Files]] fields of an entry>>
-
-<<function [[Files.same_]]>>
-
-<<function [[Files.named]]>>
-
-<<function [[Files.find_from_]]>>
-
-<<function [[Files.find]]>>
-
-<<function [[Files.sectors_of]]>>
-
-<<function [[Files.taken_]]>>
-
-<<function [[Files.fit_]]>>
-
-<<function [[Files.place]]>>
-
-(*****************************************************************************)
-(* The disk *)
-(*****************************************************************************)
-
-<<function [[Files.formatted]]>>
-
-<<function [[Files.format]]>>
-
-(*****************************************************************************)
-(* The files *)
-(*****************************************************************************)
-
-<<function [[Files.read]]>>
-
-<<function [[Files.write]]>>
-
-<<function [[Files.exists]]>>
-
-<<function [[Files.remove]]>>
-
-<<function [[Files.list]]>>
-@
-
-\subsection*{[[micro/kernel/image/Load.ml]]}
-
-<<micro/kernel/image/Load.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The loader: a module's source compiled, linked to the modules loaded
- * before it by their names, written in the code area, and run. The
- * plan's loader read compiled modules from the disk; but the toplevel,
- * which is the shell, must compile what it is given anyway. So the
- * loader is micro-ml kept running: its checker's and its compiler's
- * tables are those of the modules loaded, a module's names are resolved
- * against them, and its code goes to the address the code area gives
- * (Heap.code()), with its globals made roots of the collector.
- *
- * The modules the loader loads are apart from those of the image that
- * runs it: a loaded List is not the image's List, and the image's
- * modules are not seen by the loaded ones. The image is the kernel and
- * micro-ml; the system is what it loads.
- *
- * dropped:
- * Against t-IX's way from a source to a running program (tiny-ml -c,
- * tiny-as, tiny-lk, tiny-ar, tiny-build, then the kernel's exec): the
- * object files and their relocations, the archives, the executable and
- * its file, the build file, and a process to run it in. A module loaded
- * runs in the one address space, and is never unloaded.
- *)
-
-(*****************************************************************************)
-(* The code area *)
-(*****************************************************************************)
-
-<<type [[Load.t]]>>
-
-<<function [[Load.write]]>>
-
-<<function [[Load.name]]>>
-
-(*****************************************************************************)
-(* Loading *)
-(*****************************************************************************)
-
-<<function [[Load.run_checked]]>>
-
-<<function [[Load.load]]>>
-
-<<function [[Load.again]]>>
-@
-
-\subsection*{[[micro/kernel/image/Toplevel.ml]]}
-
-<<micro/kernel/image/Toplevel.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The toplevel, which is u-IX's shell: a phrase, an expression of u-ML
- * selected or clicked in any text, compiled against every module
- * loaded, run, and its value printed with its type, as OCaml's
- * toplevel prints it:
- *
- *     Files.list env.read       - : string list = ["init"; ...]
- *     1 + 2                     - : int = 3
- *
- * A phrase is a module of its own, Phrase1, Phrase2..., whose one
- * value is it = fun (env : Cap.t) -> phrase: env is how a command gets
- * the capabilities, and what it may touch is in its type. A function
- * whose first parameter is a capability is given it from env when the
- * phrase does not (Types.var), as Oberon's commands take no argument:
- * Edit.save is Edit.save env.disk, Files.list is Files.list env.read.
- * The value is printed by walking it with its type: ints, strings,
- * chars, bools, lists, tuples, options and records; a function is
- * <fun>, any other value <abstr>.
- *
- * The toplevel is the image's, since only the image's loader knows the
- * loaded modules; they call it through Command, for which serve()
- * leaves it at the kernel's entry.
- *)
-
-(*****************************************************************************)
-(* The toplevel *)
-(*****************************************************************************)
-
-<<type [[Toplevel.t]]>>
-
-(*****************************************************************************)
-(* Values shown *)
-(*****************************************************************************)
-
-<<function [[Toplevel.escaped]]>>
-
-<<function [[Toplevel.show]]>>
-
-(*****************************************************************************)
-(* A phrase run *)
-(*****************************************************************************)
-
-<<function [[Toplevel.run]]>>
-
-<<function [[Toplevel.raised]]>>
-
-<<function [[Toplevel.attempt]]>>
-
-(*****************************************************************************)
-(* The commands *)
-(*****************************************************************************)
-
-<<function [[Toplevel.eval]]>>
-
-<<function [[Toplevel.is_string]]>>
-
-<<function [[Toplevel.plain]]>>
-
-<<function [[Toplevel.answer]]>>
-
-<<function [[Toplevel.names]]>>
-
-<<function [[Toplevel.value]]>>
-
-<<function [[Toplevel.trace]]>>
-
-<<function [[Toplevel.load]]>>
-
-<<function [[Toplevel.notes]]>>
-
-(*****************************************************************************)
-(* The kernel's entry *)
-(*****************************************************************************)
-
-<<function [[Toplevel.serve]]>>
-@
-
-\subsection*{[[micro/kernel/Command.ml]]}
-
-<<micro/kernel/Command.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The toplevel, as the modules the boot loads reach it. They do not see
- * the image's modules (Load), and the toplevel is the image's: its
- * compiler's tables are those of every module loaded. So the boot
- * leaves its toplevel, a function, in a word of the code area that the
- * collector keeps up to date (a root), and gives that word's address
- * to the machine, as the kernel's entry (Mem.entry()). Command reads it
- * there and calls it: a system call, made by an ordinary call.
- *)
-
-(*****************************************************************************)
-(* The kernel's entry *)
-(*****************************************************************************)
-
-<<functions [[Command]] said>>
-
-<<function [[Command.toplevel]]>>
-
-(*****************************************************************************)
-(* The commands *)
-(*****************************************************************************)
-
-<<function [[Command.run]]>>
-
-<<function [[Command.value]]>>
-
-<<function [[Command.answer]]>>
-
-<<function [[Command.names]]>>
-
-<<function [[Command.typed]]>>
-
-<<function [[Command.load]]>>
-
-<<function [[Command.notes]]>>
-
-<<function [[Command.trace]]>>
-@
-
-\subsection*{[[micro/compiler/Sources.ml]]}
-
-<<micro/compiler/Sources.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The source files: those on the console's input, which Boot writes
- * to the disk, and the names of the files that the programs on u-IX
- * read from there (Boot, MicroMLUix). On the input, each file is a line with
- * its name, a line with its number of lines, then its lines; an empty
- * line ends them (micro/tests/boot.sh and self.sh write them).
- *)
-
-(*****************************************************************************)
-(* Names *)
-(*****************************************************************************)
-
-<<function [[Sources.last]]>>
-
-<<function [[Sources.module_name]]>>
-
-(*****************************************************************************)
-(* Files and lines *)
-(*****************************************************************************)
-
-<<function [[Sources.read_lines]]>>
-
-<<function [[Sources.next]]>>
-
-<<function [[Sources.lines]]>>
-@
-
-\subsection*{[[micro/kernel/image/Boot.ml]]}
-
-<<micro/kernel/image/Boot.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The boot: the image is the kernel and micro-ml (micro/docs/boot.md).
- * On an empty disk it makes a file system; the files that come on the
- * console's input (Sources: the host's way in, the only one before the
- * screen) are written to it, replacing those of the same name. It
- * leaves its toplevel at the kernel's entry (Toplevel.serve), then
- * loads the modules that the disk's file init lists, one per line, each
- * run as it is loaded: the library's first, then the system's.
- *
- * dropped:
- * Against tiny-kernel's boot (TinyKernel): the programs the image
- * carries to repair a disk, the root as a union of the disk's, /boot's
- * and /dump's, and the second disk, of the sources.
- *)
-
-(*****************************************************************************)
-(* The files installed *)
-(*****************************************************************************)
-
-<<function [[Boot.install]]>>
-
-(*****************************************************************************)
-(* The modules loaded *)
-(*****************************************************************************)
-
-<<function [[Boot.load_file]]>>
-
-(*****************************************************************************)
-(* The boot *)
-(*****************************************************************************)
-
-<<toplevel [[Boot._1]]>>
-@
-
 %******************************************************************************
-\section{[[micro/kernel/devices/]]}
+\section{Devices}
 %******************************************************************************
 
 \subsection*{[[micro/kernel/devices/Disk.ml]]}
@@ -2155,41 +1924,375 @@ module Word = MachineWord
 @
 
 %******************************************************************************
-\section{[[micro/graphics/]]}
+\section{Files}
 %******************************************************************************
 
-\subsection*{[[micro/graphics/Font.ml]]}
+\subsection*{[[micro/kernel/Files.ml]]}
 
-<<micro/graphics/Font.ml>>=
+<<micro/kernel/Files.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * A font: 128 characters (ASCII's) of 8 by 16 pixels, one bit a pixel,
- * read from a file of the disk (micro/fonts/README.md says its format:
- * a line per character, its 16 rows in hexadecimal).
+ * The files: a flat directory of names, where a name may hold '/'
+ * ("lib/List.ml"), which gives directories without their code, as
+ * Plan 9's archives and Oberon's first file system did. A file is its
+ * bytes in sectors one after the other, so it is read and written
+ * whole, by sectors, and its place is found first fit.
+ *
+ *     sector 0       the magic "uIX1"
+ *     sectors 1-16   the directory: 256 entries of 64 bytes,
+ *                    a name (56 bytes, NUL padded), the first sector,
+ *                    the length in bytes (little-endian words)
+ *     sectors 17-    the files' bytes
+ *
+ * No B-tree, no sector table, no cache: the directory is read from the
+ * disk at each call, so two modules using Files at once (the image's
+ * and a loaded one) see the same files. A file rewritten bigger moves,
+ * and the holes it leaves are filled by the next files that fit; a
+ * disk full of holes would want them moved together, not done.
+ *
+ * dropped:
+ * Against t-IX's file system (KFS, in tiny-kernel): the inodes and
+ * their direct and indirect blocks, a file here being one run of
+ * sectors; directories, links and dates; writing nothing in place, so a
+ * machine stopped in the middle of a write can leave the directory and
+ * the bytes apart, where KFS commits by one block; the collector of
+ * free blocks, first fit finding them here; and the snapshots of
+ * /dump, which Vcs keeps instead, as files.
  *)
 
 (*****************************************************************************)
-(* The font *)
+(* The layout *)
 (*****************************************************************************)
 
-<<type [[Font.t]]>>
+<<exceptions [[Files]]>>
 
-<<constants [[Font]] sizes>>
-
-<<function [[Font.row]]>>
+<<constants [[Files]] layout>>
 
 (*****************************************************************************)
-(* Its file *)
+(* The directory *)
 (*****************************************************************************)
 
-<<function [[Font.line]]>>
+<<function [[Files.get_byte_]]>>
 
-<<function [[Font.digit]]>>
+<<function [[Files.get_word]]>>
 
-<<function [[Font.load]]>>
+<<function [[Files.set_word]]>>
+
+<<function [[Files.get_sectors_]]>>
+<<function [[Files.put_sectors_]]>>
+
+<<function [[Files.directory]]>>
+
+<<function [[Files.save]]>>
+
+<<function [[Files.name_end_]]>>
+
+<<function [[Files.name]]>>
+
+<<function [[Files.set_name]]>>
+
+<<functions [[Files]] fields of an entry>>
+
+<<function [[Files.same_]]>>
+
+<<function [[Files.named]]>>
+
+<<function [[Files.find_from_]]>>
+
+<<function [[Files.find]]>>
+
+<<function [[Files.sectors_of]]>>
+
+<<function [[Files.taken_]]>>
+
+<<function [[Files.fit_]]>>
+
+<<function [[Files.place]]>>
+
+(*****************************************************************************)
+(* The disk *)
+(*****************************************************************************)
+
+<<function [[Files.formatted]]>>
+
+<<function [[Files.format]]>>
+
+(*****************************************************************************)
+(* The files *)
+(*****************************************************************************)
+
+<<function [[Files.read]]>>
+
+<<function [[Files.write]]>>
+
+<<function [[Files.exists]]>>
+
+<<function [[Files.remove]]>>
+
+<<function [[Files.list]]>>
 @
 
+%******************************************************************************
+\section{The Loader}
+%******************************************************************************
+
+\subsection*{[[micro/kernel/image/Load.ml]]}
+
+<<micro/kernel/image/Load.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The loader: a module's source compiled, linked to the modules loaded
+ * before it by their names, written in the code area, and run. The
+ * plan's loader read compiled modules from the disk; but the toplevel,
+ * which is the shell, must compile what it is given anyway. So the
+ * loader is micro-ml kept running: its checker's and its compiler's
+ * tables are those of the modules loaded, a module's names are resolved
+ * against them, and its code goes to the address the code area gives
+ * (Heap.code()), with its globals made roots of the collector.
+ *
+ * The modules the loader loads are apart from those of the image that
+ * runs it: a loaded List is not the image's List, and the image's
+ * modules are not seen by the loaded ones. The image is the kernel and
+ * micro-ml; the system is what it loads.
+ *
+ * dropped:
+ * Against t-IX's way from a source to a running program (tiny-ml -c,
+ * tiny-as, tiny-lk, tiny-ar, tiny-build, then the kernel's exec): the
+ * object files and their relocations, the archives, the executable and
+ * its file, the build file, and a process to run it in. A module loaded
+ * runs in the one address space, and is never unloaded.
+ *)
+
+(*****************************************************************************)
+(* The code area *)
+(*****************************************************************************)
+
+<<type [[Load.t]]>>
+
+<<function [[Load.write]]>>
+
+<<function [[Load.name]]>>
+
+(*****************************************************************************)
+(* Loading *)
+(*****************************************************************************)
+
+<<function [[Load.run_checked]]>>
+
+<<function [[Load.load]]>>
+
+<<function [[Load.again]]>>
+@
+
+%******************************************************************************
+\section{The Toplevel}
+%******************************************************************************
+
+\subsection*{[[micro/kernel/image/Toplevel.ml]]}
+
+<<micro/kernel/image/Toplevel.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The toplevel, which is u-IX's shell: a phrase, an expression of u-ML
+ * selected or clicked in any text, compiled against every module
+ * loaded, run, and its value printed with its type, as OCaml's
+ * toplevel prints it:
+ *
+ *     Files.list env.read       - : string list = ["init"; ...]
+ *     1 + 2                     - : int = 3
+ *
+ * A phrase is a module of its own, Phrase1, Phrase2..., whose one
+ * value is it = fun (env : Cap.t) -> phrase: env is how a command gets
+ * the capabilities, and what it may touch is in its type. A function
+ * whose first parameter is a capability is given it from env when the
+ * phrase does not (Types.var), as Oberon's commands take no argument:
+ * Edit.save is Edit.save env.disk, Files.list is Files.list env.read.
+ * The value is printed by walking it with its type: ints, strings,
+ * chars, bools, lists, tuples, options and records; a function is
+ * <fun>, any other value <abstr>.
+ *
+ * The toplevel is the image's, since only the image's loader knows the
+ * loaded modules; they call it through Command, for which serve()
+ * leaves it at the kernel's entry.
+ *)
+
+(*****************************************************************************)
+(* The toplevel *)
+(*****************************************************************************)
+
+<<type [[Toplevel.t]]>>
+
+(*****************************************************************************)
+(* Values shown *)
+(*****************************************************************************)
+
+<<function [[Toplevel.escaped]]>>
+
+<<function [[Toplevel.show]]>>
+
+(*****************************************************************************)
+(* A phrase run *)
+(*****************************************************************************)
+
+<<function [[Toplevel.run]]>>
+
+<<function [[Toplevel.raised]]>>
+
+<<function [[Toplevel.attempt]]>>
+
+(*****************************************************************************)
+(* The commands *)
+(*****************************************************************************)
+
+<<function [[Toplevel.eval]]>>
+
+<<function [[Toplevel.is_string]]>>
+
+<<function [[Toplevel.plain]]>>
+
+<<function [[Toplevel.answer]]>>
+
+<<function [[Toplevel.names]]>>
+
+<<function [[Toplevel.value]]>>
+
+<<function [[Toplevel.trace]]>>
+
+<<function [[Toplevel.load]]>>
+
+<<function [[Toplevel.notes]]>>
+
+(*****************************************************************************)
+(* The kernel's entry *)
+(*****************************************************************************)
+
+<<function [[Toplevel.serve]]>>
+@
+
+\subsection*{[[micro/kernel/Command.ml]]}
+
+<<micro/kernel/Command.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The toplevel, as the modules the boot loads reach it. They do not see
+ * the image's modules (Load), and the toplevel is the image's: its
+ * compiler's tables are those of every module loaded. So the boot
+ * leaves its toplevel, a function, in a word of the code area that the
+ * collector keeps up to date (a root), and gives that word's address
+ * to the machine, as the kernel's entry (Mem.entry()). Command reads it
+ * there and calls it: a system call, made by an ordinary call.
+ *)
+
+(*****************************************************************************)
+(* The kernel's entry *)
+(*****************************************************************************)
+
+<<functions [[Command]] said>>
+
+<<function [[Command.toplevel]]>>
+
+(*****************************************************************************)
+(* The commands *)
+(*****************************************************************************)
+
+<<function [[Command.run]]>>
+
+<<function [[Command.value]]>>
+
+<<function [[Command.answer]]>>
+
+<<function [[Command.names]]>>
+
+<<function [[Command.typed]]>>
+
+<<function [[Command.load]]>>
+
+<<function [[Command.notes]]>>
+
+<<function [[Command.trace]]>>
+@
+
+%******************************************************************************
+\section{Booting}
+%******************************************************************************
+
+\subsection*{[[micro/compiler/Sources.ml]]}
+
+<<micro/compiler/Sources.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The source files: those on the console's input, which Boot writes
+ * to the disk, and the names of the files that the programs on u-IX
+ * read from there (Boot, MicroMLUix). On the input, each file is a line with
+ * its name, a line with its number of lines, then its lines; an empty
+ * line ends them (micro/tests/boot.sh and self.sh write them).
+ *)
+
+(*****************************************************************************)
+(* Names *)
+(*****************************************************************************)
+
+<<function [[Sources.last]]>>
+
+<<function [[Sources.module_name]]>>
+
+(*****************************************************************************)
+(* Files and lines *)
+(*****************************************************************************)
+
+<<function [[Sources.read_lines]]>>
+
+<<function [[Sources.next]]>>
+
+<<function [[Sources.lines]]>>
+@
+
+\subsection*{[[micro/kernel/image/Boot.ml]]}
+
+<<micro/kernel/image/Boot.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The boot: the image is the kernel and micro-ml (micro/docs/boot.md).
+ * On an empty disk it makes a file system; the files that come on the
+ * console's input (Sources: the host's way in, the only one before the
+ * screen) are written to it, replacing those of the same name. It
+ * leaves its toplevel at the kernel's entry (Toplevel.serve), then
+ * loads the modules that the disk's file init lists, one per line, each
+ * run as it is loaded: the library's first, then the system's.
+ *
+ * dropped:
+ * Against tiny-kernel's boot (TinyKernel): the programs the image
+ * carries to repair a disk, the root as a union of the disk's, /boot's
+ * and /dump's, and the second disk, of the sources.
+ *)
+
+(*****************************************************************************)
+(* The files installed *)
+(*****************************************************************************)
+
+<<function [[Boot.install]]>>
+
+(*****************************************************************************)
+(* The modules loaded *)
+(*****************************************************************************)
+
+<<function [[Boot.load_file]]>>
+
+(*****************************************************************************)
+(* The boot *)
+(*****************************************************************************)
+
+<<toplevel [[Boot._1]]>>
+@
+
+%******************************************************************************
+\section{Graphics}
 %******************************************************************************
 
 \subsection*{[[micro/graphics/Graphics.ml]]}
@@ -2317,64 +2420,43 @@ module Word = MachineWord
 <<function [[Graphics.move]]>>
 @
 
-\section{[[micro/ui/]]}
-%******************************************************************************
+\subsection*{[[micro/graphics/Font.ml]]}
 
-\subsection*{[[micro/ui/UI.ml]]}
-
-<<micro/ui/UI.ml>>=
+<<micro/graphics/Font.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * What the interface asks of an application: to be an element, a thing
- * drawn in a box of the screen and told of the events there (other
- * toolkits call it a widget). This module defines that contract, and
- * the look of the desktop, light or dark, which the views and the
- * applications ask when they draw. The rest of ui/ shows the elements,
- * in one of two places:
- *
- *     Texts     a character of a text can stand for an element, and
- *     TextView  a view draws it in the line, a calculator in a page;
- *     Panes     a pane can have an element in place of its text, a
- *               game that fills the pane.
- *
- * Desktop.loop() gives the events to the elements. An application
- * (Calc, Snake, Paint) makes an element and does not know in which of
- * the two places it is.
+ * A font: 128 characters (ASCII's) of 8 by 16 pixels, one bit a pixel,
+ * read from a file of the disk (micro/fonts/README.md says its format:
+ * a line per character, its 16 rows in hexadecimal).
  *)
 
 (*****************************************************************************)
-(* The types *)
+(* The font *)
 (*****************************************************************************)
 
-<<type [[UI.event]]>>
+<<type [[Font.t]]>>
 
-<<type [[UI.element]]>>
+<<constants [[Font]] sizes>>
 
-(*****************************************************************************)
-(* The guard *)
-(*****************************************************************************)
-
-<<type [[UI.guard]]>>
-
-<<function [[UI.fail]]>>
-
-<<function [[UI.guarded_paint]]>>
-
-<<function [[UI.guarded_update]]>>
-
-<<function [[UI.guard]]>>
+<<function [[Font.row]]>>
 
 (*****************************************************************************)
-(* The look *)
+(* Its file *)
 (*****************************************************************************)
 
-<<type [[UI.look]]>>
+<<function [[Font.line]]>>
 
-<<constant [[UI.look]]>>
+<<function [[Font.digit]]>>
 
-<<function [[UI.set_look]]>>
+<<function [[Font.load]]>>
 @
+
+%******************************************************************************
+
+%******************************************************************************
+\section{Documents}
+%******************************************************************************
 
 \subsection*{[[micro/ui/Texts.ml]]}
 
@@ -2580,6 +2662,10 @@ module Word = MachineWord
 <<function [[Syntax.styles]]>>
 @
 
+%******************************************************************************
+\section{Text Views}
+%******************************************************************************
+
 \subsection*{[[micro/ui/TextView.ml]]}
 
 <<micro/ui/TextView.ml>>=
@@ -2679,6 +2765,66 @@ module Word = MachineWord
 <<function [[TextView.reveal]]>>
 
 <<function [[TextView.scroll]]>>
+@
+
+%******************************************************************************
+\section{Panes and Editing}
+%******************************************************************************
+
+\subsection*{[[micro/ui/UI.ml]]}
+
+<<micro/ui/UI.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * What the interface asks of an application: to be an element, a thing
+ * drawn in a box of the screen and told of the events there (other
+ * toolkits call it a widget). This module defines that contract, and
+ * the look of the desktop, light or dark, which the views and the
+ * applications ask when they draw. The rest of ui/ shows the elements,
+ * in one of two places:
+ *
+ *     Texts     a character of a text can stand for an element, and
+ *     TextView  a view draws it in the line, a calculator in a page;
+ *     Panes     a pane can have an element in place of its text, a
+ *               game that fills the pane.
+ *
+ * Desktop.loop() gives the events to the elements. An application
+ * (Calc, Snake, Paint) makes an element and does not know in which of
+ * the two places it is.
+ *)
+
+(*****************************************************************************)
+(* The types *)
+(*****************************************************************************)
+
+<<type [[UI.event]]>>
+
+<<type [[UI.element]]>>
+
+(*****************************************************************************)
+(* The guard *)
+(*****************************************************************************)
+
+<<type [[UI.guard]]>>
+
+<<function [[UI.fail]]>>
+
+<<function [[UI.guarded_paint]]>>
+
+<<function [[UI.guarded_update]]>>
+
+<<function [[UI.guard]]>>
+
+(*****************************************************************************)
+(* The look *)
+(*****************************************************************************)
+
+<<type [[UI.look]]>>
+
+<<constant [[UI.look]]>>
+
+<<function [[UI.set_look]]>>
 @
 
 \subsection*{[[micro/ui/Panes.ml]]}
@@ -2849,101 +2995,9 @@ module Word = MachineWord
 
 %******************************************************************************
 
-\section{[[micro/system/]]}
 %******************************************************************************
-
-\subsection*{[[micro/editor/Ide.ml]]}
-
-<<micro/editor/Ide.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The editor as an IDE, for a module of u-ML in a pane: its names
- * colored by what they are (a parameter, a local, a field, a type, a
- * definition), the type of a name, where a name is defined and used,
- * and the first error, its line underlined and said in the toolbar. The
- * compiler's own parser and type checker tell it (Toplevel.notes):
- * they are in the address space of the editor, with the types of every
- * module loaded, which is what a language server builds for itself.
- * They run when a text has stayed the same for a while, not at each
- * key: meanwhile the view has Syntax's colors, from the characters.
- *
- * dropped:
- * Against a language server: the type of a local (the type checker
- * keeps only the globals'), the errors after the first, the uses in
- * other modules, renaming, completion.
- *
- * todo:
- * - Diff: a module against a snapshot (Vcs.get), its changed lines in
- *   the Log as places; blame: each line colored by the snapshot that
- *   last changed it, laid over as the heat is.
- * - Tests in the background: when a module is loaded again, its tests
- *   run in a thread, under Trap.limited, a failure said as a place.
- * - The type of a local: the type checker would keep the type of each
- *   name it binds, by the place of its note.
- * - Completion: in the shell, from Command.names; then in the editor.
- *)
-
-(*****************************************************************************)
-(* The texts watched *)
-(*****************************************************************************)
-
-<<type [[Ide.watched]]>>
-
-<<variables [[Ide]]>>
-
-<<function [[Ide.watch]]>>
-
-<<function [[Ide.due]]>>
-
-(*****************************************************************************)
-(* The analysis *)
-(*****************************************************************************)
-
-<<function [[Ide.style]]>>
-
-<<function [[Ide.dot]]>>
-
-<<function [[Ide.module_of]]>>
-
-<<function [[Ide.heat]]>>
-
-<<function [[Ide.line_start]]>>
-
-<<function [[Ide.line_of]]>>
-
-<<function [[Ide.places]]>>
-
-<<function [[Ide.flag]]>>
-
-<<function [[Ide.analyse]]>>
-
-<<function [[Ide.tick]]>>
-
-(*****************************************************************************)
-(* A name's type and definition *)
-(*****************************************************************************)
-
-<<function [[Ide.name_at]]>>
-
-<<function [[Ide.defines]]>>
-
-<<function [[Ide.split]]>>
-
-<<function [[Ide.share]]>>
-
-<<function [[Ide.type_of]]>>
-
-<<function [[Ide.global]]>>
-
-<<function [[Ide.place]]>>
-
-<<function [[Ide.file_of]]>>
-
-<<function [[Ide.definition]]>>
-
-<<function [[Ide.uses]]>>
-@
+\section{The Desktop}
+%******************************************************************************
 
 \subsection*{[[micro/system/Desktop.ml]]}
 
@@ -3103,41 +3157,8 @@ module Word = MachineWord
 <<toplevel [[Desktop._1]]>>
 @
 
-\subsection*{[[micro/system/Console.ml]]}
-
-<<micro/system/Console.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The shell on the console, for u-IX without a screen (make run): each
- * line typed is a command, or a phrase, run as Shell.run does and its
- * answer printed, until the input ends.
- *
- * How it runs: make run builds the boot image (micro-ml, the loader,
- * the toplevel and Boot, compiled by the host's micro-ml), then
- * run.sh starts it on micro-machine:
- *
- *     cat _make/input - |
- *       micro-machine -m 64 -d _make/disk -net-out _make/boot.img
- *
- * _make/input holds the system's sources (the library, the drivers,
- * the graphics, the interface, the applications, this module last)
- * and init, the list of their names. Boot writes them to the disk,
- * then compiles and runs each module init lists, in order. This one
- * comes in place of Desktop, and its initialization runs the loop, so
- * the boot never returns: the loop reads the terminal's lines, which
- * come after the sources on the console (the - of cat).
- *)
-
-<<constant [[Console.caps]]>>
-
-<<function [[Console.loop]]>>
-
-<<toplevel [[Console._1]]>>
-@
-
 %******************************************************************************
-\section{[[micro/kernel/net/]]}
+\section{IP, UDP and DNS}
 %******************************************************************************
 
 \subsection*{[[micro/kernel/net/Ip.ml]]}
@@ -3349,6 +3370,10 @@ module Word = MachineWord
 <<function [[Dns.answer]]>>
 @
 
+%******************************************************************************
+\section{TCP}
+%******************************************************************************
+
 \subsection*{[[micro/kernel/net/Tcp.ml]]}
 
 <<micro/kernel/net/Tcp.ml>>=
@@ -3503,6 +3528,10 @@ module Word = MachineWord
 <<function [[Tcp.ping]]>>
 @
 
+%******************************************************************************
+\section{The Network Driver}
+%******************************************************************************
+
 \subsection*{[[micro/kernel/net/Net.ml]]}
 
 <<micro/kernel/net/Net.ml>>=
@@ -3574,7 +3603,7 @@ module Word = MachineWord
 @
 
 %******************************************************************************
-\section{[[micro/browser/]]}
+\section{The Web}
 %******************************************************************************
 
 \subsection*{[[micro/browser/Http.ml]]}
@@ -3783,268 +3812,7 @@ module Word = MachineWord
 @
 
 %******************************************************************************
-\section{[[micro/debugger/]]}
-
-\subsection*{[[micro/debugger/Usage.ml]]}
-
-<<micro/debugger/Usage.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * What the heap is used for, for a module that shows it (Memory): how
- * much of it, and by which kinds of blocks. Only sizes and kinds are
- * given, never a value nor an address, so no capability is asked for.
- *
- * The allocator only goes up, so the blocks lie one after the other from
- * the half's start to hp, and the size in each header leads to the
- * next (Heap): the heap can be read as a list, dead blocks included.
- *
- *     [h|a a][h|b][h|c c c]...            hp
- *      0      12   20      36              where they are: offsets
- *)
-
-(*****************************************************************************)
-(* Sizes *)
-(*****************************************************************************)
-
-<<functions [[Usage]] sizes>>
-
-(*****************************************************************************)
-(* Kinds *)
-(*****************************************************************************)
-
-<<type [[Usage.kind]]>>
-
-<<function [[Usage.kind]]>>
-
-<<function [[Usage.cells]]>>
-
-<<function [[Usage.collections]]>>
-@
-
-\subsection*{[[micro/debugger/Profile.ml]]}
-
-<<micro/debugger/Profile.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * Where the time goes, in the modules loaded: a sampling profiler. While
- * it is on, each trap of the timer notes the pc of the code it stopped
- * (Trap.samples), and the timer comes more often, so that a short
- * function is seen too. The pcs are then given the names of their
- * functions, which the loader keeps in memory (Load.name). The IDE shows
- * the result in the code itself (Ide.heat).
- *
- *     Profile.start ()          the samples from now on
- *     Mandelbrot.view           some work
- *     Profile.stop ()           - : int = 812, the samples
- *     Profile.report ()         ["31% Mandelbrot.iterate"; ...]
- *
- * dropped:
- * Against micro-machine -profile, which counts each instruction from
- * outside: these are samples, of what runs under the timer only
- * (commands, the applications' functions, the threads), and the
- * collector and the image's functions (the compiler's) are not seen.
- *)
-
-(*****************************************************************************)
-(* Sampling *)
-(*****************************************************************************)
-
-<<variables [[Profile]]>>
-
-<<functions [[Profile]] start and stop>>
-
-(*****************************************************************************)
-(* Names *)
-(*****************************************************************************)
-
-<<function [[Profile.names]]>>
-
-<<function [[Profile.find]]>>
-
-(*****************************************************************************)
-(* Results *)
-(*****************************************************************************)
-
-<<function [[Profile.counts]]>>
-
-<<function [[Profile.report]]>>
-
-<<function [[Profile.shares]]>>
-@
-
-\subsection*{[[micro/debugger/Memory.ml]]}
-
-<<micro/debugger/Memory.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The heap, seen while the system runs: its two halves as cells, each
- * in the colour of the kind of block there, and under them how full the
- * half in use was in the last half minute (Usage reads the blocks).
- *
- *     Memory.view
- *
- *     +----------------------------------+
- *     | ddddffrrrrrddfddddd..............|  the half in use, bright
- *     +----------------------------------+
- *     | dfdrrrrrrrrrrdddfddddffdddddddddd|  the one left behind, dark
- *     +----------------------------------+
- *     |    /|    /|    /|                |  it fills, then a collection
- *     | __/ | __/ | __/ | __             |  keeps only what lives
- *     +----------------------------------+
- *
- * Open a game beside it: what a frame allocates is the slope. The pane
- * allocates too, and so is in its own picture.
- *
- * dropped:
- * t-IX has no such program, its heaps being each program's own.
- *)
-
-(*****************************************************************************)
-(* Samples *)
-(*****************************************************************************)
-
-<<constants [[Memory]]>>
-
-<<type [[Memory.t]]>>
-
-<<function [[Memory.letter]]>>
-
-<<function [[Memory.sample]]>>
-
-(*****************************************************************************)
-(* Its pane *)
-(*****************************************************************************)
-
-<<constants [[Memory]] sizes>>
-
-<<function [[Memory.color]]>>
-
-<<function [[Memory.mb]]>>
-
-<<function [[Memory.draw_half]]>>
-
-<<function [[Memory.draw_graph]]>>
-
-<<function [[Memory.draw]]>>
-
-<<function [[Memory.update]]>>
-
-<<functions [[Memory]] element and view>>
-@
-
-%******************************************************************************
-
-\subsection*{[[micro/debugger/Watch.ml]]}
-
-<<micro/debugger/Watch.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * A phrase's value, live: Watch.view "phrase" opens a pane that runs
- * the phrase five times a second and shows its value; when the value is
- * an int, also its curve over the last half minute. Any expression is a
- * gauge: the heap (Usage.used ()), a game's score, a global of the
- * module being written, loaded again by Edit.load as it changes.
- *
- *     Watch.view "Usage.used ()"
- *     Edit.insert "Watch.element \"List.length Files.list\""
- *
- *     +--------------------------------+
- *     | Usage.used () = 4212736        |
- *     |      /|      /|      /         |  the curve, scaled between
- *     |   __/ |   __/ |   __/          |  its lowest and highest
- *     +--------------------------------+
- *
- * An int phrase is compiled once, as a function (fun () -> phrase),
- * which each reading calls; another is run again by the toplevel at
- * each reading, so it is compiled each time, five times a second.
- *
- * dropped:
- * t-IX has no such program, its programs' values being in their own
- * address spaces.
- *)
-
-<<constants [[Watch]]>>
-
-<<type [[Watch.t]]>>
-
-<<function [[Watch.read]]>>
-
-<<function [[Watch.draw_curve]]>>
-
-<<function [[Watch.draw]]>>
-
-<<function [[Watch.update]]>>
-
-<<functions [[Watch]] element and view>>
-@
-
-\subsection*{[[micro/debugger/Trace.ml]]}
-
-<<micro/debugger/Trace.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The calls of a function, as they happen: Trace.on "M.f" says in the
- * Log each call of f with its arguments, and what it returns, by their
- * types, an inner call indented; Trace.off "M.f" stops. Lisp's and
- * Smalltalk's trace, of any function of the modules loaded.
- *
- *     Trace.on "Calc.apply"
- *     Calc.view                   (keys pressed in the calculator)
- *     Calc.apply 7 Some '+' 5
- *     Calc.apply = 12
- *
- * In a module's pane, the right button's Trace does the same for the
- * function under the mouse, and stops it the second time.
- *
- * A call of a known function goes to its code, not through its global,
- * so the function cannot be wrapped: the machine stops at a breakpoint
- * there (machine.md), and Trap calls broken. At the function's entry,
- * the arguments are on the stack, above the return address; a second
- * breakpoint, at that address, sees the result on top of the stack
- * when the call returns.
- *
- *     sp + 8 + 4 i   argument i          at the entry
- *     sp + 4         the closure
- *     sp             the return address: a breakpoint, until it returns
- *
- * A tail call takes its caller's place, and returns for it, so a tail
- * recursion is said flat, its result once. A call left by an exception
- * never comes back: it is said as raised when another call is made at
- * its place on the stack or above it, or returns above it, and is taken
- * out without a word when a tail call takes its place.
- *
- * dropped:
- * t-IX has no such program, its programs being processes that a
- * debugger would reach through the kernel.
- *)
-
-<<types [[Trace]]>>
-
-<<function [[Trace.after]]>>
-
-<<variables [[Trace]]>>
-
-<<function [[Trace.say]]>>
-
-<<function [[Trace.release]]>>
-
-<<function [[Trace.forget]]>>
-
-<<function [[Trace.entered]]>>
-
-<<function [[Trace.returned]]>>
-
-<<function [[Trace.broken]]>>
-
-<<functions [[Trace]] on and off>>
-@
-
-\section{[[micro/apps/]]}
+\section{The Shell}
 %******************************************************************************
 
 \subsection*{[[micro/tools/Utils.ml]]}
@@ -4218,6 +3986,43 @@ module Word = MachineWord
 <<function [[Shell.view]]>>
 @
 
+\subsection*{[[micro/system/Console.ml]]}
+
+<<micro/system/Console.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The shell on the console, for u-IX without a screen (make run): each
+ * line typed is a command, or a phrase, run as Shell.run does and its
+ * answer printed, until the input ends.
+ *
+ * How it runs: make run builds the boot image (micro-ml, the loader,
+ * the toplevel and Boot, compiled by the host's micro-ml), then
+ * run.sh starts it on micro-machine:
+ *
+ *     cat _make/input - |
+ *       micro-machine -m 64 -d _make/disk -net-out _make/boot.img
+ *
+ * _make/input holds the system's sources (the library, the drivers,
+ * the graphics, the interface, the applications, this module last)
+ * and init, the list of their names. Boot writes them to the disk,
+ * then compiles and runs each module init lists, in order. This one
+ * comes in place of Desktop, and its initialization runs the loop, so
+ * the boot never returns: the loop reads the terminal's lines, which
+ * come after the sources on the console (the - of cat).
+ *)
+
+<<constant [[Console.caps]]>>
+
+<<function [[Console.loop]]>>
+
+<<toplevel [[Console._1]]>>
+@
+
+%******************************************************************************
+\section{Version Control}
+%******************************************************************************
+
 \subsection*{[[micro/tools/Vcs.ml]]}
 
 <<micro/tools/Vcs.ml>>=
@@ -4270,6 +4075,142 @@ module Word = MachineWord
 
 <<function [[Vcs.restore]]>>
 @
+
+%******************************************************************************
+\section{An IDE}
+%******************************************************************************
+
+\subsection*{[[micro/editor/Ide.ml]]}
+
+<<micro/editor/Ide.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The editor as an IDE, for a module of u-ML in a pane: its names
+ * colored by what they are (a parameter, a local, a field, a type, a
+ * definition), the type of a name, where a name is defined and used,
+ * and the first error, its line underlined and said in the toolbar. The
+ * compiler's own parser and type checker tell it (Toplevel.notes):
+ * they are in the address space of the editor, with the types of every
+ * module loaded, which is what a language server builds for itself.
+ * They run when a text has stayed the same for a while, not at each
+ * key: meanwhile the view has Syntax's colors, from the characters.
+ *
+ * dropped:
+ * Against a language server: the type of a local (the type checker
+ * keeps only the globals'), the errors after the first, the uses in
+ * other modules, renaming, completion.
+ *
+ * todo:
+ * - Diff: a module against a snapshot (Vcs.get), its changed lines in
+ *   the Log as places; blame: each line colored by the snapshot that
+ *   last changed it, laid over as the heat is.
+ * - Tests in the background: when a module is loaded again, its tests
+ *   run in a thread, under Trap.limited, a failure said as a place.
+ * - The type of a local: the type checker would keep the type of each
+ *   name it binds, by the place of its note.
+ * - Completion: in the shell, from Command.names; then in the editor.
+ *)
+
+(*****************************************************************************)
+(* The texts watched *)
+(*****************************************************************************)
+
+<<type [[Ide.watched]]>>
+
+<<variables [[Ide]]>>
+
+<<function [[Ide.watch]]>>
+
+<<function [[Ide.due]]>>
+
+(*****************************************************************************)
+(* The analysis *)
+(*****************************************************************************)
+
+<<function [[Ide.style]]>>
+
+<<function [[Ide.dot]]>>
+
+<<function [[Ide.module_of]]>>
+
+<<function [[Ide.heat]]>>
+
+<<function [[Ide.line_start]]>>
+
+<<function [[Ide.line_of]]>>
+
+<<function [[Ide.places]]>>
+
+<<function [[Ide.flag]]>>
+
+<<function [[Ide.analyse]]>>
+
+<<function [[Ide.tick]]>>
+
+(*****************************************************************************)
+(* A name's type and definition *)
+(*****************************************************************************)
+
+<<function [[Ide.name_at]]>>
+
+<<function [[Ide.defines]]>>
+
+<<function [[Ide.split]]>>
+
+<<function [[Ide.share]]>>
+
+<<function [[Ide.type_of]]>>
+
+<<function [[Ide.global]]>>
+
+<<function [[Ide.place]]>>
+
+<<function [[Ide.file_of]]>>
+
+<<function [[Ide.definition]]>>
+
+<<function [[Ide.uses]]>>
+@
+
+\subsection*{[[micro/demos/Notebook.ml]]}
+
+<<micro/demos/Notebook.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * A notebook, as Jupyter's, in a document: each line that is only code
+ * is a cell, and Notebook.run () puts each cell's answer on the line
+ * under it, the answer of a run before replaced. A cell whose value is
+ * an element (Calc.element ()) gets the element itself, alive, which
+ * the document's file keeps as its phrase (Markdown). The toplevel, the
+ * documents and their elements do all the work; this is the glue.
+ *
+ *     `List.map (fun x -> x * x) [1; 2; 3]`
+ *     > - : int list = [1; 4; 9]
+ *
+ * Notebook.check () runs the cells again, as doctests (Python's,
+ * 1999), and lists those whose answer changed, each a place.
+ *
+ * dropped:
+ * Against Jupyter: the cells' own definitions (a phrase of u-IX is an
+ * expression), the order of the runs, and a kernel of its own.
+ *)
+
+<<function [[Notebook.is_cell]]>>
+
+<<function [[Notebook.forget]]>>
+
+<<function [[Notebook.answer]]>>
+
+<<function [[Notebook.run]]>>
+
+<<function [[Notebook.check]]>>
+@
+
+%******************************************************************************
+\section{Small Applications}
+%******************************************************************************
 
 \subsection*{[[micro/apps/Calc.ml]]}
 
@@ -4457,7 +4398,8 @@ module Word = MachineWord
 <<functions [[Music]] element and view>>
 @
 
-\section{[[micro/office/]]}
+%******************************************************************************
+\section{Office Applications}
 %******************************************************************************
 
 \subsection*{[[micro/office/Office.ml]]}
@@ -4845,7 +4787,7 @@ module Word = MachineWord
 @
 
 %******************************************************************************
-\section{[[micro/games/]]}
+\section{Games}
 %******************************************************************************
 
 \subsection*{[[micro/games/Snake.ml]]}
@@ -5078,41 +5020,57 @@ module Word = MachineWord
 <<functions [[Platformer]] element and view>>
 @
 
-\subsection*{[[micro/games/WolfensteinArt.ml]]}
+\subsection*{[[micro/demos/Mandelbrot.ml]]}
 
-<<micro/games/WolfensteinArt.ml>>=
+<<micro/demos/Mandelbrot.ml>>=
 (* Claude Code
  * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
  *
- * The pictures of Wolfenstein, each written as rows of letters. Id
- * Software's are its own: these are drawn for u-IX.
+ * The Mandelbrot set (Benoit Mandelbrot, 1980,
+ * https://en.wikipedia.org/wiki/Mandelbrot_set): the points c of the
+ * plane from which z = z * z + c, starting at 0, never goes far. They
+ * are black; the colour of another is how many turns it took to leave.
+ *
+ *     Mandelbrot.view
+ *
+ * A click looks twice closer there, z twice farther, and r starts again.
+ *
+ * The picture comes as squares of 16 pixels, then of 8, 4, 2 and 1, a
+ * part at each tick: it is there at once, and gets sharper, and the
+ * rest of the system goes on meanwhile.
  *)
 
 (*****************************************************************************)
-(* What stands in the maze, and the gun *)
+(* The set *)
 (*****************************************************************************)
 
-<<constant [[WolfensteinArt.gold]]>>
+<<constants [[Mandelbrot]] fixed point>>
 
-<<function [[WolfensteinArt.palette]]>>
+<<function [[Mandelbrot.escape]]>>
 
-<<constant [[WolfensteinArt.cup]]>>
-
-<<constant [[WolfensteinArt.guard]]>>
-
-<<constant [[WolfensteinArt.body]]>>
-
-<<constant [[WolfensteinArt.gun]]>>
-
-<<function [[WolfensteinArt.firing]]>>
+<<constant [[Mandelbrot.colors]]>>
 
 (*****************************************************************************)
-(* The walls *)
+(* The picture *)
 (*****************************************************************************)
 
-<<constant [[WolfensteinArt.bricks]]>>
+<<constants [[Mandelbrot]] view>>
 
-<<constant [[WolfensteinArt.stones]]>>
+<<type [[Mandelbrot.t]]>>
+
+<<function [[Mandelbrot.restart]]>>
+
+<<function [[Mandelbrot.work]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<function [[Mandelbrot.update]]>>
+
+<<function [[Mandelbrot.draw]]>>
+
+<<functions [[Mandelbrot]] element and view>>
 @
 
 \subsection*{[[micro/games/Wolfenstein.ml]]}
@@ -5273,6 +5231,43 @@ module Word = MachineWord
 <<functions [[Wolfenstein]] element and view>>
 @
 
+\subsection*{[[micro/games/WolfensteinArt.ml]]}
+
+<<micro/games/WolfensteinArt.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The pictures of Wolfenstein, each written as rows of letters. Id
+ * Software's are its own: these are drawn for u-IX.
+ *)
+
+(*****************************************************************************)
+(* What stands in the maze, and the gun *)
+(*****************************************************************************)
+
+<<constant [[WolfensteinArt.gold]]>>
+
+<<function [[WolfensteinArt.palette]]>>
+
+<<constant [[WolfensteinArt.cup]]>>
+
+<<constant [[WolfensteinArt.guard]]>>
+
+<<constant [[WolfensteinArt.body]]>>
+
+<<constant [[WolfensteinArt.gun]]>>
+
+<<function [[WolfensteinArt.firing]]>>
+
+(*****************************************************************************)
+(* The walls *)
+(*****************************************************************************)
+
+<<constant [[WolfensteinArt.bricks]]>>
+
+<<constant [[WolfensteinArt.stones]]>>
+@
+
 \subsection*{[[micro/games/Cave.ml]]}
 
 <<micro/games/Cave.ml>>=
@@ -5371,206 +5366,8 @@ module Word = MachineWord
 <<function [[Cave.view]]>>
 @
 
-\subsection*{[[micro/demos/Mandelbrot.ml]]}
-
-<<micro/demos/Mandelbrot.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The Mandelbrot set (Benoit Mandelbrot, 1980,
- * https://en.wikipedia.org/wiki/Mandelbrot_set): the points c of the
- * plane from which z = z * z + c, starting at 0, never goes far. They
- * are black; the colour of another is how many turns it took to leave.
- *
- *     Mandelbrot.view
- *
- * A click looks twice closer there, z twice farther, and r starts again.
- *
- * The picture comes as squares of 16 pixels, then of 8, 4, 2 and 1, a
- * part at each tick: it is there at once, and gets sharper, and the
- * rest of the system goes on meanwhile.
- *)
-
-(*****************************************************************************)
-(* The set *)
-(*****************************************************************************)
-
-<<constants [[Mandelbrot]] fixed point>>
-
-<<function [[Mandelbrot.escape]]>>
-
-<<constant [[Mandelbrot.colors]]>>
-
-(*****************************************************************************)
-(* The picture *)
-(*****************************************************************************)
-
-<<constants [[Mandelbrot]] view>>
-
-<<type [[Mandelbrot.t]]>>
-
-<<function [[Mandelbrot.restart]]>>
-
-<<function [[Mandelbrot.work]]>>
-
-(*****************************************************************************)
-(* Its pane *)
-(*****************************************************************************)
-
-<<function [[Mandelbrot.update]]>>
-
-<<function [[Mandelbrot.draw]]>>
-
-<<functions [[Mandelbrot]] element and view>>
-@
-
-\subsection*{[[micro/demos/Notebook.ml]]}
-
-<<micro/demos/Notebook.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * A notebook, as Jupyter's, in a document: each line that is only code
- * is a cell, and Notebook.run () puts each cell's answer on the line
- * under it, the answer of a run before replaced. A cell whose value is
- * an element (Calc.element ()) gets the element itself, alive, which
- * the document's file keeps as its phrase (Markdown). The toplevel, the
- * documents and their elements do all the work; this is the glue.
- *
- *     `List.map (fun x -> x * x) [1; 2; 3]`
- *     > - : int list = [1; 4; 9]
- *
- * Notebook.check () runs the cells again, as doctests (Python's,
- * 1999), and lists those whose answer changed, each a place.
- *
- * dropped:
- * Against Jupyter: the cells' own definitions (a phrase of u-IX is an
- * expression), the order of the runs, and a kernel of its own.
- *)
-
-<<function [[Notebook.is_cell]]>>
-
-<<function [[Notebook.forget]]>>
-
-<<function [[Notebook.answer]]>>
-
-<<function [[Notebook.run]]>>
-
-<<function [[Notebook.check]]>>
-@
-
 %******************************************************************************
-\section{[[micro/examples/]]}
-%******************************************************************************
-
-\subsection*{[[micro/examples/Hello.ml]]}
-
-<<micro/examples/Hello.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The first of the examples: the smallest thing that u-IX can show in a
- * pane. It is drawn, and does nothing with the events.
- *
- *     Hello.view
- *
- * To try a change: Edit.view "micro/examples/Hello.ml", edit the text,
- * click Edit.load, and then Hello.view again.
- *)
-
-<<function [[Hello.draw]]>>
-
-<<functions [[Hello]] element and view>>
-@
-
-\subsection*{[[micro/examples/Counter.ml]]}
-
-<<micro/examples/Counter.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The second example: a button that counts its clicks, the first task
- * of 7GUIs (https://eugenkiss.github.io/7guis/). After Hello, it has a
- * state, and an update that changes it.
- *
- *     Counter.view
- *)
-
-<<function [[Counter.button]]>>
-
-<<function [[Counter.draw]]>>
-
-<<function [[Counter.update]]>>
-
-<<functions [[Counter]] element and view>>
-@
-
-\subsection*{[[micro/examples/Ball.ml]]}
-
-<<micro/examples/Ball.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The third example: a ball that bounces, and that the space stops.
- * After Counter, it moves by itself, a little at each tick (20 a
- * second), as the games do: there is no loop and no thread here.
- *
- *     Ball.view
- *)
-
-<<constants [[Ball]]>>
-
-<<type [[Ball.t]]>>
-
-<<function [[Ball.move]]>>
-
-<<function [[Ball.draw]]>>
-
-<<function [[Ball.update]]>>
-
-<<functions [[Ball]] element and view>>
-@
-
-\subsection*{[[micro/examples/Echo.ml]]}
-
-<<micro/examples/Echo.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The fourth example: a pane that answers what is typed in it. It draws
- * nothing: its body is a text, as a page's or a file's, and Return gives
- * its last line to a function, whose result is put after it. The Shell
- * and the text adventure (Cave) are made this way.
- *
- *     Echo.view
- *)
-
-<<constant [[Echo.prompt]]>>
-
-<<function [[Echo.answer]]>>
-
-<<function [[Echo.view]]>>
-@
-
-%******************************************************************************
-\subsection*{[[micro/examples/Fact.ml]]}
-
-<<micro/examples/Fact.ml>>=
-(* Claude Code
- * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
- *
- * The factorial, a recursion to follow with the debugger's trace: each
- * call is said in the Log with its argument, inside its caller's, then
- * what it returns.
- *
- *     Trace.on "Fact.fact"
- *     Fact.fact 3
- *)
-
-<<function [[Fact.fact]]>>
-@
-
-\section{[[micro/compiler/hosts/unix/]]}
+\section{Advanced Topics}
 %******************************************************************************
 
 \subsection*{[[micro/compiler/hosts/unix/MicroMLUnix.ml]]}
@@ -5603,10 +5400,6 @@ module Word = MachineWord
 <<toplevel [[MicroMLUnix._1]]>>
 @
 
-%******************************************************************************
-\section{[[micro/compiler/hosts/uix/]]}
-%******************************************************************************
-
 \subsection*{[[micro/compiler/hosts/uix/MicroMLUix.ml]]}
 
 <<micro/compiler/hosts/uix/MicroMLUix.ml>>=
@@ -5636,7 +5429,287 @@ module Word = MachineWord
 @
 
 %******************************************************************************
-\section{[[micro/machine/peer/]]}
+\section{Debugging and Profiling}
+%******************************************************************************
+
+\subsection*{[[micro/debugger/Profile.ml]]}
+
+<<micro/debugger/Profile.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * Where the time goes, in the modules loaded: a sampling profiler. While
+ * it is on, each trap of the timer notes the pc of the code it stopped
+ * (Trap.samples), and the timer comes more often, so that a short
+ * function is seen too. The pcs are then given the names of their
+ * functions, which the loader keeps in memory (Load.name). The IDE shows
+ * the result in the code itself (Ide.heat).
+ *
+ *     Profile.start ()          the samples from now on
+ *     Mandelbrot.view           some work
+ *     Profile.stop ()           - : int = 812, the samples
+ *     Profile.report ()         ["31% Mandelbrot.iterate"; ...]
+ *
+ * dropped:
+ * Against micro-machine -profile, which counts each instruction from
+ * outside: these are samples, of what runs under the timer only
+ * (commands, the applications' functions, the threads), and the
+ * collector and the image's functions (the compiler's) are not seen.
+ *)
+
+(*****************************************************************************)
+(* Sampling *)
+(*****************************************************************************)
+
+<<variables [[Profile]]>>
+
+<<functions [[Profile]] start and stop>>
+
+(*****************************************************************************)
+(* Names *)
+(*****************************************************************************)
+
+<<function [[Profile.names]]>>
+
+<<function [[Profile.find]]>>
+
+(*****************************************************************************)
+(* Results *)
+(*****************************************************************************)
+
+<<function [[Profile.counts]]>>
+
+<<function [[Profile.report]]>>
+
+<<function [[Profile.shares]]>>
+@
+
+\subsection*{[[micro/debugger/Usage.ml]]}
+
+<<micro/debugger/Usage.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * What the heap is used for, for a module that shows it (Memory): how
+ * much of it, and by which kinds of blocks. Only sizes and kinds are
+ * given, never a value nor an address, so no capability is asked for.
+ *
+ * The allocator only goes up, so the blocks lie one after the other from
+ * the half's start to hp, and the size in each header leads to the
+ * next (Heap): the heap can be read as a list, dead blocks included.
+ *
+ *     [h|a a][h|b][h|c c c]...            hp
+ *      0      12   20      36              where they are: offsets
+ *)
+
+(*****************************************************************************)
+(* Sizes *)
+(*****************************************************************************)
+
+<<functions [[Usage]] sizes>>
+
+(*****************************************************************************)
+(* Kinds *)
+(*****************************************************************************)
+
+<<type [[Usage.kind]]>>
+
+<<function [[Usage.kind]]>>
+
+<<function [[Usage.cells]]>>
+
+<<function [[Usage.collections]]>>
+@
+
+\subsection*{[[micro/debugger/Memory.ml]]}
+
+<<micro/debugger/Memory.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The heap, seen while the system runs: its two halves as cells, each
+ * in the colour of the kind of block there, and under them how full the
+ * half in use was in the last half minute (Usage reads the blocks).
+ *
+ *     Memory.view
+ *
+ *     +----------------------------------+
+ *     | ddddffrrrrrddfddddd..............|  the half in use, bright
+ *     +----------------------------------+
+ *     | dfdrrrrrrrrrrdddfddddffdddddddddd|  the one left behind, dark
+ *     +----------------------------------+
+ *     |    /|    /|    /|                |  it fills, then a collection
+ *     | __/ | __/ | __/ | __             |  keeps only what lives
+ *     +----------------------------------+
+ *
+ * Open a game beside it: what a frame allocates is the slope. The pane
+ * allocates too, and so is in its own picture.
+ *
+ * dropped:
+ * t-IX has no such program, its heaps being each program's own.
+ *)
+
+(*****************************************************************************)
+(* Samples *)
+(*****************************************************************************)
+
+<<constants [[Memory]]>>
+
+<<type [[Memory.t]]>>
+
+<<function [[Memory.letter]]>>
+
+<<function [[Memory.sample]]>>
+
+(*****************************************************************************)
+(* Its pane *)
+(*****************************************************************************)
+
+<<constants [[Memory]] sizes>>
+
+<<function [[Memory.color]]>>
+
+<<function [[Memory.mb]]>>
+
+<<function [[Memory.draw_half]]>>
+
+<<function [[Memory.draw_graph]]>>
+
+<<function [[Memory.draw]]>>
+
+<<function [[Memory.update]]>>
+
+<<functions [[Memory]] element and view>>
+@
+
+%******************************************************************************
+
+\subsection*{[[micro/debugger/Watch.ml]]}
+
+<<micro/debugger/Watch.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * A phrase's value, live: Watch.view "phrase" opens a pane that runs
+ * the phrase five times a second and shows its value; when the value is
+ * an int, also its curve over the last half minute. Any expression is a
+ * gauge: the heap (Usage.used ()), a game's score, a global of the
+ * module being written, loaded again by Edit.load as it changes.
+ *
+ *     Watch.view "Usage.used ()"
+ *     Edit.insert "Watch.element \"List.length Files.list\""
+ *
+ *     +--------------------------------+
+ *     | Usage.used () = 4212736        |
+ *     |      /|      /|      /         |  the curve, scaled between
+ *     |   __/ |   __/ |   __/          |  its lowest and highest
+ *     +--------------------------------+
+ *
+ * An int phrase is compiled once, as a function (fun () -> phrase),
+ * which each reading calls; another is run again by the toplevel at
+ * each reading, so it is compiled each time, five times a second.
+ *
+ * dropped:
+ * t-IX has no such program, its programs' values being in their own
+ * address spaces.
+ *)
+
+<<constants [[Watch]]>>
+
+<<type [[Watch.t]]>>
+
+<<function [[Watch.read]]>>
+
+<<function [[Watch.draw_curve]]>>
+
+<<function [[Watch.draw]]>>
+
+<<function [[Watch.update]]>>
+
+<<functions [[Watch]] element and view>>
+@
+
+\subsection*{[[micro/examples/Fact.ml]]}
+
+<<micro/examples/Fact.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The factorial, a recursion to follow with the debugger's trace: each
+ * call is said in the Log with its argument, inside its caller's, then
+ * what it returns.
+ *
+ *     Trace.on "Fact.fact"
+ *     Fact.fact 3
+ *)
+
+<<function [[Fact.fact]]>>
+@
+
+\subsection*{[[micro/debugger/Trace.ml]]}
+
+<<micro/debugger/Trace.ml>>=
+(* Claude Code
+ * Copyright (C) 2026 Yoann Padioleau. LGPL 2.1: see license.txt.
+ *
+ * The calls of a function, as they happen: Trace.on "M.f" says in the
+ * Log each call of f with its arguments, and what it returns, by their
+ * types, an inner call indented; Trace.off "M.f" stops. Lisp's and
+ * Smalltalk's trace, of any function of the modules loaded.
+ *
+ *     Trace.on "Calc.apply"
+ *     Calc.view                   (keys pressed in the calculator)
+ *     Calc.apply 7 Some '+' 5
+ *     Calc.apply = 12
+ *
+ * In a module's pane, the right button's Trace does the same for the
+ * function under the mouse, and stops it the second time.
+ *
+ * A call of a known function goes to its code, not through its global,
+ * so the function cannot be wrapped: the machine stops at a breakpoint
+ * there (machine.md), and Trap calls broken. At the function's entry,
+ * the arguments are on the stack, above the return address; a second
+ * breakpoint, at that address, sees the result on top of the stack
+ * when the call returns.
+ *
+ *     sp + 8 + 4 i   argument i          at the entry
+ *     sp + 4         the closure
+ *     sp             the return address: a breakpoint, until it returns
+ *
+ * A tail call takes its caller's place, and returns for it, so a tail
+ * recursion is said flat, its result once. A call left by an exception
+ * never comes back: it is said as raised when another call is made at
+ * its place on the stack or above it, or returns above it, and is taken
+ * out without a word when a tail call takes its place.
+ *
+ * dropped:
+ * t-IX has no such program, its programs being processes that a
+ * debugger would reach through the kernel.
+ *)
+
+<<types [[Trace]]>>
+
+<<function [[Trace.after]]>>
+
+<<variables [[Trace]]>>
+
+<<function [[Trace.say]]>>
+
+<<function [[Trace.release]]>>
+
+<<function [[Trace.forget]]>>
+
+<<function [[Trace.entered]]>>
+
+<<function [[Trace.returned]]>>
+
+<<function [[Trace.broken]]>>
+
+<<functions [[Trace]] on and off>>
+@
+
+%******************************************************************************
+\section{The Host's End of the Wire}
 %******************************************************************************
 
 \subsection*{[[micro/machine/peer/Peer.ml]]}
@@ -5743,7 +5816,7 @@ module Word = MachineWord
 @
 
 %******************************************************************************
-\section{[[micro/machine/hosts/unix/]]}
+\section{Host Front Ends}
 %******************************************************************************
 
 \subsection*{[[micro/machine/hosts/unix/MachineWord.ml]]}
@@ -5854,6 +5927,8 @@ module Word = Machine.Word
 
 <<function [[MicroMachineUnix.wav]]>>
 
+<<function [[MicroMachineUnix.main]]>>
+
 <<toplevel [[MicroMachineUnix._1]]>>
 @
 
@@ -5957,4 +6032,3 @@ module Word = Machine.Word
 
 <<function [[Network.attach]]>>
 @
-

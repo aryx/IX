@@ -19,37 +19,38 @@ module Word = Machine.Word
 
 (*s: constant [[MicroMachineUnix.help]] *)
 let help : string =
-  "usage: micro-machine [-m megs] [-t] [-d disk] [-window | -events file]\n\
-   [-size WxH] [-screen ppm] [-audio wav] [-save state] [-resume] [-count]\n\
-   [-profile [-map file] [-addresses file]]\n\
-   [-jit | -jit-check] [-net dir] [-net-out] [-net-trace] image\n\
-   Runs an image of u-IX's machine (micro/docs/machine.md): image.s as\n\
-   text, any other file as words of 32 bits. -m: the memory in MiB (4);\n\
-   -t: each instruction on stderr as it runs; -d: the disk's file, made\n\
-   empty (2 MiB) if there is none; -window: the screen in a window\n\
-   (tiny-machine-window), the keys and the mouse from there; -events: from\n\
-   the file's lines instead (Display.ml), the screen in no window;\n\
-   -size: the screen's, 1024x768 by default; -screen: the last screen\n\
-   shown, written at the end; -audio: the speaker's samples (device 7),\n\
-   kept and written at the end as a WAV file. -save: at the end of the\n\
-   console's input, or of -events', the machine's registers and memory\n\
-   written to the file (a booted u-IX, say), and the machine stopped;\n\
-   -resume: image is such a state, the machine goes on from there (with\n\
-   the disk and the screen's size it had).\n\
-   -count: the instructions run, said on stderr at the end, then each\n\
-   opcode's, the most run first. -profile: instead, each function's, the\n\
-   most run first: the modules' names from the loader's table, the\n\
-   image's from -map's file (micro-ml -map). -addresses: each address's\n\
-   count too, in the file, and the memory at the end in file.mem.\n\
-   -jit: the code run often made the processor's, in micro-machine-jit\n\
-   (jit/arm32/), and with -count what it did said at the end;\n\
-   -jit-check: the same, each block's run compared with the\n\
-   interpreter's, which is slow.\n\
-   The network (device 5), this host the other end of the wire: -net dir:\n\
-   a request to a port 80 answered by dir's files; -net-out: u-IX's\n\
-   connections relayed to this host's; -net-trace: each packet on stderr.\n\
-   The exit status is the program's; 2 for an uncaught exception, 3 for a\n\
-   fault.\n"
+  {|usage: micro-machine [-m megs] [-t] [-d disk] [-window | -events file]
+[-size WxH] [-screen ppm] [-audio wav] [-save state] [-resume] [-count]
+[-profile [-map file] [-addresses file]]
+[-jit | -jit-check] [-net dir] [-net-out] [-net-trace] image
+Runs an image of u-IX's machine (micro/docs/machine.md): image.s as
+text, any other file as words of 32 bits. -m: the memory in MiB (4);
+-t: each instruction on stderr as it runs; -d: the disk's file, made
+empty (2 MiB) if there is none; -window: the screen in a window
+(tiny-machine-window), the keys and the mouse from there; -events: from
+the file's lines instead (Display.ml), the screen in no window;
+-size: the screen's, 1024x768 by default; -screen: the last screen
+shown, written at the end; -audio: the speaker's samples (device 7),
+kept and written at the end as a WAV file. -save: at the end of the
+console's input, or of -events', the machine's registers and memory
+written to the file (a booted u-IX, say), and the machine stopped;
+-resume: image is such a state, the machine goes on from there (with
+the disk and the screen's size it had).
+-count: the instructions run, said on stderr at the end, then each
+opcode's, the most run first. -profile: instead, each function's, the
+most run first: the modules' names from the loader's table, the
+image's from -map's file (micro-ml -map). -addresses: each address's
+count too, in the file, and the memory at the end in file.mem.
+-jit: the code run often made the processor's, in micro-machine-jit
+(jit/arm32/), and with -count what it did said at the end;
+-jit-check: the same, each block's run compared with the
+interpreter's, which is slow.
+The network (device 5), this host the other end of the wire: -net dir:
+a request to a port 80 answered by dir's files; -net-out: u-IX's
+connections relayed to this host's; -net-trace: each packet on stderr.
+The exit status is the program's; 2 for an uncaught exception, 3 for a
+fault.
+|}
 (*e: constant [[MicroMachineUnix.help]] *)
 
 (*****************************************************************************)
@@ -374,63 +375,81 @@ let wav (samples : string) : string =
   ^ String.map (fun c -> Char.chr ((Char.code c + 128) land 0xff)) samples
 (*e: function [[MicroMachineUnix.wav]] *)
 
-(*s: toplevel [[MicroMachineUnix._1]] *)
-let () =
+(*s: function [[MicroMachineUnix.main]] *)
+let main () : unit =
   let megs = ref 4 and trace = ref false and file = ref "" in
-  let disk = ref "" and window = ref false and events = ref "" in
-  let screen = ref "" and save = ref "" and resume = ref false in
-  let audio = ref "" in
-  let count = ref false and size = ref "" in
+  (*s: [[MicroMachineUnix.main()]] locals *)
+  let save = ref "" and resume = ref false in
+  (*x: [[MicroMachineUnix.main()]] locals *)
   let jit = ref false and jit_check = ref false in
-  let profile = ref false and map = ref "" and addresses = ref "" in
+  (*x: [[MicroMachineUnix.main()]] locals *)
+  let count = ref false and profile = ref false in
+  let map = ref "" and addresses = ref "" in
+  (*x: [[MicroMachineUnix.main()]] locals *)
+  let disk = ref "" in
+  (*x: [[MicroMachineUnix.main()]] locals *)
+  let window = ref false and events = ref "" in
+  let screen = ref "" and size = ref "" in
+  (*x: [[MicroMachineUnix.main()]] locals *)
+  let audio = ref "" in
+  (*x: [[MicroMachineUnix.main()]] locals *)
   let net = ref "" and net_out = ref false and net_trace = ref false in
+  (*e: [[MicroMachineUnix.main()]] locals *)
   let rec args (l : string list) : unit =
     match l with
     | "-m" :: n :: rest -> megs := int_of_string n; args rest
     | "-t" :: rest -> trace := true; args rest
-    | "-d" :: d :: rest -> disk := d; args rest
-    | "-window" :: rest -> window := true; args rest
-    | "-events" :: f :: rest -> events := f; args rest
-    | "-screen" :: f :: rest -> screen := f; args rest
-    | "-audio" :: f :: rest -> audio := f; args rest
+    (*s: [[MicroMachineUnix.main()]] options *)
     | "-save" :: f :: rest -> save := f; args rest
     | "-resume" :: rest -> resume := true; args rest
-    | "-count" :: rest -> count := true; args rest
+    (*x: [[MicroMachineUnix.main()]] options *)
     | "-jit" :: rest -> jit := true; args rest
     | "-jit-check" :: rest -> jit := true; jit_check := true; args rest
+    (*x: [[MicroMachineUnix.main()]] options *)
+    | "-count" :: rest -> count := true; args rest
     | "-profile" :: rest -> profile := true; args rest
     | "-map" :: f :: rest -> map := f; args rest
     | "-addresses" :: f :: rest -> addresses := f; args rest
+    (*x: [[MicroMachineUnix.main()]] options *)
+    | "-d" :: d :: rest -> disk := d; args rest
+    (*x: [[MicroMachineUnix.main()]] options *)
+    | "-window" :: rest -> window := true; args rest
+    | "-events" :: f :: rest -> events := f; args rest
+    | "-screen" :: f :: rest -> screen := f; args rest
     | "-size" :: s :: rest -> size := s; args rest
+    (*x: [[MicroMachineUnix.main()]] options *)
+    | "-audio" :: f :: rest -> audio := f; args rest
+    (*x: [[MicroMachineUnix.main()]] options *)
     | "-net" :: d :: rest -> net := d; args rest
     | "-net-out" :: rest -> net_out := true; args rest
     | "-net-trace" :: rest -> net_trace := true; args rest
+    (*e: [[MicroMachineUnix.main()]] options *)
     | [ f ] when f <> "-h" -> file := f
     | _ -> print_string help; exit 1
   in
   args (List.tl (Array.to_list Sys.argv));
   let image =
-    try if !resume then read_file !file else image_of !file
+    try image_of !file
     with Failure m | Sys_error m ->
       prerr_endline m;
       exit 1
   in
   let m : Machine.t =
-    if !resume then Machine.resume image !trace
-    else Machine.create !megs image !trace
+    (*s: [[MicroMachineUnix.main()]] resume the machine saved *)
+    if !resume then Machine.resume image !trace else
+    (*e: [[MicroMachineUnix.main()]] resume the machine saved *)
+    Machine.create !megs image !trace
   in
+  console m (!save <> "");
+  (*s: [[MicroMachineUnix.main()]] attach the disk *)
+  if !disk <> "" then attach m !disk;
+  (*e: [[MicroMachineUnix.main()]] attach the disk *)
+  (*s: [[MicroMachineUnix.main()]] attach the screen *)
   (match String.split_on_char 'x' !size with
    | [ w; h ] ->
        m.width <- int_of_string w;
        m.height <- int_of_string h
    | _ -> ());
-  console m (!save <> "");
-  (* the clock: the host's, but still at 2000 for a test's -events,
-   * whose screens are compared *)
-  if !events = "" then
-    m.time <- (fun () -> int_of_float (Unix.time ()) - 946684800);
-  if !disk <> "" then attach m !disk;
-  Network.attach m !net !net_out !net_trace;
   let d =
     match () with
     | _ when !window -> Some (Display.window m)
@@ -439,15 +458,30 @@ let () =
     | _ -> None
   in
   if d <> None then Machine.show_again m;
+  (*e: [[MicroMachineUnix.main()]] attach the screen *)
+  (*s: [[MicroMachineUnix.main()]] attach the clock *)
+  (* the host's, but still at 2000 for a test's -events, whose screens
+   * are compared *)
+  if !events = "" then
+    m.time <- (fun () -> int_of_float (Unix.time ()) - 946684800);
+  (*e: [[MicroMachineUnix.main()]] attach the clock *)
+  (*s: [[MicroMachineUnix.main()]] keep the samples *)
   let heard = Buffer.create 0 in
   if !audio <> "" then begin
     let hear = m.hear in
     m.hear <- (fun s -> Buffer.add_string heard s; hear s)
   end;
+  (*e: [[MicroMachineUnix.main()]] keep the samples *)
+  (*s: [[MicroMachineUnix.main()]] attach the network *)
+  Network.attach m !net !net_out !net_trace;
+  (*e: [[MicroMachineUnix.main()]] attach the network *)
   let status =
     try
       match () with
+      (*s: [[MicroMachineUnix.main()]] run cases, JIT *)
       | _ when !jit -> run_jit m !jit_check !count
+      (*e: [[MicroMachineUnix.main()]] run cases, JIT *)
+      (*s: [[MicroMachineUnix.main()]] run cases, profiles *)
       | _ when !profile ->
           let status, n = profiled m in
           report m !map n;
@@ -457,14 +491,26 @@ let () =
           let status, n = Machine.counted m in
           report_counts n;
           status
+      (*e: [[MicroMachineUnix.main()]] run cases, profiles *)
       | _ -> Machine.run m
-    with Machine.Pause -> write_file !save (Machine.state m); 0
+    with
+    (*s: [[MicroMachineUnix.main()]] save the machine *)
+    Machine.Pause -> write_file !save (Machine.state m); 0
+    (*e: [[MicroMachineUnix.main()]] save the machine *)
   in
   flush stdout;
+  (*s: [[MicroMachineUnix.main()]] write the samples *)
   if !audio <> "" then write_file !audio (wav (Buffer.contents heard));
+  (*e: [[MicroMachineUnix.main()]] write the samples *)
+  (*s: [[MicroMachineUnix.main()]] write the last picture *)
   (match d with
    | Some d when !screen <> "" -> write_file !screen (Display.last d)
    | _ -> ());
+  (*e: [[MicroMachineUnix.main()]] write the last picture *)
   exit status
+(*e: function [[MicroMachineUnix.main]] *)
+
+(*s: toplevel [[MicroMachineUnix._1]] *)
+let () = main ()
 (*e: toplevel [[MicroMachineUnix._1]] *)
 (*e: micro/machine/hosts/unix/MicroMachineUnix.ml *)

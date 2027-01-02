@@ -9487,6 +9487,10 @@ let init () : unit =
   Mem.set_collector refill
 @
 
+<<toplevel [[Heap._1]]>>=
+let () = init ()
+@
+
 The last two lines come last for a reason. Until then [[hl]] is the
 end of the whole range, and the collector is the function that stops
 the machine. From there on, the program has one half, and the
@@ -16076,7 +16080,7 @@ As a consequence, if no thread waits for the network, the packets stay in the qu
 
 \section{The device}
 
-The device sends and receives whole packets of IP. There are only two addresses on the wire:
+The device sends and receives whole packets of IP. At the other end of the wire, a program of the host answers in the place of all the machines of Internet (Appendix~\ref{chap:peer}). There are only two addresses on the wire:
 
 <<constants [[Net]] addresses>>=
 let me : Ip.addr = Ip.address "10.0.0.2"
@@ -22853,8 +22857,11 @@ one of the best tests that exist for a compiler, because any mistake in the gene
 After this step, \ocaml is not needed anymore. The image can produce itself, forever.
 
 \subsection{On the host: [[MicroMLUnix]]}
+\label{sec:micromlunix}
 
-%yoann: maybe need define what "host" mean before, and here say host can be Linux, macOS, windows, Plan 9
+Remember that the {host} is the system on which the machine of \uix is only a program, for example Linux or macOS. This version of [[micro-ml]] is a program of the host too, compiled by \ocaml. It only reads and writes files, so the host can be
+any system that has \ocaml.
+%ydone: maybe need define what "host" mean before, and here say host can be Linux, macOS, windows, Plan 9
 
 The program for the host reads the names of the files on its command line. The body of the main function is the pipeline of Part~\ref{part:compiler}, for each file:
 
@@ -22877,28 +22884,26 @@ let () =
   args (List.tl (Array.to_list Sys.argv));
   if !files = [] || !libs = [] then begin print_string help; exit 1 end;
   let lib_files =
-    List.concat_map
-      (fun lib ->
-        let order = read_file (Filename.concat lib "order") in
-        List.map
-          (fun m -> Filename.concat lib (m ^ ".ml"))
-          (String.split_on_char ' ' (String.trim order)))
-      (List.rev !libs)
+    List.rev !libs |> List.concat_map (fun lib ->
+      read_file (Filename.concat lib "order")
+      |> String.trim
+      |> String.split_on_char ' '
+      |> List.map (fun m -> Filename.concat lib (m ^ ".ml"))
+    )
   in
   let ts = Types.create () and st = Emit.create () in
   try
-    List.iter
-      (fun f ->
-        let m = module_name f in
-        let items = Parser.parse f (read_file f) in
-        Compile.compile_module st f m (Types.check_module ts f m items))
-      (lib_files @ List.rev !files);
+    (lib_files @ List.rev !files) |> List.iter (fun f ->
+      let m = module_name f in
+      let items = Parser.parse f (read_file f) in
+      Compile.compile_module st f m (Types.check_module ts f m items)
+    );
     let items = Compile.finish st in
     if !map <> "" then
-      write_image !map
-        (String.concat ""
-           (List.map (fun (a, n) -> string_of_int a ^ " " ^ n ^ "\n")
-              (image_names st items)));
+      image_names st items
+      |> List.map (fun (a, n) -> string_of_int a ^ " " ^ n ^ "\n")
+      |> String.concat ""
+      |> write_image !map;
     if !text then print_string (listing items)
     else write_image !out (Compile.assemble items)
   with
@@ -22909,7 +22914,7 @@ let () =
       prerr_endline (f ^ ": " ^ m);
       exit 1
 @
-%yoann: use |> for lib_files, for List,iter on (lib_files @ ...) and for write_image too
+%ydone: use |> for lib_files, for List,iter on (lib_files @ ...) and for write_image too
 
 <<constant [[MicroMLUnix.help]]>>=
 let help : string =
@@ -22929,6 +22934,8 @@ let module_name (file : string) : string =
   String.capitalize_ascii (Filename.remove_extension (Filename.basename file))
 @
 
+Be careful, the library here is the one of \ocaml, and not the one of \uix. The functions such as [[open_in_bin]] do not exist in \uix, and no capability is needed to open a file:
+
 <<functions [[MicroMLUnix]] files>>=
 let read_file (file : string) : string =
   let ic = open_in_bin file in
@@ -22936,7 +22943,7 @@ let read_file (file : string) : string =
   close_in ic;
   s
 @
-%yoann: repeat that here OCaml stdlib! not u-IX lib!
+%ydone: repeat that here OCaml stdlib! not u-IX lib!
 
 <<function [[MicroMLUnix.write_image]]>>=
 let write_image (file : string) (image : string) : unit =
@@ -22950,16 +22957,15 @@ The option [[-S]] prints the instructions as a text instead of an image. This is
 <<function [[MicroMLUnix.listing]]>>=
 (* The items as micro-machine's text. *)
 let listing (items : Emit.item list) : string =
-  String.concat ""
-    (List.map
-       (fun i ->
-         match i with
-         | Emit.Label l -> l ^ ":\n"
-         | Ins (op, o) -> "  " ^ Opcode.name op ^ " " ^ show_operand o ^ "\n"
-         | Word o -> "  .word " ^ show_operand o ^ "\n")
-       items)
+  items
+  |> List.map (fun i ->
+       match i with
+       | Emit.Label l -> l ^ ":\n"
+       | Ins (op, o) -> "  " ^ Opcode.name op ^ " " ^ show_operand o ^ "\n"
+       | Word o -> "  .word " ^ show_operand o ^ "\n")
+  |> String.concat ""
 @
-%yoann: items |>
+%ydone: items |>
 
 <<function [[MicroMLUnix.show_operand]]>>=
 let show_operand (o : Emit.operand) : string =
@@ -23028,6 +23034,7 @@ let () = main ()
 Compare the two. Everything that depends on the system is in these small files, and the 3000 LOC of the compiler do not know where they are.
 
 \section{Saving a machine}
+\label{sec:saving}
 
 \uix needs 970 million instructions to start, almost all for compiling its modules. But the result is always the same memory. Why not save it? With a real machine it would be difficult, because the state is also in the devices and in
 the caches. Here the machine is a program, and its state is a few integers and an array:
@@ -23061,6 +23068,28 @@ let resume (s : string) (trace : bool) : t =
 
 With the option [[-save]], the machine writes this file when there are no more events to read. With [[-resume]], it starts from the file, and the desktop appears immediately, in the state where it was. Smalltalk~\cite{smalltalk80} has always worked like this. Its image contains all the objects, and the system never really starts.
 
+The two options are read by the main function of [[micro-machine]], [<MicroMachineUnix.main()>], which is in Appendix~\ref{chap:hosts}. This function has many options, and I prefer to show the lines of each one with the feature that they serve. Here are the
+variables and the cases for these two:
+
+<<[[MicroMachineUnix.main()]] locals>>=
+let save = ref "" and resume = ref false in
+@
+
+<<[[MicroMachineUnix.main()]] options>>=
+| "-save" :: f :: rest -> save := f; args rest
+| "-resume" :: rest -> resume := true; args rest
+@
+
+To resume a machine replaces its creation. To save it is the answer to the exception [[Machine.Pause]], which the console and the file of events raise at their end:
+
+<<[[MicroMachineUnix.main()]] resume the machine saved>>=
+if !resume then Machine.resume image !trace else
+@
+
+<<[[MicroMachineUnix.main()]] save the machine>>=
+Machine.Pause -> write_file !save (Machine.state m); 0
+@
+
 After the resumption, the host has a new window, which is empty. So the last picture must be shown again:
 
 <<functions [[Machine]] pixels of the screen>>=
@@ -23073,16 +23102,16 @@ let show_again (m : t) : unit = if m.screen <> 0 then m.show m.screen
 
 \section{Measuring}
 
-On a real machine, the speed of a program is difficult to measure, because the time depends on the other programs, on the caches, and on the temperature. Here one can count the
-instructions, and the result is exactly the same at each run. The machine can count them by opcode, or by function. Appendix~\ref{chap:profiling} shows how, with two profiles, and also an application that shows the memory while the system runs. One of the tests of \uix counts the instructions of the
+On a real machine, the speed of a program is difficult to measure, because the time depends on the other programs, on the caches, and even on the temperature: a processor that is too hot lowers its clock. Here one can count the
+instructions, and the result is exactly the same at each run. This simple number is surprisingly useful. It shows a loss of 1\% that a clock would never see. And when one knows the MIPS of the machine on a given computer (Section~\ref{sec:mips}), a division gives the time. The machine can count them by opcode, or by function. Appendix~\ref{chap:profiling} shows how, with two profiles, and also an application that shows the memory while the system runs. One of the tests of \uix counts the instructions of the
 start and of a small session, and fails if they change by more than 2\%.
-%yoann: temperature ?? can say counting instr surprising useful, and MIPS so actually can give estimate of time when knows MIPS of machine
+%ydone: temperature ?? can say counting instr surprising useful, and MIPS so actually can give estimate of time when knows MIPS of machine
 
 \section{The JIT compiler}
 \label{sec:jit}
 
-%yoann: add ref to interpreter, maybe via [<Machine.step()>] or something
-An interpreter spends most of its time to understand the instructions: read one, extract its fields, jump to its case. For an addition, only one or two of the instructions of the real processor do the addition. A \co{just-in-time compiler}, or
+%ydone: add ref to interpreter, maybe via [<Machine.step()>] or something
+An interpreter, such as [<Machine.step()>] of Chapter~\ref{chap:machine}, spends most of its time to understand the instructions: read one, extract its fields, jump to its case. For an addition, only one or two of the instructions of the real processor do the addition. A \co{just-in-time compiler}, or
 {JIT}, does this work once. It translates the instructions of the machine to those of the real processor, while the program runs:
 \begin{vdiagram}
                    run_by
@@ -23141,6 +23170,39 @@ let jit_counts : (unit -> string) ref = ref (fun () -> "")
 
 This is a comfortable contract. The JIT may refuse any instruction that is rare or difficult, such as the call of a device or a division by zero. It stops just before it, and [<Machine.step()>] does it, with the right error if there is one. So the interpreter remains the reference.
 
+The program [[micro-machine]] uses the JIT with the option [[-jit]], when it was built with one:
+
+<<[[MicroMachineUnix.main()]] locals>>=
+let jit = ref false and jit_check = ref false in
+@
+
+<<[[MicroMachineUnix.main()]] options>>=
+| "-jit" :: rest -> jit := true; args rest
+| "-jit-check" :: rest -> jit := true; jit_check := true; args rest
+@
+
+<<[[MicroMachineUnix.main()]] run cases, JIT>>=
+| _ when !jit -> run_jit m !jit_check !count
+@
+
+<<function [[MicroMachineUnix.run_jit]]>>=
+(* -jit's run: by the machine's JIT, if this build has one; what it did,
+ * said on stderr if count *)
+let run_jit (m : Machine.t) (check : bool) (count : bool) : int =
+  let native = match !Machine.jit with
+    | Some start -> start m check
+    | None -> None in
+  match native with
+  | Some native ->
+      let status = Machine.run_by m native in
+      if count then prerr_endline ("micro-machine: " ^ !Machine.jit_counts ());
+      status
+  | None ->
+      prerr_endline ("micro-machine: -jit: no JIT here (micro-machine-jit, on"
+                     ^ " an arm host); the interpreter alone");
+      Machine.run m
+@
+
 \subsection{Two translators}
 
 There are two JITs, in [[machine/jit/]]. They are bigger than the machine itself, and I will only describe their ideas.
@@ -23154,11 +23216,11 @@ word of the stack, and avoids most of the accesses to the memory:
    SETLOCAL 1                         r3: the local 1, to be written
    JUMP l        str r3, [...]        written at the end of the block
 \end{vdiagram}
-This technique is called {stack caching}. With this JIT, \uix starts in 2.3 seconds instead of 17 on the machine where it was measured.
-%yoann: cite stack caching
+This technique is called {stack caching}~\cite{stack-caching}. With this JIT, \uix starts in 2.3 seconds instead of 17 on the machine where it was measured.
+%ydone: cite stack caching
 
-The second one produces JavaScript, for the version of the machine that runs in a web page. It writes the text of a function, and gives it to the browser, which has a very good JIT of its own.
-%yoann: add furl of the web page of u-ix.html
+The second one produces JavaScript, for the version of the machine that runs in a web page\furl{https://aryx.github.io/IX/u-ix.html}. It writes the text of a function, and gives it to the browser, which has a very good JIT of its own.
+%ydone: add furl of the web page of u-ix.html
 
 The most delicate problem is the code that changes. \uix compiles and loads modules while it runs, so it writes instructions at places that may have been translated. The first JIT detects each write to an address that has
 been translated. The second one compares the instructions with those that it translated, each time it enters a block. If one forgets this, the machine executes the old code, and the
@@ -23171,18 +23233,32 @@ What does \uix need from its host? The type [<Machine.t>] says it all: a few fun
 \subsection{On \tix}
 \label{sec:on-tix}
 
-\tix is the system presented in the Introduction as the next one in size. The machine and [[micro-ml]] are also accepted by its compiler, [[tiny-ml]]. So \uix runs in a window of \tix, and \tix itself on a machine that is emulated:
+\tix is the system presented in the Introduction as the next one in size. The machine and [[micro-ml]] are also accepted by its compiler, [[tiny-ml]]. So \uix runs in a window of \tix. But \tix itself runs on a machine that is emulated, [[tiny-machine]], which is a program of the host. There are then two computers that do not exist, one in the other:
 \begin{vdiagram}
-   u-IX           u-ML, compiled by micro-ml
-   micro-machine  OCaml, compiled by tiny-ml
-   t-IX           a kernel, with processes
-   tiny-machine   OCaml
-   the host
+   +-- the host: Linux, macOS ------------------------------+
+   |                                                        |
+   |   +-- tiny-machine, a program of the host ---------+   |
+   |   |   it emulates the computer of t-IX             |   |
+   |   |                                                |   |
+   |   |   +-- t-IX: a kernel, its processes -------+   |   |
+   |   |   |                                        |   |   |
+   |   |   |   +-- micro-machine, a process ----+   |   |   |
+   |   |   |   |   it emulates the computer     |   |   |   |
+   |   |   |   |   of u-IX                      |   |   |   |
+   |   |   |   |                                |   |   |   |
+   |   |   |   |   +-- u-IX ----------------+   |   |   |   |
+   |   |   |   |   |   Calc, Shell, ...     |   |   |   |   |
+   |   |   |   |   +------------------------+   |   |   |   |
+   |   |   |   +--------------------------------+   |   |   |
+   |   |   +----------------------------------------+   |   |
+   |   +------------------------------------------------+   |
+   +--------------------------------------------------------+
 \end{vdiagram}
-%yoann: I don't understand this diagram
+%ydone: I don't understand this diagram
 
-Each level of interpretation multiplies the time by more than ten. Starting \uix there would take hours. So one resumes a saved machine, and the outermost machine can also execute the instructions of the innermost one directly.
-%yoann: mention "acceleration" ? cite?
+Each level of interpretation multiplies the time by more than ten. Starting \uix there would take hours. So one resumes a saved machine, and the outermost machine can also execute the instructions of the innermost one directly. [[micro-machine]] gives its memory and its registers to [[tiny-machine]], with a system call, and the two levels in the middle are skipped. This is called {acceleration}. QEMU~\cite{qemu}, a famous emulator, does the
+same when the emulated processor is also the one of the host: its accelerators, such as KVM in Linux, let the real processor execute the code of the emulated machine.
+%ydone: mention "acceleration" ? cite?
 
 \subsection{In a web page}
 
@@ -23238,8 +23314,8 @@ the layers bring when they are done well, \book{Kernel} is the next one to read,
 
 The best way to understand a system is to change it. In \uix, this is easy. Open the source of a module in a pane, modify it, and click on [<Edit.load>]. The exercises at the end of the chapters are a good start. Here are some other suggestions, from the easiest to the most difficult:
 \begin{itemize}
-\item a new command in [[Utils]], for example one that counts the words of all the files;
-%yoann: wcall? what would be a good name for this command? df?
+\item a new command in [[Utils]], for example [[du]], that gives the size of each file, the biggest first, or [[df]], that gives the space that is free on the disk;
+%ydone: wcall? what would be a good name for this command? df?
 \item a second voice in the music player;
 \item a game;
 \item a server of web pages, with a thread that listens;
@@ -23664,6 +23740,32 @@ let write_addresses (m : Machine.t) (file : string) (n : int array) : unit =
     if k = 0 then "" else Printf.sprintf "%d %d\n" (4 * i) k in
   write_file file (String.concat "" (Array.to_list (Array.mapi line n)));
   write_file (file ^ ".mem") (Word.sub m.mem 0 (Word.size m.mem))
+@
+
+Finally, here is what the main function of [[micro-machine]] (Appendix~\ref{chap:hosts}) contains for the two profiles:
+
+<<[[MicroMachineUnix.main()]] locals>>=
+let count = ref false and profile = ref false in
+let map = ref "" and addresses = ref "" in
+@
+
+<<[[MicroMachineUnix.main()]] options>>=
+| "-count" :: rest -> count := true; args rest
+| "-profile" :: rest -> profile := true; args rest
+| "-map" :: f :: rest -> map := f; args rest
+| "-addresses" :: f :: rest -> addresses := f; args rest
+@
+
+<<[[MicroMachineUnix.main()]] run cases, profiles>>=
+| _ when !profile ->
+    let status, n = profiled m in
+    report m !map n;
+    if !addresses <> "" then write_addresses m !addresses n;
+    status
+| _ when !count ->
+    let status, n = Machine.counted m in
+    report_counts n;
+    status
 @
 
 \section{Reading a profile}
@@ -24497,7 +24599,12 @@ The trace also follows one thread: a call made by another thread meanwhile would
 \label{chap:errors}
 
 In C, a function that fails returns a special value, and each caller must check it. In \uix, all the errors are exceptions, and most of the functions of this book do not mention them. This appendix lists the exceptions, and who catches them.
-%yoann: reference mini-analyzer -exn?
+%ydone: reference mini-analyzer -exn?
+
+The type of a function in \ocaml does not say which exceptions it may raise. But [[mini-analyze]], the tool that verifies the capabilities (Section~\ref{sec:analyze-rules}), has another analysis for this. With the option [[-exn]], it follows the calls from the
+first phrases of the system, and lists the exceptions that no function catches. For \uix this list is empty, and [[make check]] says so if it changes.
+% the phrases are those of Boot and of MicroMLUix; the list is
+% micro/tests/checks/exn.txt. It takes 40 seconds, and is not in make test.
 
 \section{The exceptions}
 
@@ -24560,7 +24667,9 @@ The compiler stops at the first error. Here are some examples:
 \label{chap:peer}
 %files: machine/peer/
 
-%yoann: where this appendix is referenced before in the text? for networking chapter?
+%ydone: where this appendix is referenced before in the text? for networking chapter?
+
+You have already met the program of this appendix. It is at the other end of the network device (Chapters~\ref{chap:machine} and~\ref{chap:net}), and it is the only one that uses [<Tcp.listen()>] (Chapter~\ref{chap:tcp}).
 
 The packets sent by \uix must go somewhere. A program of the host cannot usually put them directly on the network of the host, since it needs special rights for this. So the host contains a second stack, made with the same modules [[Ip]], [[Udp]], and [[Tcp]] as \uix, that
 pretends to be all the other machines:
@@ -24915,11 +25024,14 @@ let port (ip : Ip.packet) (i : int) : string =
 Chapter~\ref{chap:machine} presented a machine that does not say how a character is printed, or how a picture is shown. This appendix presents the program [[micro-machine]] for \unix, which gives it these functions. The programs for
 \tix and for the Web have the same role, and are not in this book.
 
-This code is not a part of \uix, and uses the full \ocaml with its library.
-%yoann: can say like MicroMLUnix.ml we saw before (and add ref)
+This code is not a part of \uix. Like [[MicroMLUnix]], the compiler on the host that you saw in Section~\ref{sec:micromlunix}, it is compiled by \ocaml, and uses the full language with its library.
+%ydone: can say like MicroMLUnix.ml we saw before (and add ref)
 
-\section{The words}
-%yoann: mysterious title
+\section{The memory: [[MachineWord]]}
+%ydone: mysterious title
+
+The machine computes on words of 31 bits, and its memory contains words of 32 bits. But the integers of \ocaml have 63 bits on most computers today, and 31 on the others. The module [[MachineWord]] hides this difference (Chapter~\ref{chap:machine} calls it [[Word]]). Its
+functions read and write a word of the memory, and bring back to 31 bits the result of a computation. Each host can have its own version, since these few lines are executed at almost each instruction, and the fastest way depends on the compiler:
 
 <<function [[MachineWord.word]]>>=
 (* [word w]: w kept to 31 bits. On a host of 31-bit ints it is w; on
@@ -24969,136 +25081,94 @@ let of_bytes (b : bytes) (at : int) (mem : mem) (a : int) (n : int) : unit =
 
 \section{The main program}
 
-<<toplevel [[MicroMachineUnix._1]]>>=
-let () =
+The main function reads the options, loads the image, and gives to the machine the functions of \unix. Then it runs the machine, and its result is the exit status. Most of the options are here only for one feature, such as the
+profile or the sound. So I have already shown the lines of some of them, each in the section of its feature: [[-save]] in Section~\ref{sec:saving}, [[-jit]] in Section~\ref{sec:jit}, and the profiles in Appendix~\ref{chap:profiling}. The others are in the next sections:
+
+<<function [[MicroMachineUnix.main]]>>=
+let main () : unit =
   let megs = ref 4 and trace = ref false and file = ref "" in
-  let disk = ref "" and window = ref false and events = ref "" in
-  let screen = ref "" and save = ref "" and resume = ref false in
-  let audio = ref "" in
-  let count = ref false and size = ref "" in
-  let jit = ref false and jit_check = ref false in
-  let profile = ref false and map = ref "" and addresses = ref "" in
-  let net = ref "" and net_out = ref false and net_trace = ref false in
+  <<[[MicroMachineUnix.main()]] locals>>
   let rec args (l : string list) : unit =
     match l with
     | "-m" :: n :: rest -> megs := int_of_string n; args rest
     | "-t" :: rest -> trace := true; args rest
-    | "-d" :: d :: rest -> disk := d; args rest
-    | "-window" :: rest -> window := true; args rest
-    | "-events" :: f :: rest -> events := f; args rest
-    | "-screen" :: f :: rest -> screen := f; args rest
-    | "-audio" :: f :: rest -> audio := f; args rest
-    | "-save" :: f :: rest -> save := f; args rest
-    | "-resume" :: rest -> resume := true; args rest
-    | "-count" :: rest -> count := true; args rest
-    | "-jit" :: rest -> jit := true; args rest
-    | "-jit-check" :: rest -> jit := true; jit_check := true; args rest
-    | "-profile" :: rest -> profile := true; args rest
-    | "-map" :: f :: rest -> map := f; args rest
-    | "-addresses" :: f :: rest -> addresses := f; args rest
-    | "-size" :: s :: rest -> size := s; args rest
-    | "-net" :: d :: rest -> net := d; args rest
-    | "-net-out" :: rest -> net_out := true; args rest
-    | "-net-trace" :: rest -> net_trace := true; args rest
+    <<[[MicroMachineUnix.main()]] options>>
     | [ f ] when f <> "-h" -> file := f
     | _ -> print_string help; exit 1
   in
   args (List.tl (Array.to_list Sys.argv));
   let image =
-    try if !resume then read_file !file else image_of !file
+    try image_of !file
     with Failure m | Sys_error m ->
       prerr_endline m;
       exit 1
   in
   let m : Machine.t =
-    if !resume then Machine.resume image !trace
-    else Machine.create !megs image !trace
+    <<[[MicroMachineUnix.main()]] resume the machine saved>>
+    Machine.create !megs image !trace
   in
-  (match String.split_on_char 'x' !size with
-   | [ w; h ] ->
-       m.width <- int_of_string w;
-       m.height <- int_of_string h
-   | _ -> ());
   console m (!save <> "");
-  (* the clock: the host's, but still at 2000 for a test's -events,
-   * whose screens are compared *)
-  if !events = "" then
-    m.time <- (fun () -> int_of_float (Unix.time ()) - 946684800);
-  if !disk <> "" then attach m !disk;
-  Network.attach m !net !net_out !net_trace;
-  let d =
-    match () with
-    | _ when !window -> Some (Display.window m)
-    | _ when !events <> "" ->
-        Some (Display.events m (read_file !events) (!save <> ""))
-    | _ -> None
-  in
-  if d <> None then Machine.show_again m;
-  let heard = Buffer.create 0 in
-  if !audio <> "" then begin
-    let hear = m.hear in
-    m.hear <- (fun s -> Buffer.add_string heard s; hear s)
-  end;
+  <<[[MicroMachineUnix.main()]] attach the disk>>
+  <<[[MicroMachineUnix.main()]] attach the screen>>
+  <<[[MicroMachineUnix.main()]] attach the clock>>
+  <<[[MicroMachineUnix.main()]] keep the samples>>
+  <<[[MicroMachineUnix.main()]] attach the network>>
   let status =
     try
       match () with
-      | _ when !jit -> run_jit m !jit_check !count
-      | _ when !profile ->
-          let status, n = profiled m in
-          report m !map n;
-          if !addresses <> "" then write_addresses m !addresses n;
-          status
-      | _ when !count ->
-          let status, n = Machine.counted m in
-          report_counts n;
-          status
+      <<[[MicroMachineUnix.main()]] run cases, JIT>>
+      <<[[MicroMachineUnix.main()]] run cases, profiles>>
       | _ -> Machine.run m
-    with Machine.Pause -> write_file !save (Machine.state m); 0
+    with
+    <<[[MicroMachineUnix.main()]] save the machine>>
   in
   flush stdout;
-  if !audio <> "" then write_file !audio (wav (Buffer.contents heard));
-  (match d with
-   | Some d when !screen <> "" -> write_file !screen (Display.last d)
-   | _ -> ());
+  <<[[MicroMachineUnix.main()]] write the samples>>
+  <<[[MicroMachineUnix.main()]] write the last picture>>
   exit status
 @
-%yoann: split in more chunks! "aspectize" and distribute to appropriate section
+
+<<toplevel [[MicroMachineUnix._1]]>>=
+let () = main ()
+@
+%ydone: split in more chunks! "aspectize" and distribute to appropriate section
 
 <<constant [[MicroMachineUnix.help]]>>=
 let help : string =
-  "usage: micro-machine [-m megs] [-t] [-d disk] [-window | -events file]\n\
-   [-size WxH] [-screen ppm] [-audio wav] [-save state] [-resume] [-count]\n\
-   [-profile [-map file] [-addresses file]]\n\
-   [-jit | -jit-check] [-net dir] [-net-out] [-net-trace] image\n\
-   Runs an image of u-IX's machine (micro/docs/machine.md): image.s as\n\
-   text, any other file as words of 32 bits. -m: the memory in MiB (4);\n\
-   -t: each instruction on stderr as it runs; -d: the disk's file, made\n\
-   empty (2 MiB) if there is none; -window: the screen in a window\n\
-   (tiny-machine-window), the keys and the mouse from there; -events: from\n\
-   the file's lines instead (Display.ml), the screen in no window;\n\
-   -size: the screen's, 1024x768 by default; -screen: the last screen\n\
-   shown, written at the end; -audio: the speaker's samples (device 7),\n\
-   kept and written at the end as a WAV file. -save: at the end of the\n\
-   console's input, or of -events', the machine's registers and memory\n\
-   written to the file (a booted u-IX, say), and the machine stopped;\n\
-   -resume: image is such a state, the machine goes on from there (with\n\
-   the disk and the screen's size it had).\n\
-   -count: the instructions run, said on stderr at the end, then each\n\
-   opcode's, the most run first. -profile: instead, each function's, the\n\
-   most run first: the modules' names from the loader's table, the\n\
-   image's from -map's file (micro-ml -map). -addresses: each address's\n\
-   count too, in the file, and the memory at the end in file.mem.\n\
-   -jit: the code run often made the processor's, in micro-machine-jit\n\
-   (jit/arm32/), and with -count what it did said at the end;\n\
-   -jit-check: the same, each block's run compared with the\n\
-   interpreter's, which is slow.\n\
-   The network (device 5), this host the other end of the wire: -net dir:\n\
-   a request to a port 80 answered by dir's files; -net-out: u-IX's\n\
-   connections relayed to this host's; -net-trace: each packet on stderr.\n\
-   The exit status is the program's; 2 for an uncaught exception, 3 for a\n\
-   fault.\n"
+  {|usage: micro-machine [-m megs] [-t] [-d disk] [-window | -events file]
+[-size WxH] [-screen ppm] [-audio wav] [-save state] [-resume] [-count]
+[-profile [-map file] [-addresses file]]
+[-jit | -jit-check] [-net dir] [-net-out] [-net-trace] image
+Runs an image of u-IX's machine (micro/docs/machine.md): image.s as
+text, any other file as words of 32 bits. -m: the memory in MiB (4);
+-t: each instruction on stderr as it runs; -d: the disk's file, made
+empty (2 MiB) if there is none; -window: the screen in a window
+(tiny-machine-window), the keys and the mouse from there; -events: from
+the file's lines instead (Display.ml), the screen in no window;
+-size: the screen's, 1024x768 by default; -screen: the last screen
+shown, written at the end; -audio: the speaker's samples (device 7),
+kept and written at the end as a WAV file. -save: at the end of the
+console's input, or of -events', the machine's registers and memory
+written to the file (a booted u-IX, say), and the machine stopped;
+-resume: image is such a state, the machine goes on from there (with
+the disk and the screen's size it had).
+-count: the instructions run, said on stderr at the end, then each
+opcode's, the most run first. -profile: instead, each function's, the
+most run first: the modules' names from the loader's table, the
+image's from -map's file (micro-ml -map). -addresses: each address's
+count too, in the file, and the memory at the end in file.mem.
+-jit: the code run often made the processor's, in micro-machine-jit
+(jit/arm32/), and with -count what it did said at the end;
+-jit-check: the same, each block's run compared with the
+interpreter's, which is slow.
+The network (device 5), this host the other end of the wire: -net dir:
+a request to a port 80 answered by dir's files; -net-out: u-IX's
+connections relayed to this host's; -net-trace: each packet on stderr.
+The exit status is the program's; 2 for an uncaught exception, 3 for a
+fault.
+|}
 @
-%yoann: again, {| |} worth it?
+%ydone: again, {| |} worth it?
 
 <<functions [[MicroMachineUnix]] files>>=
 let read_file (file : string) : string =
@@ -25126,6 +25196,34 @@ let console (m : Machine.t) (save : bool) : unit =
   m.say <- (fun s -> flush stdout; prerr_string s)
 @
 
+<<function [[MicroMachineUnix.image_of]]>>=
+let image_of (file : string) : string =
+  let s = read_file file in
+  if Filename.check_suffix file ".s" then
+    let words = assemble (String.split_on_char '\n' s) in
+    let n = 4 * List.length words in
+    let mem = Word.make n in
+    List.iteri (fun i w -> Word.store mem (4 * i) w) words;
+    Word.sub mem 0 n
+  else s
+@
+
+\section{The disk and the clock}
+
+The disk of the machine is a file of the host. All its sectors are read at the start, and only the writes go to the file:
+
+<<[[MicroMachineUnix.main()]] locals>>=
+let disk = ref "" in
+@
+
+<<[[MicroMachineUnix.main()]] options>>=
+| "-d" :: d :: rest -> disk := d; args rest
+@
+
+<<[[MicroMachineUnix.main()]] attach the disk>>=
+if !disk <> "" then attach m !disk;
+@
+
 <<function [[MicroMachineUnix.attach]]>>=
 (* The disk: the file's sectors, a new file of 2 MiB if there is none;
  * each sector written goes to the file at once. *)
@@ -25141,47 +25239,13 @@ let attach (m : Machine.t) (file : string) : unit =
       flush o)
 @
 
-<<function [[MicroMachineUnix.image_of]]>>=
-let image_of (file : string) : string =
-  let s = read_file file in
-  if Filename.check_suffix file ".s" then
-    let words = assemble (String.split_on_char '\n' s) in
-    let n = 4 * List.length words in
-    let mem = Word.make n in
-    List.iteri (fun i w -> Word.store mem (4 * i) w) words;
-    Word.sub mem 0 n
-  else s
-@
+The clock counts the seconds from the year 2000, and \unix from 1970, so the difference is a constant:
 
-<<function [[MicroMachineUnix.wav]]>>=
-(* The speaker's samples, signed bytes at 8,000 a second, as a WAV
- * file: 8 bits unsigned, one channel. *)
-let wav (samples : string) : string =
-  let n = String.length samples in
-  let le (k : int) (v : int) : string =
-    String.init k (fun i -> Char.chr ((v lsr (8 * i)) land 0xff))
-  in
-  "RIFF" ^ le 4 (36 + n) ^ "WAVEfmt " ^ le 4 16 ^ le 2 1 ^ le 2 1
-  ^ le 4 8000 ^ le 4 8000 ^ le 2 1 ^ le 2 8 ^ "data" ^ le 4 n
-  ^ String.map (fun c -> Char.chr ((Char.code c + 128) land 0xff)) samples
-@
-
-<<function [[MicroMachineUnix.run_jit]]>>=
-(* -jit's run: by the machine's JIT, if this build has one; what it did,
- * said on stderr if count *)
-let run_jit (m : Machine.t) (check : bool) (count : bool) : int =
-  let native = match !Machine.jit with
-    | Some start -> start m check
-    | None -> None in
-  match native with
-  | Some native ->
-      let status = Machine.run_by m native in
-      if count then prerr_endline ("micro-machine: " ^ !Machine.jit_counts ());
-      status
-  | None ->
-      prerr_endline ("micro-machine: -jit: no JIT here (micro-machine-jit, on"
-                     ^ " an arm host); the interpreter alone");
-      Machine.run m
+<<[[MicroMachineUnix.main()]] attach the clock>>=
+(* the host's, but still at 2000 for a test's -events, whose screens
+ * are compared *)
+if !events = "" then
+  m.time <- (fun () -> int_of_float (Unix.time ()) - 946684800);
 @
 
 \section{The assembler}
@@ -25314,7 +25378,41 @@ let of_name (s : string) : t = find s all
 
 \section{The screen, the keyboard, and the mouse}
 
-There is no graphics library here either. The window is another program, [[tiny-machine-window]], that receives the pictures by a pipe, and sends the events by another one:
+There is no graphics library here either. The window is another program, [[tiny-machine-window]], that receives the pictures by a pipe, and sends the events by another one. For the tests there is no window: the events come from a file, and the last picture can be written in another one:
+
+<<[[MicroMachineUnix.main()]] locals>>=
+let window = ref false and events = ref "" in
+let screen = ref "" and size = ref "" in
+@
+
+<<[[MicroMachineUnix.main()]] options>>=
+| "-window" :: rest -> window := true; args rest
+| "-events" :: f :: rest -> events := f; args rest
+| "-screen" :: f :: rest -> screen := f; args rest
+| "-size" :: s :: rest -> size := s; args rest
+@
+
+<<[[MicroMachineUnix.main()]] attach the screen>>=
+(match String.split_on_char 'x' !size with
+ | [ w; h ] ->
+     m.width <- int_of_string w;
+     m.height <- int_of_string h
+ | _ -> ());
+let d =
+  match () with
+  | _ when !window -> Some (Display.window m)
+  | _ when !events <> "" ->
+      Some (Display.events m (read_file !events) (!save <> ""))
+  | _ -> None
+in
+if d <> None then Machine.show_again m;
+@
+
+<<[[MicroMachineUnix.main()]] write the last picture>>=
+(match d with
+ | Some d when !screen <> "" -> write_file !screen (Display.last d)
+ | _ -> ());
+@
 
 <<type [[Display.t]]>>=
 type t = {
@@ -25550,7 +25648,60 @@ let level (v : int) (bits : int) : char =
 let last (d : t) : string = if d.shown = "" then "" else ppm d d.shown
 @
 
+\section{The speaker}
+
+The window plays the samples, as you saw in [<Display.window()>]. With the option [[-audio]], they are also kept, and written at the end in a file that any program can play:
+
+<<[[MicroMachineUnix.main()]] locals>>=
+let audio = ref "" in
+@
+
+<<[[MicroMachineUnix.main()]] options>>=
+| "-audio" :: f :: rest -> audio := f; args rest
+@
+
+<<[[MicroMachineUnix.main()]] keep the samples>>=
+let heard = Buffer.create 0 in
+if !audio <> "" then begin
+  let hear = m.hear in
+  m.hear <- (fun s -> Buffer.add_string heard s; hear s)
+end;
+@
+
+<<[[MicroMachineUnix.main()]] write the samples>>=
+if !audio <> "" then write_file !audio (wav (Buffer.contents heard));
+@
+
+<<function [[MicroMachineUnix.wav]]>>=
+(* The speaker's samples, signed bytes at 8,000 a second, as a WAV
+ * file: 8 bits unsigned, one channel. *)
+let wav (samples : string) : string =
+  let n = String.length samples in
+  let le (k : int) (v : int) : string =
+    String.init k (fun i -> Char.chr ((v lsr (8 * i)) land 0xff))
+  in
+  "RIFF" ^ le 4 (36 + n) ^ "WAVEfmt " ^ le 4 16 ^ le 2 1 ^ le 2 1
+  ^ le 4 8000 ^ le 4 8000 ^ le 2 1 ^ le 2 8 ^ "data" ^ le 4 n
+  ^ String.map (fun c -> Char.chr ((Char.code c + 128) land 0xff)) samples
+@
+
 \section{The network}
+
+The other end of the wire is the module [[Peer]] of Appendix~\ref{chap:peer}. It remains to give it the functions of \unix:
+
+<<[[MicroMachineUnix.main()]] locals>>=
+let net = ref "" and net_out = ref false and net_trace = ref false in
+@
+
+<<[[MicroMachineUnix.main()]] options>>=
+| "-net" :: d :: rest -> net := d; args rest
+| "-net-out" :: rest -> net_out := true; args rest
+| "-net-trace" :: rest -> net_trace := true; args rest
+@
+
+<<[[MicroMachineUnix.main()]] attach the network>>=
+Network.attach m !net !net_out !net_trace;
+@
 
 <<function [[Network.attach]]>>=
 (* m's device 5, its other end as the options say: dir (-net dir, ""

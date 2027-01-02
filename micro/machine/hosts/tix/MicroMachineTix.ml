@@ -15,20 +15,21 @@ module D = TinyLibDraw
 module Word = MachineWord
 
 let help : string =
-  "usage: micro-machine [-m megs] [-d disk] [-window] [-size WxH]\n\
-   [-net | -net-out] [-save state] [-resume] image\n\
-   Runs an image of u-IX's machine (micro/docs/machine.md) at the\n\
-   console. -m: the memory in MiB (4, under 8); -d: the disk's file,\n\
-   made empty (2 MiB) if there is none; -window: the screen in t-IX's\n\
-   window, the keys and the mouse from there; -size: the screen's\n\
-   (1024x768); -net: the network's pages tiny-machine's -net dir, the\n\
-   names tiny-machine's (every one 10.0.0.1 without its -net-out);\n\
-   -net-out: u-IX's connections relayed by tiny-machine (which runs\n\
-   with -net-out too); -save: at the end of the console's input, the\n\
-   machine's registers and memory written to the file, the machine\n\
-   stopped; -resume: image is such a state (MicroMachineUnix.ml's too), the\n\
-   machine goes on from there, with the disk it had. The exit status is\n\
-   the program's; 2 for an uncaught exception, 3 for a fault.\n"
+  {|usage: micro-machine [-m megs] [-d disk] [-window] [-size WxH]
+[-net | -net-out] [-save state] [-resume] image
+Runs an image of u-IX's machine (micro/docs/machine.md) at the
+console. -m: the memory in MiB (4, under 8); -d: the disk's file,
+made empty (2 MiB) if there is none; -window: the screen in t-IX's
+window, the keys and the mouse from there; -size: the screen's
+(1024x768); -net: the network's pages tiny-machine's -net dir, the
+names tiny-machine's (every one 10.0.0.1 without its -net-out);
+-net-out: u-IX's connections relayed by tiny-machine (which runs
+with -net-out too); -save: at the end of the console's input, the
+machine's registers and memory written to the file, the machine
+stopped; -resume: image is such a state (MicroMachineUnix.ml's too), the
+machine goes on from there, with the disk it had. The exit status is
+the program's; 2 for an uncaught exception, 3 for a fault.
+|}
 
 type caps = < Cap.open_in; Cap.open_out; Cap.stdin; Cap.stdout; Cap.stderr;
               Cap.keyboard; Cap.draw; Cap.mouse; Cap.clock; Cap.network >

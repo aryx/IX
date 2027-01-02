@@ -373,12 +373,40 @@ Tanenbaum~\cite{minix} for operating systems,
 Appel~\cite{modern-compiler-ml} for compilers written in ML,
 and Stevens~\cite{tcp-illustrated} for the protocols of the Internet.
 
-The parts can be read in any order after the Overview, but
-the order of the book is the easiest. The system is built from the bottom:
-the machine first, then the library and the compiler, then the kernel, and then what one sees
-on the screen. This way each chapter uses only what was already explained.
-If you prefer to start with what is visible, you can read
-Part~\ref{part:ui} first and accept that the rest works.
+\section{Book structure}
+\label{sec:book-structure}
+
+The system is built from the bottom, so that each chapter uses only what was already explained:
+\begin{itemize}
+\item Chapter~\ref{chap:overview} is an overview of everything. It is the only chapter that all the others need.
+
+\item Part~\ref{part:foundations} presents the machine, and the library that all the modules use.
+
+\item Part~\ref{part:compiler} presents the compiler, from the text of a module to its instructions. It is the most difficult part.
+
+\item Part~\ref{part:kernel} presents the kernel: the protection of the devices, the memory, the threads, the files, and how the system loads a module and starts.
+
+\item Part~\ref{part:ui} goes from the pixels to the desktop, and Part~\ref{part:networking} from the packets to a page of the Web.
+
+\item Parts~\ref{part:tools} and \ref{part:applications} present the programs: the shell, the version control, the IDE, then the applications and the games.
+
+\item Part~\ref{part:beyond} looks at the system from the outside, and concludes.
+\end{itemize}
+The appendices contain the tests, the debugging and the profiling, the errors, and the code that runs on the host.
+
+This is a long book, and you do not have to read it in this order, or completely. Here are some shorter paths, all after the Overview:
+\begin{itemize}
+\item If you are interested in {\em compilers}, read Chapter~\ref{chap:machine}, Part~\ref{part:compiler}, and Chapter~\ref{chap:memory}, for the garbage collector.
+
+\item If you are interested in {\em operating systems}, read Chapter~\ref{chap:machine}, then Part~\ref{part:kernel}. You can skip the compiler. It is enough to know what
+a value looks like in the memory, and this is in Section~\ref{sec:overview-values}.
+
+\item If you prefer to start with {\em what is visible}, read Part~\ref{part:ui} first, then any application of Part~\ref{part:applications}, and accept that the rest works.
+\end{itemize}
+
+Some things can always be skipped during a first reading. If you know the library of \ocaml, Chapter~\ref{chap:library} has few surprises. The applications and the games do not depend on each other. And when a comment
+of the code starts with [[opti:]], the code is there for the speed. A comment [[old:]] next to it often shows the simple version, which is easier to read.
+%ydone: (asked in the chat) other good things of the 1.0 books to adapt: their section "Book structure", with what can be skipped
 
 \section{About this document}
 
@@ -8468,6 +8496,51 @@ let compile_module (st : Emit.state) (file : string) (modname : string)
   st.modname <- modname;
   List.iter (item st) items
 @
+
+\section{Putting it together: the state in the middle of a function}
+\label{sec:codegen-data}
+
+You have now seen the main fields of [<Emit.state>], but it is not easy to imagine what they contain. Let us stop the compiler in the middle of [[length_from_]], the example
+of this chapter, when it has just pushed the closure for the last call. The module [[Stdlib]] and the module [[Char]] were compiled before, with the same state. Figure~\ref{fig:emit-data} shows what is in this state.
+
+\begin{figure}[!ht]
+\begin{vdiagram}
+  Emit.state
+  modname  "List"          current  "List.length_from_"       nlabel  377
+
+  code     the function in progress (27 items), the last one first
+           GLOBAL L374; LOCAL 1; ADD; SUB 1; CONST $1; LOCAL -5; ...
+                  |
+  funs     the code of the functions finished (3370 items)
+           RET 1; LEAVE; SETLOCAL -4; ...  the end of Char.chr
+                  |
+  data     the strings and the closures (388 items)
+           Word (Lab L365); Label L372; Word (Num 1271); ...
+                  |                ^      the closure of Char.chr: its
+                  |                |      code, its label, its header
+  globals  the slots (100 items)   |
+           Word (Lab L372) --------+
+           Label L366;  ...          the slot of Char.chr
+                  |
+  values   "Char.chr"            Gslot (L366, Some (L365, 1))
+           "List.length_from_"   Gslot (L374, Some (L373, 2))
+                                        |           |     |
+           the slot, not in globals yet +           |     +- 2 parameters
+                          the code, where JUMP goes +
+\end{vdiagram}
+\caption{The state of the code generator, in the middle of {\tt length\_from\_}.}
+\label{fig:emit-data}
+\end{figure}
+
+The four lists are read from the right to the left. In [[code]], the instruction [[CONST $1]] was emitted before [[SUB 1]], as in the listing at the beginning of the chapter, where
+the labels had better names.
+
+Look at the order of the events for [[length_from_]]. With [[rec]], the name is defined before the body is compiled, so it is already in [[values]], with its two labels. This is how the body can call it. But its
+closure is not in [[data]], and its slot is not in [[globals]]. They are added by [<Compile.static_fun()>] when the body is finished. In the meantime, [[GLOBAL L374]] uses a label that does not exist
+yet. This is not a problem, because nobody looks at the addresses before the end.
+
+For [[Char.chr]] everything is there, and one can follow the labels: the name gives the slot [[L366]], the slot contains the address of the closure [[L372]], and the closure
+contains the address of the code [[L365]]. A call to a known function goes directly to this code.
 
 \section{The memory image}
 
@@ -23579,6 +23652,31 @@ Most of the ideas of this book are older than its author, whichever of the two y
 
 \item {\em A runtime can be written in its own language.} The collector and the changes of thread are in u-ML, with a small module that reads and writes the memory.
 \end{itemize}
+
+\section{Patterns and techniques}
+\label{sec:patterns}
+
+The ideas above are about the design of a system. The code of \uix also contains techniques that are useful far from an operating system. You will meet them again in other programs:
+\begin{itemize}
+\item {\em Unification}. The type checker finds the types by making two trees equal, and by filling the unknowns on the way (Chapter~\ref{chap:typing}). The same algorithm executes the programs of Prolog.
+
+\item {\em A list that is also a queue}. The collector copies the blocks in the new half, and the blocks copied but not yet scanned are its list of things to do (Chapter~\ref{chap:memory}). It goes through a whole graph without a stack and without recursion.
+
+\item {\em A small window on the output}. [<Emit.emit()>] looks only at the last instruction, and this is enough to remove many of them (Chapter~\ref{chap:codegen}). Most compilers have such a peephole optimization, often as their last step.
+
+\item {\em The rights as values}. A function can use the disk only if somebody gave it the capability of the disk (Chapter~\ref{chap:capabilities}). A file descriptor of \unix is similar: a program that receives one can use this file, without the right to open it.
+
+\item {\em The old versions for free}. The strings of a text are never modified, an edit makes new ones. So an undo only keeps the previous values (Chapter~\ref{chap:documents}). Git works on the same principle: a commit never changes, so the whole history can be kept, and what did not change is shared.
+
+\item {\em One traversal, many uses}. [<TextView.layout()>] knows where each character goes, and calls the function that it was given. Drawing, clicking, and scrolling cannot disagree, because this knowledge is at one place (Chapter~\ref{chap:textview}).
+
+\item {\em Draw everything, but only the differences}. The code describes the whole view each time, and a line that is the same as before is not drawn again (Chapter~\ref{chap:textview}). This is how React changes a page of the Web, and how the editors on a terminal have worked since the 1970s.
+
+\item {\em An object is a few functions}. An element is a record with two functions that share a hidden state (Chapter~\ref{chap:panes}). The kernel of Linux, in C, does the same for its file systems and its drivers: each gives a table of functions, and the rest of the kernel knows nothing else.
+
+\item {\em The event loop}. One loop waits for all the events, and calls short functions that never wait (Chapter~\ref{chap:desktop}). The browsers and Node.js are built in this way. They also have its weakness: one function that is too long, and everything stops.
+\end{itemize}
+%ydone: (asked in the chat) other good things of the 1.0 books to adapt: the section "Patterns and techniques" of their conclusions
 
 \section{What we have lost}
 

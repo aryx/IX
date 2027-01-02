@@ -16191,6 +16191,73 @@ c.rto <- rto0
 
 The delay is multiplied by two each time. If the network is too busy, sending more packets would only make it worse. After eight attempts, the connection is declared dead.
 
+\section{Putting it together: a connection that loses a segment}
+\label{sec:tcp-data}
+
+All the fields of [<Tcp.conn>] are now known. Let us go back to the example of the beginning of this chapter, where the sender writes 4200 bytes and the second segment is lost.
+Here is the connection of the sender just after the two identical confirmations, when it waits:
+\begin{vdiagram}
+  Tcp.conn, the sender's
+
+  me     "\010\000\000\002"     mport  40000       this connection
+  peer   "\010\000\000\001"     pport  80
+  state  Open
+  iss    (4099, 65280)                             my first number
+
+  una    1401                                      what I send
+  nxt    4201
+  high   4201
+  total  4200
+  pending   2800 bytes, those from 1401 to 4200
+
+  rcv    1                      inbox  ""          what I receive: nothing
+  wnd    14984                  pmss   1400        the peer's limits
+  closing, got_fin, failed      false
+  idle   0       rto  3         tries  0           the timer
+\end{vdiagram}
+
+The window of the other side was 16384. It is now 1400 less, because its program has not read the first bytes yet.
+
+Most of these fields never change, or only at the beginning and at the end. Figure~\ref{fig:tcp-data} follows the others from the first segment to the last. On the left there is the sender, and on the right the receiver.
+
+\begin{figure}[!ht]
+\begin{vdiagram}
+                              SENDER                         RECEIVER
+                    una   nxt   pending  idle rto tries      rcv   inbox
+
+ Tcp.write             1  4201  1-4200    0   3    0            1  ""
+   1-1400    ------------------------------------------->   1401  1-1400
+   1401-2800 --------------------X
+   2801-4200 ------------------------------------------->   1401  1-1400
+ ack 1401    <-------------------------------------------
+                    1401  4201  1401-4200 0   3    0
+ ack 1401    <-------------------------------------------
+                    1401  4201  1401-4200 0   3    0
+ Tcp.tick           1401  4201  1401-4200 1   3    0
+ Tcp.tick           1401  4201  1401-4200 2   3    0
+ Tcp.tick           1401  1401  1401-4200 0   6    1
+   1401-2800 ------------------------------------------->   2801  1-2800
+   2801-4200 ------------------------------------------->   4201  1-4200
+                    1401  4201  1401-4200 0   6    1
+ ack 2801    <-------------------------------------------
+                    2801  4201  2801-4200 0   3    0
+ ack 4201    <-------------------------------------------
+                    4201  4201  ""        0   3    0
+\end{vdiagram}
+\caption{The fields of the two connections, when a segment is lost.}
+\label{fig:tcp-data}
+\end{figure}
+
+The important line is the third [[Tcp.tick]]. The field [[nxt]] goes back to [[una]], the delay [[rto]] is doubled, and this is all. There is no special code to send something again.
+[<Tcp.output()>] sees that [[nxt]] is behind [[total]], and does its usual work. This is why [[pending]] keeps the bytes until they are confirmed, and not until they are sent.
+
+One can also see what this simple protocol costs. The receiver had already got the bytes from 2801 to 4200, but it did not keep them, so they travel twice. And the second [[ack 1401]] was a message: something
+arrived, but not what was expected. The sender does nothing with it, and waits for the timer. Most implementations send the missing segment again after three such
+duplicates, without waiting.
+%ydone: (asked in the chat) a "Putting it together" for Tcp.conn
+% The numbers are those of a run of Tcp.ml by OCaml, two stacks and the second
+% segment dropped.
+
 \section{The stack}
 
 All the connections of a machine are in a record with the other things that arrive from the network:

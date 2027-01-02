@@ -847,6 +847,55 @@ All of this takes less than two million instructions, so a
 fraction of a second even on an emulated machine. And you now know the main
 modules of \uix.
 
+\section{The data behind the screen}
+\label{sec:overview-data}
+
+The trace shows the functions. Let us now look at the data, when the system waits for the next event. Suppose that
+you have opened the calculator and a file called [[notes]], that you have written [[1 + 2]] in this file, and clicked on it. Figure~\ref{fig:data} shows what is in the memory.
+
+\begin{figure}[!ht]
+\begin{vdiagram}
+  PANES                VIEWS                 TEXTS
+
+  +-------------+      +-------------+       +-------------------+
+  | "notes"     |      | its place   |       | "1 + 2"           |
+  | body     o--|----->| caret: 5    |   +-->| the style of each |
+  | app: none   |      | text     o--|---+   | character         |
+  +-------------+      +-------------+       +-------------------+
+                              ^
+                              +---- the focus: the keys go there
+
+  +-------------+      +--------------------+
+  | "Calc"      |      | an element:        |
+  | app      o--|----->| a function to draw |
+  |             |      | another to react   |
+  +-------------+      +--------------------+
+
+  +-------------+      +-------------+       +-------------------+
+  | "Log"       |      | its place   |       | ...               |
+  | body     o--|----->| caret: none |   +-->| "1 + 2            |
+  | app: none   |      | text     o--|---+   |   - : int = 3"    |
+  +-------------+      +-------------+       +-------------------+
+                                                 ^
+  +-------------+                                +---- the log
+  | "Launcher"  |
+  | ...         |  as the Log
+  +-------------+
+\end{vdiagram}
+\caption{The main data structures of the desktop, after a click on {\tt 1 + 2}.}
+\label{fig:data}
+\end{figure}
+
+Each \co{pane} is a record with a name. What it shows is either a text or an application. For a text, there are two blocks. The \co{text} contains the
+characters and their styles, and knows nothing of the screen. The \co{view} knows where the text is on the screen, and where the caret is. So two views can show the same text.
+For an application, there is an \co{element}, a few functions that the desktop calls. What the calculator remembers is hidden in these functions.
+
+The click goes through this figure from left to right. The position of the mouse gives the pane, then the view, and then the character in the text. The answer starts at the
+other end: the desktop adds some characters to the text of the log, and then draws again the panes that changed.
+
+There is nothing else. No file is open, no process waits, and the screen has no copy of this data, only its pixels. The same figure, with all its details, is in Section~\ref{sec:desktop-data}, when you have seen each of these types.
+%ydone: (asked in the chat) a "Putting it together" as in the Principia books, a concrete example with the main data structures; here a light version next to the trace, and the complete one in the chapter on the desktop
+
 \section{How to read the code}
 \label{sec:literate}
 
@@ -14333,6 +14382,88 @@ let typing_ : Texts.t option ref = ref None
 (* The element clicked last, in the focus's view: it takes the keys. *)
 let keyed_ : UI.element option ref = ref None
 @
+
+\section{Putting it together: the data structures of the desktop}
+\label{sec:desktop-data}
+
+These globals are the last pieces. Before the code that uses them, it is useful to see how all the types of this part are connected. Figure~\ref{fig:desktop-data} is the
+one of Section~\ref{sec:overview-data}, with the real fields. The user clicked on [<Calc.view>] and on [[Edit.view "notes"]] in the Launcher, then
+wrote [[1 + 2]] in the new pane, and clicked on it with the middle button.
+
+\begin{figure}[!p]
+\begin{vdiagram}
+ Panes.panes_ --> [ notes; Calc; Log; Launcher ]      the last opened first
+
+ pane (notes)             TextView.t                  Texts.t
+ +-------------------+    +---------------------+     +--------------------+
+ | name     "notes"  |    | text             o--|---->| s  "notes | Edit...|
+ | toolbar        o--|--->| ground   Bar        |     +--------------------+
+ |                   |    +---------------------+
+ |                   |    +---------------------+     +--------------------+
+ | body           o--|--->| text             o--|---->| s         "1 + 2"  |
+ | app      None     |    | rect     0 408      |     | styles    "ppppp"  |
+ | enter    None     |    |          682 768    |     | elements  []       |
+ | column   Left     |    | org      0          |     | past               |
+ | top      384      |    | caret    5          |     |   [("", "", [])]   |
+ | bottom   768      |    | sel      (5, 5)     |     +--------------------+
+ +-------------------+    | ground   Paper      |              ^
+   ^                      +---------------------+              |
+   |                         ^                                 |
+   +-- Panes.current_        +-- Desktop.focus_                +-- typing_
+   +-- Desktop.focus_        +-- TextView.selection
+
+ pane (Calc)              UI.element                  UI.guard
+ +-------------------+    +---------------------+     +--------------------+
+ | name     "Calc"   |    | size    (208, 236)  |     | raised  ""         |
+ | body: an empty    |    | paint   <fun>    o--|---->| inner           o--|--+
+ |   text            |    | update  <fun>    o--|---->|                    |  |
+ | app            o--|--->|                     |     +--------------------+  |
+ | column   Left     |    +---------------------+                             |
+ | top      0        |    Calc's state                Calc's element          |
+ | bottom   384      |    +---------------------+     +--------------------+  |
+ +-------------------+    | shown   "0"         |<----|-o  paint   <fun>   |<-+
+                          | kept    0           |<----|-o  update  <fun>   |
+                          | op      None        |     +--------------------+
+                          +---------------------+
+
+ pane (Log)               TextView.t                  Texts.t
+ +-------------------+    +---------------------+     +--------------------+
+ | name     "Log"    |    | text             o--|---->| s  "...            |
+ | body           o--|--->| caret    -1         |     | 1 + 2              |
+ | column   Right    |    | sel      (0, 0)     |     |   - : int = 3\n"   |
+ | top      384      |    | ground   Paper      |     | past      []       |
+ | bottom   768      |    +---------------------+     +--------------------+
+ +-------------------+                                     ^
+   ^                                                       |
+   +-- Desktop.log_pane_                                   +-- Desktop.log
+\end{vdiagram}
+\caption{The data structures of the desktop, after a click on {\tt 1 + 2}. Some fields are not shown.}
+\label{fig:desktop-data}
+\end{figure}
+
+Three things are easier to see here than in the code:
+\begin{itemize}
+\item The arrows go from the pane to the view, and from the view to the text, never back. A text does not know its views, and a view does not know its pane. This is simple, but it has a consequence. When a function changes a text,
+nothing is drawn by itself, and somebody must say which panes to draw again. This is the role of the list [[touched_]], that you will often see in this chapter.
+
+\item Several arrows lead to the same block. The view of [[notes]] is the body of its pane, the focus, and the last selection. To know if two of them are the same view, the code compares the addresses, with [[==]],
+and not the contents. The text of the log is also reached by two paths. If you close its pane, [[Desktop.log]] still has the text, and a new pane can show it.
+
+\item The calculator is behind two elements. The one in the pane is made by [<UI.guard()>], and calls the other one. The state of the calculator is in the figure, but not in the type of the element, because only its two functions know it.
+For the type checker, a game and a calculator are the same thing.
+\end{itemize}
+
+Look also at the field [[past]] of [[notes]]. The user has pressed five keys, but there is only one old version, the empty text. The global [[typing_]] says that the keys are still
+changing this text, so an undo takes back the whole [[1 + 2]].
+
+You do not have to believe me. These structures can be seen from the system itself, because the toplevel prints the records (Section~\ref{sec:toplevel-print}). Write this phrase in a pane, and click on it:
+\begin{vdiagram}
+  Panes.named "Calc"
+    - : Panes.pane Stdlib.option = Some { name = "Calc";
+    toolbar = { ... }; body = { ... }; app = Some { size = (208, 236);
+    paint = <fun>; update = <fun> }; enter = None; column = <abstr>;
+    top = 0; bottom = 384 }
+\end{vdiagram}
 
 \section{The loop}
 \label{sec:desktop-loop}
